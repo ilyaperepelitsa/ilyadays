@@ -443,7 +443,7 @@
        "key": "w1",
        "label": "why",
        "role": "A fifth picture",
-       "t": "We hold one another up as the stones of an arch do: without that support the arch falls.",
+       "t": "My place in a community is also a support for someone else. An arch stands because each stone helps hold its neighbours up.",
        "why": "Marcus has body, city, sunlight and soul. The arch adds something none of them states: that the whole stands only because its parts hold one another up.",
        "support": [
         {
@@ -454,7 +454,10 @@
          "at": 164,
          "in": "w:w1",
          "follows": "Human fellowship stands the way an arch of stones does: only because its parts hold one another up.",
-         "context": "Seneca’s short rule for how to treat other people, given after the rule for worshipping the gods. “Our fellowship” is human fellowship as a whole, not one friendship."
+         "context": "Seneca’s short rule for how to treat other people, given after the rule for worshipping the gods. “Our fellowship” is human fellowship as a whole, not one friendship.",
+         "gives": [
+          "My place in a community is also a support for someone else. An arch stands because each stone helps hold its neighbours up"
+         ]
         }
        ]
       },
@@ -463,7 +466,7 @@
        "key": "w2",
        "label": "action",
        "role": "The act itself",
-       "t": "My hands should be ready for anyone who needs help.",
+       "t": "Goodwill has a use for my hands. Whose need can I meet here?",
        "why": "Marcus’s claim says to aim at the common good. Seneca names what that looks like when someone is in front of me.",
        "support": [
         {
@@ -474,7 +477,10 @@
          "at": 379,
          "in": "w:w2",
          "follows": "By Nature’s command we should be ready to help anyone in need.",
-         "context": "The practical close of Seneca’s short rule for how to treat other people. “Her” is Nature; those to be helped are people in need, like the shipwrecked and the starving just named."
+         "context": "The practical close of Seneca’s short rule for how to treat other people. “Her” is Nature; those to be helped are people in need, like the shipwrecked and the starving just named.",
+         "gives": [
+          "Goodwill has a use for my hands. Whose need can I meet here"
+         ]
         }
        ]
       },
@@ -483,7 +489,7 @@
        "key": "w3",
        "label": "practice",
        "role": "A second exercise",
-       "t": "I shall keep one line in my heart and on my lips: I am human, and nothing human is foreign to me.",
+       "t": "To take someone else's concerns to heart, I remind myself what I share with them: we are both human.",
        "why": "A second exercise beside Marcus’s own. The line is from the playwright Terence; Seneca quotes it as something to repeat.",
        "support": [
         {
@@ -494,7 +500,10 @@
          "at": 0,
          "in": "w:w3",
          "follows": "I should keep ready a line that says nothing human is foreign to me.",
-         "context": "Seneca’s short rule for how to treat other people, given after the rule for worshipping the gods. “That verse” is a line of Terence, unnamed here, that Lucilius is told to keep ready."
+         "context": "Seneca’s short rule for how to treat other people, given after the rule for worshipping the gods. “That verse” is a line of Terence, unnamed here, that Lucilius is told to keep ready.",
+         "gives": [
+          "To take someone else's concerns to heart, I remind myself what I share with them: we are both human"
+         ]
         }
        ]
       },
@@ -503,7 +512,7 @@
        "key": "w4",
        "label": "breaks",
        "role": "Stepping back without hating",
-       "t": "I should not become an enemy to the many because they are unlike me. I may withdraw into myself as far as I can, and keep company with those who make me better and those I can make better.",
+       "t": "I can choose my company without growing hostile to the people I leave behind. I look for those from whom I can learn and those to whom I can be of use in turn.",
        "why": "Marcus says that hating cuts me off. Seneca, writing about crowds that unsettle a character not yet firm, forbids the hatred and still advises stepping back. He does not speak of cutting off, so this is an addition, not a dispute.",
        "support": [
         {
@@ -514,7 +523,10 @@
          "at": 126,
          "in": "w:w4",
          "follows": "I should not become an enemy to the crowd because they are unlike me; I should withdraw into myself as far as I can and keep company with those who make me better and those I can make better.",
-         "context": "A letter on avoiding crowds, which unsettle a character not yet firm. “Many” is the crowd, as at the games; “withdraw” is from it, not from everyone."
+         "context": "A letter on avoiding crowds, which unsettle a character not yet firm. “Many” is the crowd, as at the games; “withdraw” is from it, not from everyone.",
+         "gives": [
+          "I can choose my company without growing hostile to the people I leave behind. I look for those from whom I can learn and those to whom I can be of use in turn"
+         ]
         }
        ]
       }
@@ -1129,7 +1141,7 @@
      "end": 316,
      "in": "single",
      "label": "A practice",
-     "t": "I shall often say to myself: I am a member, and not merely a part.",
+     "t": "When I think of others as strangers, I remind myself that they and I belong to one body.",
      "why": "Only 7.10 gives an exercise. It is kept as the article’s practice.",
      "follows": "I should often tell myself that I am a limb of the whole that rational beings make up."
     },
@@ -1142,7 +1154,7 @@
      "end": 729,
      "in": "single",
      "label": "A warning",
-     "t": "The more often I cut myself off, the harder the return.",
+     "t": "If I keep breaking with people, I make it harder to come back.",
      "why": "Only 11.7 says that the return gets harder, so it stays outside claim 5.",
      "follows": "When this division happens many times, what withdraws becomes hard to unite and hard to restore."
     }
@@ -1711,8 +1723,8 @@
       "id": "c1",
       "number": 1,
       "role": "What we are",
-      "t": "I share one mind with all who reason, and with it the reason that commands what to do or leave undone. If law too is common, we are citizens, and the universe is, as it were, a city.",
-      "shared": "Three passages speak of a shared mind. Only 4.4 draws the steps from shared mind to a shared reason for action, common law and the likeness of a city. In 12.23, light is divided, while mind only seems to be.",
+      "t": "Though we live apart, we share one mind. If we share the reason that guides our actions, and with it a common law, we are citizens, and the universe is like a city.",
+      "shared": "Separate beings share a mind in 9.7, 12.23 and 4.4. The likeness to limbs in 7.10 helps explain how separate beings can belong together. The argument from common reason and law to citizenship is specific to 4.4.",
       "passages": [
        "7.10",
        "4.4",
@@ -1732,7 +1744,10 @@
         "end": 139,
         "in": "c1",
         "follows": "Rational beings, who stand apart, have the same relation to one another that the limbs of one body have.",
-        "note": "Rational beings, who stand apart, have the same relation to one another that the limbs of one body have."
+        "gives": [
+         "Though we live apart"
+        ],
+        "note": "The limbs are an image for the relation between beings that live apart. This passage does not itself call their mind one."
        },
        {
         "id": "4.4a",
@@ -1744,7 +1759,7 @@
         "in": "c1",
         "follows": "We are citizens, we share in a civic body, and the universe is like a city.",
         "gives": [
-         "we are citizens, and the universe is, as it were, a city"
+         "we are citizens, and the universe is like a city"
         ]
        },
        {
@@ -1779,7 +1794,8 @@
         "in": "c1",
         "follows": "There is one soul that has mind, even though it seems to be separated.",
         "gives": [
-         "I share one mind with all who reason"
+         "Though we live apart",
+         "we share one mind"
         ]
        },
        {
@@ -1792,7 +1808,7 @@
         "in": "c1",
         "follows": "The beings that reason share one soul, the soul that has mind.",
         "gives": [
-         "I share one mind with all who reason"
+         "we share one mind"
         ]
        },
        {
@@ -1805,7 +1821,7 @@
         "in": "c1",
         "follows": "Marcus begins with shared mind and shared reason.",
         "gives": [
-         "I share one mind with all who reason"
+         "we share one mind"
         ]
        },
        {
@@ -1818,7 +1834,7 @@
         "in": "c1",
         "follows": "Shared reason directs conduct, and Marcus draws common law from it.",
         "gives": [
-         "If law too is common"
+         "and with it a common law"
         ]
        },
        {
@@ -1831,7 +1847,7 @@
         "in": "c1",
         "follows": "The command of reason is common.",
         "gives": [
-         "the reason that commands what to do or leave undone"
+         "If we share the reason that guides our actions"
         ]
        }
       ]
@@ -2002,8 +2018,8 @@
       "id": "c4",
       "number": 4,
       "role": "What pulls us apart",
-      "t": "When I turn away from a neighbour in hatred, I cut myself off from our community. When I act against others or refuse to accept what has happened, I set myself against the natural order I belong to.",
-      "shared": "In 11.7, turning away from a neighbour also cuts us off from the community. In 8.32, Marcus extends that image to acting against others and refusing to accept what happens.",
+      "t": "I can cut myself off from a whole I already belong to. When hatred turns me against a neighbour, I estrange myself from our community. I do something similar when I refuse to accept what happens: I turn against the order of nature of which I am a part.",
+      "shared": "In 11.7 a quarrel with one's neighbour amounts to a breach with the civic whole. In 8.32 the image of a severed limb also describes rebellion against what happens. The two examples show how a part can estrange itself.",
       "passages": [
        "11.7",
        "8.32",
@@ -2022,7 +2038,7 @@
         "in": "c4",
         "follows": "A person separates themselves from a neighbour by coming to hate and turning away.",
         "gives": [
-         "When I turn away from a neighbour in hatred"
+         "When hatred turns me against a neighbour"
         ]
        },
        {
@@ -2035,8 +2051,8 @@
         "in": "c4",
         "follows": "In the same act, without knowing it, such a person cuts themselves off from the whole civic body as well.",
         "gives": [
-         "I cut myself off",
-         "from our community"
+         "I can cut myself off from a whole I already belong to",
+         "I estrange myself from our community"
         ]
        },
        {
@@ -2049,7 +2065,7 @@
         "in": "c4",
         "follows": "A person who does not want what happens makes of themselves, as far as they can, something like a hand or foot cut off from the body.",
         "gives": [
-         "refuse to accept what has happened"
+         "I do something similar when I refuse to accept what happens: I turn against the order of nature of which I am a part"
         ]
        },
        {
@@ -2061,9 +2077,7 @@
         "end": 296,
         "in": "c4",
         "follows": "A person who does something unsocial also makes of themselves something like a severed limb.",
-        "gives": [
-         "act against others"
-        ]
+        "note": "A person who does something unsocial also makes of themselves something like a severed limb."
        },
        {
         "id": "8.32d",
@@ -2086,7 +2100,7 @@
         "in": "c4",
         "follows": "An action that does not refer to the social goal is seditious, like a citizen who, for their own part, stands apart from the harmony of the citizen body.",
         "gives": [
-         "from our community"
+         "I estrange myself from our community"
         ]
        },
        {
@@ -2099,8 +2113,8 @@
         "in": "c4",
         "follows": "One who does not want what happens, or acts unsocially, was by nature a part and has cut themselves off from the union.",
         "gives": [
-         "I cut myself off",
-         "I set myself against the natural order I belong to"
+         "I can cut myself off from a whole I already belong to",
+         "I do something similar when I refuse to accept what happens: I turn against the order of nature of which I am a part"
         ]
        }
       ]
@@ -2220,8 +2234,8 @@
       "end": 316,
       "in": "single",
       "label": "A practice",
-      "t": "I often say to myself: “I am a limb of the whole made up of reasoning beings.”",
-      "why": "Single source 7.10, resting on its own quote. Narrowed to the saying itself. The contrast with “a part” lies outside the supplied quote and depends on a Greek pun, so it goes to the margin. “I shall” was dropped because the source recommends a habit and does not make a vow.",
+      "t": "When I think of others as strangers, I remind myself that they and I belong to one body.",
+      "why": "The bodily image becomes a reminder to repeat when we forget our kinship with other rational beings.",
       "follows": "I should often tell myself that I am a limb of the whole that rational beings make up."
      },
      {
@@ -2233,8 +2247,8 @@
       "end": 729,
       "in": "single",
       "label": "A warning",
-      "t": "If I keep cutting myself off, it becomes hard to take my place again.",
-      "why": "Single source 11.7, resting on its own quote. This is a warning and is kept as one. The source says “many times” and “hard”, so the sliding scale of “the more often, the harder” was not warranted.",
+      "t": "If I keep breaking with people, I make it harder to come back.",
+      "why": "Marcus warns that repeated breaks can make a bond hard to restore.",
       "follows": "When this division happens many times, what withdraws becomes hard to unite and hard to restore."
      },
      {
@@ -2246,9 +2260,10 @@
       "end": 940,
       "in": "single",
       "label": "The regrafted branch",
-      "t": "A branch that has grown with the tree from the beginning and stayed, sharing one breath, is not like one cut off and grafted in again, whatever the gardeners say.",
-      "why": "Single source 11.7, resting on its own quote. Pilot wording restored verbatim, with the image in the third person as the speaker framed it. It qualifies the unreserved praise of return in 8.32.",
-      "follows": "The branch that has stayed with the plant from the start is not like the branch grafted back in after being cut off, and Marcus says so against the gardeners."
+      "t": "What can be lost even when a bond is restored?",
+      "why": "In 8.32 Marcus says that someone who breaks away can rejoin the whole. Here his example of the grafted branch shows that a restored bond can differ from one that was never broken.",
+      "follows": "The graft takes, but the branch has not shared the life of the plant from the beginning.",
+      "source_note": true
      },
      {
       "id": "5.15d",
@@ -2259,8 +2274,8 @@
       "end": 180,
       "in": "single",
       "label": "Dyeing the soul",
-      "t": "My impressions colour my soul, so I keep returning to the ones I want to shape it.",
-      "why": "Single source 5.15, resting on its own quote. Narrowed because the supplied quote names no example. “Born for community” already stands in c2, and the frequency clause lies outside the quote.",
+      "t": "If a thought is to shape my character, returning to it matters more than having had it once.",
+      "why": "The image of dyeing gives a reason to return to the impressions by which we want our character to be formed.",
       "follows": "Repeated impressions colour the soul, so Marcus urges the reader to choose the impressions they repeat."
      },
      {
@@ -2272,8 +2287,8 @@
       "end": 2019,
       "in": "single",
       "label": "Flight that fails",
-      "t": "Thinking beings alone forget their pull towards one another. Even when they flee, they are overtaken and hemmed in. Nature prevails.",
-      "why": "Single source 9.7, resting on its own quote. “Now” is kept because the forgetting describes present behaviour, not nature. The earthy comparison lies outside the supplied quote and goes to the margin.",
+      "t": "I can forget that I belong with others. Keeping away from them does nothing to undo that kinship.",
+      "why": "The passage distinguishes the tendency to come together from our ability to forget or resist it.",
       "follows": "Rational beings alone have forgotten their tendency towards one another, yet even in running away they are overtaken and hemmed in, because nature prevails."
      }
     ],
@@ -3090,7 +3105,7 @@
         "follows": "What reason asks of a human being is to live by his own nature.",
         "context": "Seneca has just said a man’s own good is reason perfected in the soul; “his own nature” is the nature of man as a reasoning animal.",
         "gives": [
-         "living according to my own nature"
+         "live in keeping with my nature"
         ]
        }
       },
@@ -3107,7 +3122,7 @@
         "follows": "Reason is what is peculiar to a human being; when it is right and brought to its full measure, his happiness is complete.",
         "context": "Seneca argues that each thing is judged by the good that is its own, as a stag by its speed; “this” is reason, and he speaks of reason made perfect, not of work under way.",
         "gives": [
-         "doing it makes me content"
+         "I have a reason to be content"
         ]
        }
       },
@@ -3133,7 +3148,7 @@
        "key": "w1",
        "label": "practice",
        "role": "On a crowded day",
-       "t": "I lend myself to my affairs; I do not hand myself over to them.",
+       "t": "I can give a task my time without letting it lay claim to all of me.",
        "why": "Marcus says to hold to the three things and go straight on. Seneca, writing about keeping time for study, says how he stays his own master amid business.",
        "support": [
         {
@@ -3144,7 +3159,10 @@
          "at": 293,
          "in": "w:w1",
          "follows": "I can take part in business without giving myself up to it.",
-         "context": "Seneca denies that business keeps anyone from study; “affairs” are his engagements, and what he keeps back is his time and his own thoughts."
+         "context": "Seneca denies that business keeps anyone from study; “affairs” are his engagements, and what he keeps back is his time and his own thoughts.",
+         "gives": [
+          "I can give a task my time without letting it lay claim to all of me"
+         ]
         }
        ]
       },
@@ -3153,7 +3171,7 @@
        "key": "w2",
        "label": "breaks",
        "role": "Not the result",
-       "t": "I look to the intention behind what I do, not to how it turns out. The beginning is in my power; fortune decides the outcome.",
+       "t": "When I judge a decision, I ask what I meant to do at the moment the choice was still mine. The outcome was never mine alone to decide.",
        "why": "Marcus’s claim places the work in the act itself. Seneca adds that the wise man looks to the intention behind an action and not to its result. The article once said this of Marcus too, on Casaubon’s wording of 5.14; the Greek there does not speak of results.",
        "support": [
         {
@@ -3166,8 +3184,7 @@
          "follows": "The wise man looks to the intention behind what he does, not to how it turns out: the start is ours, the outcome is fortune’s.",
          "context": "Seneca has admitted that a careful life cannot guarantee safety; “the outcome” is how the wise man’s actions turn out, which fortune decides.",
          "gives": [
-          "I look to the intention behind what I do, not to how it turns out",
-          "The beginning is in my power; fortune decides the outcome"
+          "When I judge a decision, I ask what I meant to do at the moment the choice was still mine. The outcome was never mine alone to decide"
          ]
         }
        ]
@@ -3768,8 +3785,8 @@
      "id": "c4",
      "number": 1,
      "role": "Why it is enough",
-     "t": "Doing this work is living according to my own nature. So long as I am doing it, pain is not against nature for me, and so it is not bad for me. And doing it makes me content.",
-     "shared": "Joy (8.25) and being content (8.6) are two passages’ words for one thing: what doing my proper work gives me. Only 7.8 says that acting by reason is acting by nature, and only 6.31 speaks of pain.",
+     "t": "How well am I doing the work of a human being? I can judge that by whether I am acting reasonably. If I am doing that work, pain is no sign that something bad is happening to me as a human being. When I live in keeping with my nature, I have a reason to be content.",
+     "shared": "In 8.25 doing what suits a human being is a joy. In 7.8 reason tells the rational animal what suits its nature. In 6.31 pain is a test case: it can accompany the very work that suits a human being.",
      "passages": [
       "8.25",
       "8.6",
@@ -3789,7 +3806,8 @@
        "in": "c4",
        "follows": "A human being’s joy is in doing what is proper to a human being.",
        "gives": [
-        "doing it makes me content"
+        "How well am I doing the work of a human being",
+        "When I live in keeping with my nature, I have a reason to be content"
        ]
       },
       {
@@ -3802,7 +3820,7 @@
        "in": "c4",
        "follows": "Every nature is content with itself when its course goes well.",
        "gives": [
-        "doing it makes me content"
+        "When I live in keeping with my nature, I have a reason to be content"
        ]
       },
       {
@@ -3815,7 +3833,8 @@
        "in": "c4",
        "follows": "For a human being who is doing a human being’s work, pain is not against nature.",
        "gives": [
-        "So long as I am doing it, pain is not against nature for me"
+        "How well am I doing the work of a human being",
+        "If I am doing that work, pain is no sign that something bad is happening to me as a human being"
        ]
       },
       {
@@ -3828,7 +3847,7 @@
        "in": "c4",
        "follows": "If pain is not against nature for a person, it is not bad for that person either.",
        "gives": [
-        "and so it is not bad for me"
+        "If I am doing that work, pain is no sign that something bad is happening to me as a human being"
        ]
       },
       {
@@ -3841,7 +3860,7 @@
        "in": "c4",
        "follows": "For a reasoning being, acting by reason and acting by nature are the same.",
        "gives": [
-        "living according to my own nature"
+        "I can judge that by whether I am acting reasonably"
        ],
        "note": "Why work done by reason counts as natural."
       }
@@ -3942,9 +3961,10 @@
      "end": 262,
      "in": "single",
      "label": "Only in one list",
-     "t": "I may add a fourth work: to contemplate the nature of the universe.",
+     "t": "One use I can make of reason is to ask how the world itself works.",
      "why": "Neither of the other two lists has it, so it stays outside the claims. Article 4 takes it up.",
-     "follows": "Contemplating the nature of the whole is also proper to a human being."
+     "follows": "Contemplating the nature of the whole is also proper to a human being.",
+     "source_note": true
     },
     {
      "id": "8.6d",
@@ -3955,7 +3975,7 @@
      "end": 375,
      "in": "single",
      "label": "Only in one list",
-     "t": "And I may welcome gladly whatever the common nature deals out.",
+     "t": "What comes to me without my choosing still leaves me a choice in how I receive it.",
      "why": "Only 8.6 puts this in the list. It is the whole subject of Article 3.",
      "follows": "A reasoning nature does well when it welcomes everything the common nature allots."
     },
@@ -3968,7 +3988,7 @@
      "end": 1138,
      "in": "single",
      "label": "A direction",
-     "t": "To these I shall apply my mind and go straight on.",
+     "t": "To get my bearings again, I look at whom my action serves, whether I let bodily sensations decide for me, and whether I have rushed to judgment.",
      "why": "Only 7.30 turns the list into an instruction.",
      "follows": "The ruling part should hold to these three things and go straight on to the end."
     },
@@ -3981,9 +4001,10 @@
      "end": 1166,
      "in": "single",
      "label": "What I then have",
-     "t": "When I hold to these, my mind has all that belongs to it.",
-     "why": "Only 7.30 says this, and it names no feeling. Casaubon wrote “her end, and by consequent her happiness”, so the article used to count it with joy and contentment in claim 4. The Greek says only that the ruling part “has what is its own”.",
-     "follows": "A ruling part that holds to these three things has what is its own."
+     "t": "What does the mind already possess while it keeps to its course?",
+     "why": "The Greek says that the ruling part “has what is its own”. Casaubon takes the next step in English and calls this its happiness.",
+     "follows": "A ruling part that holds to these three things has what is its own.",
+     "source_note": true
     }
    ],
    "members": [
@@ -4743,8 +4764,8 @@
       "id": "c1",
       "number": 2,
       "role": "With other people",
-      "t": "My nature is social first of all. I hold goodwill towards my own kind and aim only to do what serves others. I must do good to people and bear with them.",
-      "shared": "“This comes first” lacked a referent when read alone. The first place is a single-source detail from 7.30. The duty to do good and bear with people is from 5.17 alone and keeps its “must”.",
+      "t": "My nature directs me towards other people. Goodwill asks two things of me: to help people when I can and to bear with them when that is hard.",
+      "shared": "8.25 names goodwill, 8.6 gives action its social aim, and 5.17 makes that duty twofold: doing good and bearing with others.",
       "passages": [
        "7.30",
        "8.25",
@@ -4764,8 +4785,7 @@
         "in": "c1",
         "follows": "What comes first in the way a human being is made is being social.",
         "gives": [
-         "My nature is social",
-         "is social first of all"
+         "My nature directs me towards other people"
         ]
        },
        {
@@ -4778,7 +4798,8 @@
         "in": "c1",
         "follows": "It is proper to a human being to have goodwill towards their own kind.",
         "gives": [
-         "goodwill towards my own kind"
+         "My nature directs me towards other people",
+         "Goodwill"
         ]
        },
        {
@@ -4791,8 +4812,7 @@
         "in": "c1",
         "follows": "A reasoning nature does well when it directs its impulses only to social acts.",
         "gives": [
-         "My nature is social",
-         "aim only to do what serves others"
+         "My nature directs me towards other people"
         ]
        },
        {
@@ -4805,7 +4825,8 @@
         "in": "c1",
         "follows": "We must do good to other people and bear with them.",
         "gives": [
-         "I must do good to people and bear with them"
+         "Goodwill",
+         "asks two things of me: to help people when I can and to bear with them when that is hard"
         ]
        }
       ]
@@ -4814,8 +4835,8 @@
       "id": "c2",
       "number": 3,
       "role": "Over the body",
-      "t": "I do not let bodily sensations take over. My mind is to hold first place and not be overpowered by the senses, because it is by nature fitted to make use of them. The virtue in my make-up that rises up against pleasure is self-control.",
-      "shared": "Text unchanged. First place and the mind’s use of the senses are from 7.30 alone. Joint support from 7.30 and 8.25 covers only not being overpowered by the senses. Self-control is from 8.37 alone, and its unstated moral about pleasure is not added.",
+      "t": "My body can register a sensation without its deciding what I do. It is the mind’s business to make use of what the senses report. With pleasure, this takes self-control.",
+      "shared": "7.30 and 8.25 distinguish sensing from yielding to a sensation. The pleasure case in 8.37 gives the resistance a name.",
       "passages": [
        "7.30",
        "8.25",
@@ -4834,7 +4855,7 @@
         "in": "c2",
         "follows": "A human being should not give way to what the body undergoes.",
         "gives": [
-         "I do not let bodily sensations take over"
+         "My body can register a sensation without its deciding what I do"
         ]
        },
        {
@@ -4847,7 +4868,7 @@
         "in": "c2",
         "follows": "It is proper to a human being to look down on the stirrings of the senses.",
         "gives": [
-         "not be overpowered by the senses"
+         "My body can register a sensation without its deciding what I do"
         ]
        },
        {
@@ -4860,9 +4881,7 @@
         "in": "c2",
         "follows": "The mind rightly wants to come first and not be overpowered by the senses and impulses, because by nature it is fitted to make use of them.",
         "gives": [
-         "My mind is to hold first place",
-         "not be overpowered by the senses",
-         "it is by nature fitted to make use of them"
+         "It is the mind’s business to make use of what the senses report"
         ]
        },
        {
@@ -4875,7 +4894,7 @@
         "in": "c2",
         "follows": "Self-control is the virtue that rises up against pleasure.",
         "gives": [
-         "The virtue in my make-up that rises up against pleasure is self-control"
+         "With pleasure, this takes self-control"
         ]
        }
       ]
@@ -4884,8 +4903,8 @@
       "id": "c3",
       "number": 4,
       "role": "In judgment",
-      "t": "I take care not to be hasty and not to be deceived. I assent to nothing false and nothing unclear, and I look carefully at impressions that seem convincing. What is just will not be kept if I am easily deceived, hasty and changeable.",
-      "shared": "Text unchanged. Haste and deception are named in both 7.30 and 11.9. Assent is from 8.6 alone and impressions from 8.25 alone. The link to justice is from 11.9 alone and stays a warning, not a vow. The same sentence’s clause about caring for the things in between is omitted.",
+      "t": "I give myself time to examine what appears convincing. Until I can tell whether it is true, I withhold assent. Justice suffers when I am quick to believe and quick to change my mind.",
+      "shared": "7.30 and 11.9 warn against being easily taken in. 8.25 advises examining persuasive impressions, and 8.6 sets a standard for assent. 11.9 explains what is at stake for justice.",
       "passages": [
        "7.30",
        "8.6",
@@ -4905,7 +4924,7 @@
         "in": "c3",
         "follows": "A human being should avoid haste in judging and should not be deceived.",
         "gives": [
-         "I take care not to be hasty and not to be deceived"
+         "I give myself time to examine what appears convincing"
         ]
        },
        {
@@ -4918,7 +4937,7 @@
         "in": "c3",
         "follows": "A reasoning nature does well when it does not agree to anything false or unclear.",
         "gives": [
-         "I assent to nothing false and nothing unclear"
+         "Until I can tell whether it is true, I withhold assent"
         ]
        },
        {
@@ -4931,7 +4950,7 @@
         "in": "c3",
         "follows": "It is proper to a human being to tell persuasive impressions apart.",
         "gives": [
-         "I look carefully at impressions that seem convincing"
+         "Until I can tell whether it is true, I withhold assent"
         ]
        },
        {
@@ -4944,8 +4963,8 @@
         "in": "c3",
         "follows": "What is just cannot be kept by people who care about the things in between, or who are easily deceived, hasty and changeable.",
         "gives": [
-         "I take care not to be hasty and not to be deceived",
-         "What is just will not be kept if I am easily deceived, hasty and changeable"
+         "I give myself time to examine what appears convincing",
+         "Justice suffers when I am quick to believe and quick to change my mind"
         ]
        }
       ]
@@ -4954,8 +4973,8 @@
       "id": "c4",
       "number": 1,
       "role": "Why it is enough",
-      "t": "My joy is to do what is proper to a human being, and my nature is content with itself when its road goes well. For a rational animal, the same action is in accordance with nature and with reason. So long as I am doing a human being’s work, pain is not against nature for me as a human being, and so pain is not bad for me.",
-      "shared": "Only change: restores the qualifier “as a human being” from 6.31, beside the “so long as” condition already kept. Doing a human being’s proper work is common to 8.25 and 6.31. Joy is from 8.25 alone, contentment from 8.6 alone and the identity of nature and reason in action from 7.8 alone. The pain claim is from 6.31 alone. It is a judgement about pain, not a denial that pain occurs.",
+      "t": "How well am I doing the work of a human being? I can judge that by whether I am acting reasonably. If I am doing that work, pain is no sign that something bad is happening to me as a human being.",
+      "shared": "In 8.25 doing what suits a human being is a joy. In 7.8 reason tells the rational animal what suits its nature. In 6.31 pain is a test case: it can accompany the very work that suits a human being.",
       "passages": [
        "8.25",
        "8.6",
@@ -4975,8 +4994,7 @@
         "in": "c4",
         "follows": "A human being’s joy is in doing what is proper to a human being.",
         "gives": [
-         "My joy",
-         "do what is proper to a human being"
+         "How well am I doing the work of a human being"
         ]
        },
        {
@@ -4988,9 +5006,7 @@
         "end": 60,
         "in": "c4",
         "follows": "Every nature is content with itself when its course goes well.",
-        "gives": [
-         "my nature is content with itself when its road goes well"
-        ]
+        "note": "Every nature is content with itself when its course goes well."
        },
        {
         "id": "6.31b",
@@ -5002,8 +5018,8 @@
         "in": "c4",
         "follows": "For a human being who is doing a human being’s work, pain is not against nature.",
         "gives": [
-         "do what is proper to a human being",
-         "So long as I am doing a human being’s work, pain is not against nature for me as a human being"
+         "How well am I doing the work of a human being",
+         "If I am doing that work, pain is no sign that something bad is happening to me as a human being"
         ]
        },
        {
@@ -5016,7 +5032,7 @@
         "in": "c4",
         "follows": "If pain is not against nature for a person, it is not bad for that person either.",
         "gives": [
-         "pain is not bad for me"
+         "If I am doing that work, pain is no sign that something bad is happening to me as a human being"
         ]
        },
        {
@@ -5029,7 +5045,7 @@
         "in": "c4",
         "follows": "For a reasoning being, acting by reason and acting by nature are the same.",
         "gives": [
-         "For a rational animal, the same action is in accordance with nature and with reason"
+         "I can judge that by whether I am acting reasonably"
         ]
        }
       ]
@@ -5038,8 +5054,14 @@
       "id": "c5",
       "number": 5,
       "role": "When I am blocked",
-      "t": "My good and my bad lie in what I do, not in what I undergo. Reason is content with itself and with the works that are its own. My mind can turn round an obstacle to its activity and make the obstacle into material for whatever my impulse was set on.",
-      "shared": "Replaces the modern paraphrase “my next action” with the sources’ turning round and material. “Can” follows 8.33, which states a power and not a guarantee. The 8.33 opening is textually damaged, so only its analogy is used.",
+      "t": "My good lies in how I act. So I can take an obstacle to my plan as material for my mind to work with. Even here I can look for a way to pursue the aim I had in view.",
+      "shared": "In 9.14 my good depends on my action. The other passages show what action is still possible when my original plan is blocked. Only 8.33 says the very obstacle can serve the original aim.",
+      "inferences": [
+       {
+        "words": "So",
+        "why": "The value of acting in 9.14 explains why the obstacle in the other passages can be put to use. The passages do not make that connection themselves."
+       }
+      ],
       "passages": [
        "5.14",
        "9.14",
@@ -5059,9 +5081,7 @@
         "end": 114,
         "in": "c5",
         "follows": "Reason needs nothing beyond itself and its own activity.",
-        "gives": [
-         "Reason is content with itself and with the works that are its own"
-        ]
+        "note": "Reason needs nothing beyond itself and its own activity."
        },
        {
         "id": "9.14a",
@@ -5073,7 +5093,7 @@
         "in": "c5",
         "follows": "The good and the bad of a rational, civic animal lie in what it does, not in what happens to it.",
         "gives": [
-         "My good and my bad lie in what I do, not in what I undergo"
+         "My good lies in how I act"
         ]
        },
        {
@@ -5086,7 +5106,7 @@
         "in": "c5",
         "follows": "The mind turns every obstacle to its activity around and makes it the thing that comes first.",
         "gives": [
-         "My mind can turn round an obstacle to its activity"
+         "I can take an obstacle to my plan as material for my mind to work with"
         ]
        },
        {
@@ -5099,7 +5119,7 @@
         "in": "c5",
         "follows": "Whatever comes in place of what it was aiming at, the ruling part makes into material for itself.",
         "gives": [
-         "make the obstacle into material"
+         "I can take an obstacle to my plan as material for my mind to work with"
         ]
        },
        {
@@ -5112,8 +5132,8 @@
         "in": "c5",
         "follows": "A reasoning being can use whatever obstacles it meets as material for what it set out to do.",
         "gives": [
-         "make the obstacle into material",
-         "for whatever my impulse was set on"
+         "I can take an obstacle to my plan as material for my mind to work with",
+         "Even here I can look for a way to pursue the aim I had in view"
         ]
        }
       ]
@@ -5129,9 +5149,10 @@
       "end": 262,
       "in": "single",
       "label": "Only in one list",
-      "t": "As a human being, it is my part to reflect on the nature of the whole.",
-      "why": "Single source, 8.25: “contemplating the nature of the whole”. The passage lists this among proper acts, so the invented permission “I may add a fourth work” is removed.",
-      "follows": "Contemplating the nature of the whole is also proper to a human being."
+      "t": "One use I can make of reason is to ask how the world itself works.",
+      "why": "Marcus includes contemplation alongside more immediately practical uses of reason. Article 4 takes up what it means to contemplate the whole.",
+      "follows": "Contemplating the nature of the whole is also proper to a human being.",
+      "source_note": true
      },
      {
       "id": "8.6d",
@@ -5142,8 +5163,8 @@
       "end": 375,
       "in": "single",
       "label": "Only in one list",
-      "t": "I keep to the path of a rational being when I welcome what the nature of the whole allots me.",
-      "why": "Single source, 8.6: “when it welcomes everything allotted by the common nature”. Kept as a condition of the road going well, as 8.6 frames it. “Gladly” and “may” were not in the source.",
+      "t": "What comes to me without my choosing still leaves me a choice in how I receive it.",
+      "why": "Welcoming what the common nature brings is one of the things by which Marcus judges that the life of a rational being is going well.",
       "follows": "A reasoning nature does well when it welcomes everything the common nature allots."
      },
      {
@@ -5155,8 +5176,8 @@
       "end": 1138,
       "in": "single",
       "label": "A direction",
-      "t": "Let my mind stay on course: act for others, keep bodily sensations in check and guard against haste and deception.",
-      "why": "Single source, 7.30: “So let the ruling part hold to these and carry its straight road through”. The three items are named because “these” had no referent when read alone. It stays an exhortation, not a promise.",
+      "t": "To get my bearings again, I look at whom my action serves, whether I let bodily sensations decide for me, and whether I have rushed to judgment.",
+      "why": "“These” refers to the three checks Marcus has just set out: act for others, resist being governed by sensation and avoid hasty judgment.",
       "follows": "The ruling part should hold to these three things and go straight on to the end."
      },
      {
@@ -5168,9 +5189,10 @@
       "end": 1166,
       "in": "single",
       "label": "What I then have",
-      "t": "As long as my mind stays its course, it has what belongs to it.",
-      "why": "Single source, 7.30: “and it has what is its own”. “All that belongs to it” overstated the text.",
-      "follows": "A ruling part that holds to these three things has what is its own."
+      "t": "What does the mind already possess while it keeps to its course?",
+      "why": "The Greek says that the ruling part “has what is its own”. Casaubon takes the next step in English and calls this its happiness.",
+      "follows": "A ruling part that holds to these three things has what is its own.",
+      "source_note": true
      }
     ],
     "decisions": [
@@ -5756,7 +5778,7 @@
         "follows": "What seems to harm me serves to preserve the universe.",
         "context": "Seneca names the inner defence against Fortune: not chafing at what happens. “The very things” are the events that seem to harm us.",
         "gives": [
-         "It serves the whole"
+         "serves the whole"
         ]
        }
       },
@@ -5808,7 +5830,7 @@
         "follows": "Setbacks like these are neither unusual nor unexpected.",
         "context": "“These things” are Lucilius’s slaves running away; Seneca at once widens the point to every knock on life’s journey.",
         "gives": [
-         "None of it is unusual"
+         "need seem no stranger to me"
         ]
        }
       },
@@ -5834,7 +5856,7 @@
        "key": "w1",
        "label": "why",
        "role": "Refusing does not spare me",
-       "t": "And refusing does not spare me: fate leads the willing and drags the unwilling.",
+       "t": "I can choose how I go along with what fate requires. Refusal does not give me a different destination.",
        "why": "Marcus argues from the good of the whole. The line Seneca quotes says that I am taken along either way. Marcus only touches on this, in 12.11 (“why do you strain against it?”), which this article uses for something else. The line is Cleanthes’s; Seneca puts it into Latin.",
        "support": [
         {
@@ -5847,7 +5869,7 @@
          "follows": "Fate takes me along whether I am willing or not.",
          "context": "The last line of Cleanthes’s prayer to Jupiter, which Seneca puts into Latin to close a letter on following nature’s law; “the willing” and “the unwilling” are anyone at all.",
          "gives": [
-          "fate leads the willing and drags the unwilling"
+          "I can choose how I go along with what fate requires. Refusal does not give me a different destination"
          ]
         }
        ]
@@ -5906,7 +5928,7 @@
        "key": "w3",
        "label": "practice",
        "role": "Trying it out",
-       "t": "Now and then I shall set aside a few days to live on the plainest food and wear rough clothes, and ask myself: is this what I was afraid of?",
+       "t": "For a few days I can try the poverty I have been dreading: eat cheaply and wear rough clothes. Then I can judge from experience what frightened me.",
        "why": "A second exercise, done with the body and not only in thought. It rehearses a loss before it comes; that is how it bears on accepting what happens.",
        "support": [
         {
@@ -5917,7 +5939,10 @@
          "at": 145,
          "in": "w:w3",
          "follows": "I should spend set days living poorly and ask myself whether this is what I feared.",
-         "context": "A lesson to Lucilius for the Saturnalia: rehearse poverty while Fortune is kind, so that she cannot catch him off guard. The “this” of the question is being poor."
+         "context": "A lesson to Lucilius for the Saturnalia: rehearse poverty while Fortune is kind, so that she cannot catch him off guard. The “this” of the question is being poor.",
+         "gives": [
+          "For a few days I can try the poverty I have been dreading: eat cheaply and wear rough clothes. Then I can judge from experience what frightened me"
+         ]
         }
        ]
       },
@@ -5926,7 +5951,7 @@
        "key": "w4",
        "label": "doubt",
        "role": "How to stand towards chance",
-       "t": "If chance rules, my stance changes too: a god I follow willingly, but chance I bear, and defy.",
+       "t": "Following a god asks for willing obedience. Faced with chance, I have a different task: to bear its effects without surrendering to it.",
        "why": "Marcus says only that I can still govern myself. Seneca adds how to stand towards a world run by chance.",
        "support": [
         {
@@ -5937,7 +5962,10 @@
          "at": 305,
          "in": "w:w4",
          "follows": "Philosophy teaches me to obey a god willingly, and to bear chance and defy it.",
-         "context": "“It” is philosophy, our protection whether fate, god or chance rules; the sentence sets how to stand towards god against how to stand towards Fortune."
+         "context": "“It” is philosophy, our protection whether fate, god or chance rules; the sentence sets how to stand towards god against how to stand towards Fortune.",
+         "gives": [
+          "Following a god asks for willing obedience. Faced with chance, I have a different task: to bear its effects without surrendering to it"
+         ]
         }
        ]
       },
@@ -6600,9 +6628,9 @@
      "id": "c2",
      "number": 2,
      "role": "It serves the whole",
-     "t": "It serves the whole of which I am a part. What serves the whole is good for every part, and a part must not complain of it.",
-     "shared": "Three passages say that what happens is good for the whole (6.40, 5.8) or comes about for its sake (9.38), and two that I am a part of it (1.17, 9.38). Two go on to the part, and each says a different thing: 1.17 that what the nature of the whole brings, and what preserves it, is good for every part; 9.38 that the part must not find fault. They share the subject, not the conclusion.",
-     "changed": "The claim used to say “what serves the whole is not bad for the part”, a middle wording that neither passage says: 1.17 says “good”, and 9.38 speaks of finding fault, not of harm. Each now backs its own words. “Has no reason to complain” became “must not complain” when the quotes moved to the project’s English: 9.38 says the part “must not find fault”, and the Greek has nothing for the 1634 translation’s “against reason”.",
+     "t": "What happens to me serves the whole to which I belong. If one mind orders things for that whole, I have no grounds, as one of its parts, to complain of my lot.",
+     "shared": "6.40 and 5.8 look at an individual's lot from the standpoint of the whole. The advice in 9.38 follows under a stated condition: that one mind orders events as for one body.",
+     "changed": "The rule about complaining is conditional on the order of the whole. The word “good” in 1.17 describes the benefit to a part.",
      "passages": [
       "6.40",
       "5.8",
@@ -6622,7 +6650,7 @@
        "in": "c2",
        "follows": "What happens to any individual is useful to the whole.",
        "gives": [
-        "It serves the whole"
+        "What happens to me serves the whole"
        ]
       },
       {
@@ -6635,7 +6663,7 @@
        "in": "c2",
        "follows": "Nothing would be brought to anyone if it did not bring good to the whole.",
        "gives": [
-        "It serves the whole"
+        "What happens to me serves the whole"
        ]
       },
       {
@@ -6648,7 +6676,7 @@
        "in": "c2",
        "follows": "There is also what is necessary and what benefits the whole universe, and I am a part of that universe.",
        "gives": [
-        "of which I am a part"
+        "to which I belong"
        ]
       },
       {
@@ -6660,9 +6688,7 @@
        "end": 425,
        "in": "c2",
        "follows": "Whatever the nature of the whole brings, and whatever preserves that nature, is good for every part.",
-       "gives": [
-        "What serves the whole is good for every part"
-       ]
+       "note": "Whatever the nature of the whole brings, and whatever preserves that nature, is good for every part."
       },
       {
        "id": "9.38a",
@@ -6674,9 +6700,8 @@
        "in": "c2",
        "follows": "If everything happens as to one body, from one source that has mind, the part must not find fault with what comes about for the sake of the whole.",
        "gives": [
-        "of which I am a part",
-        "What serves the whole",
-        "a part must not complain of it"
+        "If one mind orders things for that whole",
+        "I have no grounds, as one of its parts, to complain of my lot"
        ]
       }
      ]
@@ -6783,8 +6808,8 @@
      "id": "c4",
      "number": 3,
      "role": "It is nothing unusual",
-     "t": "None of it is unusual. Sickness, death and slander are as ordinary as roses in spring.",
-     "shared": "Two passages make what happens familiar and recurring: 4.36 calls it ordinary and familiar, and 9.26 says the cycles of the universe are the same from age to age.",
+     "t": "There is a pattern to what comes round again. Illness or slander need seem no stranger to me than the return of flowers and fruit in their seasons.",
+     "shared": "4.36 compares familiar troubles with the return of the seasons. The sketch of cosmic cycles in 9.26 gives recurrence a wider setting. Neither passage requires me to call illness good.",
      "passages": [
       "4.36",
       "9.26"
@@ -6802,8 +6827,8 @@
        "in": "c4",
        "follows": "Everything that happens is as ordinary as the seasons.",
        "gives": [
-        "as ordinary as roses in spring",
-        "None of it is unusual"
+        "There is a pattern to what comes round again",
+        "Illness or slander need seem no stranger to me than the return of flowers and fruit in their seasons"
        ]
       },
       {
@@ -6816,7 +6841,7 @@
        "in": "c4",
        "follows": "Illness, death, slander and plotting are ordinary in the same way.",
        "gives": [
-        "Sickness, death and slander"
+        "Illness or slander need seem no stranger to me than the return of flowers and fruit in their seasons"
        ]
       },
       {
@@ -6829,7 +6854,7 @@
        "in": "c4",
        "follows": "The cycles of the universe are the same in every age.",
        "gives": [
-        "None of it is unusual"
+        "There is a pattern to what comes round again"
        ]
       }
      ]
@@ -6920,7 +6945,7 @@
      "end": 2328,
      "in": "single",
      "label": "A warning",
-     "t": "Each time I am displeased with what happens, I cut through the connection of the whole, as far as lies in me.",
+     "t": "When I wish one event torn out of my life, I forget how much else is bound up with it.",
      "why": "No other passage of this section says this. 8.32, in the section behind Article 1, makes a like point with a severed limb. The quote says only “whenever you are discontented”; that the discontent is with what happens comes from the sentence that opens this argument in 5.8, “you should hold dear what falls to you”, outside the quote.",
      "follows": "Each time I am discontented I cut through the connection of the whole, as far as it lies with me, and in a way I destroy it."
     },
@@ -6933,7 +6958,7 @@
      "end": 112,
      "in": "single",
      "label": "An addition",
-     "t": "And I shall love the people fate has given me to live with, and love them truly.",
+     "t": "I can begin with the people among whom I actually live. Am I showing them genuine affection?",
      "why": "Only 6.35 turns acceptance towards people. It is kept apart for a later article.",
      "follows": "I should truly love the people my lot has put me among."
     }
@@ -7750,8 +7775,8 @@
       "id": "c2",
       "number": 2,
       "role": "It serves the whole",
-      "t": "What happens to each person is good for the whole, and I am a part of that whole. What the nature of the whole brings is good for every part. A part must not find fault with what comes about for the sake of the whole.",
-      "shared": "Adds the reason for the opening: benefit to the whole. Good for every part is from 1.17 alone. The rule for the part is from 9.38 alone and belongs to its branch where one mind is the source. The unclear “it” of the earlier wording is replaced.",
+      "t": "What happens to me serves the whole to which I belong. If one mind orders things for that whole, I have no grounds, as one of its parts, to complain of my lot.",
+      "shared": "6.40 and 5.8 look at an individual's lot from the standpoint of the whole. The advice in 9.38 follows under a stated condition: that one mind orders events as for one body.",
       "passages": [
        "6.40",
        "5.8",
@@ -7771,7 +7796,7 @@
         "in": "c2",
         "follows": "What happens to any individual is useful to the whole.",
         "gives": [
-         "What happens to each person is good for the whole"
+         "What happens to me serves the whole"
         ]
        },
        {
@@ -7784,7 +7809,7 @@
         "in": "c2",
         "follows": "Nothing would be brought to anyone if it did not bring good to the whole.",
         "gives": [
-         "What happens to each person is good for the whole"
+         "What happens to me serves the whole"
         ]
        },
        {
@@ -7797,7 +7822,7 @@
         "in": "c2",
         "follows": "There is also what is necessary and what benefits the whole universe, and I am a part of that universe.",
         "gives": [
-         "I am a part of that whole"
+         "to which I belong"
         ]
        },
        {
@@ -7809,9 +7834,7 @@
         "end": 425,
         "in": "c2",
         "follows": "Whatever the nature of the whole brings, and whatever preserves that nature, is good for every part.",
-        "gives": [
-         "What the nature of the whole brings is good for every part"
-        ]
+        "note": "Whatever the nature of the whole brings, and whatever preserves that nature, is good for every part."
        },
        {
         "id": "9.38a",
@@ -7823,7 +7846,8 @@
         "in": "c2",
         "follows": "If everything happens as to one body, from one source that has mind, the part must not find fault with what comes about for the sake of the whole.",
         "gives": [
-         "A part must not find fault with what comes about for the sake of the whole"
+         "If one mind orders things for that whole",
+         "I have no grounds, as one of its parts, to complain of my lot"
         ]
        }
       ]
@@ -7931,8 +7955,8 @@
       "id": "c4",
       "number": 3,
       "role": "It is nothing unusual",
-      "t": "I count everything that happens as ordinary and familiar, like the rose in spring and fruit in summer. Illness is like that too, and death, and slander, and plotting. The cycles of the universe are the same from age to age.",
-      "shared": "The rose and fruit image and the list are from 4.36 alone. 9.26 supports familiarity only through recurrence, so the joint anchor is the weakest in the article. The claim is about familiarity and does not say these events are good.",
+      "t": "There is a pattern to what comes round again. Illness or slander need seem no stranger to me than the return of flowers and fruit in their seasons.",
+      "shared": "4.36 compares familiar troubles with the return of the seasons. The sketch of cosmic cycles in 9.26 gives recurrence a wider setting. Neither passage requires me to call illness good.",
       "passages": [
        "4.36",
        "9.26"
@@ -7950,8 +7974,8 @@
         "in": "c4",
         "follows": "Everything that happens is as ordinary as the seasons.",
         "gives": [
-         "I count everything that happens as ordinary and familiar",
-         "like the rose in spring and fruit in summer"
+         "There is a pattern to what comes round again",
+         "Illness or slander need seem no stranger to me than the return of flowers and fruit in their seasons"
         ]
        },
        {
@@ -7964,7 +7988,7 @@
         "in": "c4",
         "follows": "Illness, death, slander and plotting are ordinary in the same way.",
         "gives": [
-         "Illness is like that too, and death, and slander, and plotting"
+         "Illness or slander need seem no stranger to me than the return of flowers and fruit in their seasons"
         ]
        },
        {
@@ -7977,8 +8001,7 @@
         "in": "c4",
         "follows": "The cycles of the universe are the same in every age.",
         "gives": [
-         "I count everything that happens as ordinary and familiar",
-         "The cycles of the universe are the same from age to age"
+         "There is a pattern to what comes round again"
         ]
        }
       ]
@@ -7987,8 +8010,8 @@
       "id": "c5",
       "number": 5,
       "role": "If nothing governs the world",
-      "t": "If the world is random, I do not act at random myself. If the world is a jumble with nothing ruling it, I am glad that in such a rough sea I have within me a mind that rules. If the gods deliberate about nothing that concerns us, I am free to deliberate about myself. If there are only atoms, a jumble of scattered particles, why am I troubled?",
-      "shared": "The second sentence regains the source’s “if”, so every sentence is now conditional and the rough sea stays an image for the jumble, as 12.11 frames it. The random condition is shared by 9.26 and 12.11. “Free to deliberate” remains a permission, from 6.39 alone. The sea image is from 12.11 alone and the stirred brew from 9.38 alone.",
+      "t": "Even if the world has no guiding mind, I still have a mind with which to decide what to do. Chance outside me is no reason to act at random myself.",
+      "shared": "9.26 and 12.11 contrast possible disorder in the world with the order I can give my own actions. In 6.39, even if the gods take no counsel about us, I am free to deliberate about myself.",
       "passages": [
        "9.26",
        "12.11",
@@ -8008,8 +8031,8 @@
         "in": "c5",
         "follows": "Even if everything is randomness, I must not act at random myself.",
         "gives": [
-         "If the world is random",
-         "I do not act at random myself"
+         "Even if the world has no guiding mind",
+         "Chance outside me is no reason to act at random myself"
         ]
        },
        {
@@ -8022,8 +8045,8 @@
         "in": "c5",
         "follows": "Even if the world is a jumble with nothing ruling it, I have in myself a mind that rules, and I can be glad of that.",
         "gives": [
-         "If the world is random",
-         "If the world is a jumble with nothing ruling it, I am glad that in such a rough sea I have within me a mind that rules"
+         "Even if the world has no guiding mind",
+         "I still have a mind with which to decide what to do"
         ]
        },
        {
@@ -8036,7 +8059,7 @@
         "in": "c5",
         "follows": "Even if the gods plan nothing, I may still deliberate about my own affairs.",
         "gives": [
-         "If the gods deliberate about nothing that concerns us, I am free to deliberate about myself"
+         "I still have a mind with which to decide what to do"
         ]
        },
        {
@@ -8048,9 +8071,7 @@
         "end": 281,
         "in": "c5",
         "follows": "If there are only atoms, and nothing but a jumble of scattered particles, there is nothing for me to be troubled about.",
-        "gives": [
-         "If there are only atoms, a jumble of scattered particles, why am I troubled?"
-        ]
+        "note": "If there are only atoms, and nothing but a jumble of scattered particles, there is nothing for me to be troubled about."
        }
       ]
      }
@@ -8065,8 +8086,8 @@
       "end": 2328,
       "in": "single",
       "label": "A warning",
-      "t": "Cut the connection anywhere and the whole is maimed. Whenever I resent what happens, I do what I can to sever that connection and in a way break up the whole.",
-      "why": "Single-source saying from 5.8. Both limits are kept: “as far as it lies with me” and “in a way”. It stays a warning and is not turned into a vow.",
+      "t": "When I wish one event torn out of my life, I forget how much else is bound up with it.",
+      "why": "Marcus compares resentment to tearing at the connections among the parts and causes that make up the world. He limits the claim to what is in our power.",
       "follows": "Each time I am discontented I cut through the connection of the whole, as far as it lies with me, and in a way I destroy it."
      },
      {
@@ -8078,8 +8099,8 @@
       "end": 112,
       "in": "single",
       "label": "An addition",
-      "t": "I love the people my lot has put me among, and I love them truly.",
-      "why": "Single-source saying from 6.35. “Lot” replaces the earlier “fate” to match the source. It concerns my love only and promises nothing about other people.",
+      "t": "I can begin with the people among whom I actually live. Am I showing them genuine affection?",
+      "why": "Here acceptance concerns the people among whom we find ourselves. Marcus asks for genuine affection on our part.",
       "follows": "I should truly love the people my lot has put me among."
      }
     ],
@@ -8570,7 +8591,7 @@
         "follows": "Divine reason is set over everything and answers to nothing.",
         "context": "The opening of a letter that ranks the parts of a person; the rational part rules there as “that divine reason” is set over all things.",
         "gives": [
-         "What governs it is reason"
+         "the reason that governs the world"
         ]
        }
       },
@@ -8587,7 +8608,7 @@
         "follows": "The gods are not merely unwilling to do harm; they are unable to.",
         "context": "On the right idea of the gods, which worship needs; “they” are the gods, whom the next section says preside over the world.",
         "gives": [
-         "It has no cause to do evil"
+         "need not mean that harm was intended"
         ]
        }
       },
@@ -8655,7 +8676,7 @@
         "follows": "All causes depend on one cause.",
         "context": "Seneca rejects Plato’s and Aristotle’s lists of causes; “all those things” are those listed causes, and the “one” is the one that makes, which he has just called reason.",
         "gives": [
-         "the one source of all things"
+         "their common source"
         ]
        }
       },
@@ -8664,7 +8685,7 @@
        "key": "w1",
        "label": "action",
        "role": "What worship is enough",
-       "t": "To worship what governs the world, it is enough to imitate it: to be good.",
+       "t": "I can honour the gods in my own conduct. Whenever I do good, I have a way to imitate them.",
        "why": "Marcus says to honour what is supreme in the world. Seneca says what counts as worship enough.",
        "support": [
         {
@@ -8675,7 +8696,10 @@
          "at": 494,
          "in": "w:w1",
          "follows": "To win the favour of the gods, be good; imitating them is worship enough.",
-         "context": "On how the gods should be worshipped; “them” are the gods, just said to preside over the world and govern all things by their power."
+         "context": "On how the gods should be worshipped; “them” are the gods, just said to preside over the world and govern all things by their power.",
+         "gives": [
+          "I can honour the gods in my own conduct. Whenever I do good, I have a way to imitate them"
+         ]
         }
        ]
       },
@@ -8684,7 +8708,7 @@
        "key": "w2",
        "label": "breaks",
        "role": "Quarrelling with the order",
-       "t": "It is smallness of spirit to struggle against fate and think ill of the order of the world, and to want to correct the gods sooner than myself.",
+       "t": "When I am tempted to tell the gods how the world ought to run, I turn that wish to correct something back on myself.",
        "why": "Marcus has no passage in this section on what failing looks like. Seneca describes it, at the close of a letter on accepting what happens.",
        "support": [
         {
@@ -8695,7 +8719,10 @@
          "at": 148,
          "in": "w:w2",
          "follows": "It is a small spirit that fights fate and thinks ill of the order of the world and would sooner correct the gods than itself.",
-         "context": "Close of a letter on accepting what happens as fate’s law. Seneca has just said that a great spirit is one that has handed itself over to fate; “the one” here is also a spirit, and “it” is fate."
+         "context": "Close of a letter on accepting what happens as fate’s law. Seneca has just said that a great spirit is one that has handed itself over to fate; “the one” here is also a spirit, and “it” is fate.",
+         "gives": [
+          "When I am tempted to tell the gods how the world ought to run, I turn that wish to correct something back on myself"
+         ]
         }
        ]
       },
@@ -8704,7 +8731,7 @@
        "key": "w3",
        "label": "why",
        "role": "Where its care may stop",
-       "t": "What governs the world guards the human race, though it is sometimes without concern for one person.",
+       "t": "Care for humankind leaves open a harder question for me: is this particular person being looked after? A person can sometimes be overlooked.",
        "why": "Marcus’s 7.44 speaks of a particular impulse of the world’s ruling part, and only as one of two cases; it does not say whom that impulse is for. Seneca says the gods guard humankind and may miss one person. The two do not disagree.",
        "support": [
         {
@@ -8715,7 +8742,10 @@
          "at": 259,
          "in": "w:w3",
          "follows": "The gods guard humankind but are sometimes without concern for one person.",
-         "context": "On what a worshipper should know of the gods; “who” refers to the gods, who preside over the world and, he adds next, neither give nor have evil."
+         "context": "On what a worshipper should know of the gods; “who” refers to the gods, who preside over the world and, he adds next, neither give nor have evil.",
+         "gives": [
+          "Care for humankind leaves open a harder question for me: is this particular person being looked after? A person can sometimes be overlooked"
+         ]
         }
        ]
       }
@@ -9130,9 +9160,9 @@
      "id": "c2",
      "number": 2,
      "role": "What governs it",
-     "t": "What governs it is reason, and everything that happens comes from it. It has no cause to do evil, it is for community, and even what is harmful follows from something good.",
-     "shared": "6.1 names “the reason that governs” the whole, and 5.24 “the mind of the whole”. 6.1, 6.33 and 7.44 all say that whatever happens comes from it. The last three points each rest on one passage.",
-     "changed": "6.33 says “every kind of harm”; the claim no longer softens this to “what looks harmful”. 6.33 says “those revered and beautiful things”; the claim says “something good”. 5.24 says “mind” and does not say “governs”; the claim reads it with 6.1 as the reason that governs. 6.1 says that all things come about “in accordance with” that reason, 6.33 that they come from “that common ruling part”, and 7.44 that they follow from the impulse of “the nature of the whole”; the claim says “comes from it” for all three.",
+     "t": "When I think about the reason that governs the world, I distinguish its aim from what happens as a consequence. That something harmful comes about need not mean that harm was intended.",
+     "shared": "6.1 denies any motive for wrongdoing in the governing reason. The distinction in 6.33 between an impulse and its consequences explains how something harmful can arise. 7.44 also considers consequences of the original impulse.",
+     "changed": "The examples of thorns and mud illustrate the distinction between an aim and its consequences. The harm they cause is allowed to remain harm.",
      "passages": [
       "6.1",
       "5.24",
@@ -9152,8 +9182,8 @@
        "in": "c2",
        "follows": "The reason that governs the world has no motive to do evil.",
        "gives": [
-        "It has no cause to do evil",
-        "What governs it is reason"
+        "When I think about the reason that governs the world",
+        "That something harmful comes about need not mean that harm was intended"
        ]
       },
       {
@@ -9165,11 +9195,7 @@
        "end": 32,
        "in": "c2",
        "follows": "The whole has a mind, and that mind is social.",
-       "gives": [
-        "it is for community",
-        "What governs it is reason"
-       ],
-       "note": "The quote names the mind of the whole. That this mind puts things in order is said two sentences later in 5.24: “it has ranked things one below another, one beside another”."
+       "note": "The whole has a mind, and that mind is social."
       },
       {
        "id": "6.1c",
@@ -9181,7 +9207,7 @@
        "in": "c2",
        "follows": "Everything comes about and is carried through in accordance with the reason that governs.",
        "gives": [
-        "everything that happens comes from it"
+        "When I think about the reason that governs the world"
        ]
       },
       {
@@ -9194,7 +9220,7 @@
        "in": "c2",
        "follows": "Everything comes from the common ruling part: it either sets out from it or follows as a consequence.",
        "gives": [
-        "everything that happens comes from it"
+        "I distinguish its aim from what happens as a consequence"
        ]
       },
       {
@@ -9207,7 +9233,7 @@
        "in": "c2",
        "follows": "In the first case, everything that happens now follows as a consequence of the impulse by which the nature of the whole set out to make the world.",
        "gives": [
-        "everything that happens comes from it"
+        "I distinguish its aim from what happens as a consequence"
        ],
        "note": "The first of two cases. The second, in which even the most important things would be irrational, is under “said once”."
       },
@@ -9221,7 +9247,7 @@
        "in": "c2",
        "follows": "Every kind of harm is a by-product of revered and beautiful things.",
        "gives": [
-        "even what is harmful follows from something good"
+        "That something harmful comes about need not mean that harm was intended"
        ]
       }
      ]
@@ -9316,8 +9342,8 @@
      "id": "c4",
      "number": 5,
      "role": "The practice",
-     "t": "I shall make a habit of asking what causes each thing: the power at work in it, considered apart from its matter, and the one source of all things.",
-     "shared": "Only 4.33 makes it constant: “To think constantly of”. 10.26 says “to look” and “to see”, with no word for a habit. 9.23 and 4.33 both name causes (“the quality of the cause”, “joint causes”), and 10.26 names “the power” after speaking of “another cause”. 6.33 and 4.33 point at the one origin: “the source of all things” and “one impulse”.",
+     "t": "To understand a thing, I distinguish what acted from the material it acted on. I widen the question from the cause of this one thing to how the world produces what happens. Which causes are at work together? I look for the power at work and, behind these many causes, for their common source.",
+     "shared": "9.23 separates a particular cause from its material. 4.33 puts the same inquiry on a larger scale by asking how causes act together. 6.33 asks us to consider the source of everything.",
      "passages": [
       "4.33",
       "10.26",
@@ -9336,9 +9362,7 @@
        "end": 22,
        "in": "c4",
        "follows": "There is something I should think of constantly.",
-       "gives": [
-        "I shall make a habit"
-       ]
+       "note": "These opening words introduce the exercise. Its object, the joint action of causes, comes later in the passage."
       },
       {
        "id": "10.26a",
@@ -9363,7 +9387,7 @@
        "in": "c4",
        "follows": "I should go to the cause and ask what kind of cause it is.",
        "gives": [
-        "what causes each thing"
+        "what acted"
        ]
       },
       {
@@ -9376,7 +9400,8 @@
        "in": "c4",
        "follows": "All things are joint causes of everything that happens.",
        "gives": [
-        "what causes each thing"
+        "I widen the question from the cause of this one thing to how the world produces what happens",
+        "Which causes are at work together"
        ]
       },
       {
@@ -9389,7 +9414,9 @@
        "in": "c4",
        "follows": "I should mark a cause off from the material and look at the cause.",
        "gives": [
-        "considered apart from its matter"
+        "To understand a thing, I distinguish",
+        "what acted",
+        "from the material it acted on"
        ]
       },
       {
@@ -9402,7 +9429,8 @@
        "in": "c4",
        "follows": "I should consider the source of everything.",
        "gives": [
-        "the one source of all things"
+        "I widen the question from the cause of this one thing to how the world produces what happens",
+        "their common source"
        ]
       },
       {
@@ -9414,9 +9442,7 @@
        "end": 192,
        "in": "c4",
        "follows": "The world does all things by one impulse.",
-       "gives": [
-        "the one source of all things"
-       ]
+       "note": "The world does all things by one impulse."
       }
      ]
     },
@@ -9474,7 +9500,7 @@
      "end": 173,
      "in": "single",
      "label": "An instruction",
-     "t": "I shall honour what is supreme in the world, and in the same way what is supreme in myself.",
+     "t": "I can recognise what deserves reverence in myself by asking what it is in me that directs the rest.",
      "why": "Only 5.18 says “honour”. It is the one place where the likeness becomes an instruction.",
      "follows": "I should honour what is supreme in the world, and likewise what is supreme in me."
     },
@@ -9487,9 +9513,10 @@
      "end": 207,
      "in": "single",
      "label": "A strong claim",
-     "t": "The reason that governs the world harms nothing.",
+     "t": "How far does Marcus’s confidence in the reason governing the world extend?",
      "why": "Only 6.1 goes this far. It is kept apart so that the claim on what governs the world does not rest on it.",
-     "follows": "Nothing is harmed by the reason that governs the world."
+     "follows": "Nothing is harmed by the reason that governs the world.",
+     "source_note": true
     },
     {
      "id": "7.44a",
@@ -9500,9 +9527,10 @@
      "end": 267,
      "in": "single",
      "label": "The second of two cases",
-     "t": "If things did not all follow as a consequence, even the most important things, the ones the ruling part of the world aims at in particular, would be without reason.",
+     "t": "Could even the events at which the world’s ruling part directly aims be irrational? Marcus asks what accepting that possibility would mean.",
      "why": "Only 7.44 speaks of a particular impulse of the world’s ruling part, and only as the second of two cases. It backs no words of the claim on what governs the world, so it stands apart.",
-     "follows": "If not everything follows as a consequence, then even the most important things, the ones the ruling part of the universe aims at in particular, are irrational."
+     "follows": "Marcus asks whether even events at which the world’s ruling part directly aims could lack a rational purpose.",
+     "source_note": true
     },
     {
      "id": "6.8b",
@@ -9513,9 +9541,10 @@
      "end": 444,
      "in": "single",
      "label": "The other case",
-     "t": "If the world were only confusion, why should I wish to stay in it?",
+     "t": "Marcus lets the possibility of a world governed by chance become a personal question.",
      "why": "Only here does Marcus say how the ungoverned case would feel. Article 3 carries his calmer answer.",
-     "follows": "If the world were mere confusion, there would be no reason to want to remain in it."
+     "follows": "If the world were mere confusion, there would be no reason to want to remain in it.",
+     "source_note": true
     }
    ],
    "members": [
@@ -10123,8 +10152,8 @@
       "id": "c1",
       "number": 1,
       "role": "One ordered whole",
-      "t": "I think of the world as one living thing, with one substance and one soul. It is an order and not a stirred brew jumbled together. All things in it are spun together and wound together, and though spread out they are bound together by a common feeling.",
-      "shared": "Wording unchanged. Only the oneness of the world is joint (4.33 and 6.23). “Living”, the one substance and the one soul are 4.33 alone. Only 4.22 decides for order. 6.8a merely names that option, so it is not used as proof.",
+      "t": "I think of the world as a single whole. Its parts can be far apart and still belong to one order. I picture them as members of one living being, able to feel together.",
+      "shared": "4.22 says things still feel together across a distance. 4.33 supplies the picture of the living whole, while 6.23 places the many things that happen within that one world.",
       "passages": [
        "4.33",
        "6.23",
@@ -10144,9 +10173,8 @@
         "in": "c1",
         "follows": "The world is one living thing with one soul.",
         "gives": [
-         "the world as one",
-         "living thing",
-         "with one substance and one soul"
+         "I think of the world as a single whole",
+         "I picture them as members of one living being, able to feel together"
         ]
        },
        {
@@ -10159,7 +10187,7 @@
         "in": "c1",
         "follows": "All the things that happen exist at once inside one whole thing, the thing we call the universe.",
         "gives": [
-         "the world as one"
+         "I think of the world as a single whole"
         ]
        },
        {
@@ -10183,7 +10211,7 @@
         "in": "c1",
         "follows": "The whole is either an arranged order or a jumble, and in fact it is an order.",
         "gives": [
-         "It is an order and not a stirred brew jumbled together"
+         "Its parts can be far apart and still belong to one order"
         ]
        },
        {
@@ -10195,9 +10223,7 @@
         "end": 324,
         "in": "c1",
         "follows": "The things of the world are spun together and wound together.",
-        "gives": [
-         "spun together and wound together"
-        ]
+        "note": "The things of the world are spun together and wound together."
        },
        {
         "id": "4.22c",
@@ -10209,7 +10235,8 @@
         "in": "c1",
         "follows": "All things are distinct and spread out, and all of them are bound together by a common feeling.",
         "gives": [
-         "though spread out they are bound together by a common feeling"
+         "Its parts can be far apart and still belong to one order",
+         "I picture them as members of one living being, able to feel together"
         ]
        }
       ]
@@ -10218,8 +10245,8 @@
       "id": "c2",
       "number": 2,
       "role": "What governs it",
-      "t": "Reason governs the whole and has in itself no cause for doing anything bad. The mind of the whole is social. All things come about in accordance with that reason: they set out from it or they come as a consequence. Every kind of harm, like a thorn, like mud, is a by-product of revered and beautiful things.",
-      "shared": "Wording unchanged. The joint phrase is coming as a consequence (6.33 and 7.44). “In accordance with” is 6.1 alone, and setting out from the source is 6.33 alone, where the source is called the common ruling part. “Social” is 5.24 alone and describes the cosmos, not a human duty. Harm is still called harm and is a by-product, not something good or directly aimed at.",
+      "t": "When I think about the reason that governs the world, I distinguish its aim from what happens as a consequence. That something harmful comes about need not mean that harm was intended.",
+      "shared": "6.1 denies any motive for wrongdoing in the governing reason. The distinction in 6.33 between an impulse and its consequences explains how something harmful can arise. 7.44 also considers consequences of the original impulse.",
       "passages": [
        "6.1",
        "5.24",
@@ -10239,7 +10266,8 @@
         "in": "c2",
         "follows": "The reason that governs the world has no motive to do evil.",
         "gives": [
-         "Reason governs the whole and has in itself no cause for doing anything bad"
+         "When I think about the reason that governs the world",
+         "That something harmful comes about need not mean that harm was intended"
         ]
        },
        {
@@ -10251,9 +10279,7 @@
         "end": 32,
         "in": "c2",
         "follows": "The whole has a mind, and that mind is social.",
-        "gives": [
-         "The mind of the whole is social"
-        ]
+        "note": "The whole has a mind, and that mind is social."
        },
        {
         "id": "6.1c",
@@ -10265,7 +10291,7 @@
         "in": "c2",
         "follows": "Everything comes about and is carried through in accordance with the reason that governs.",
         "gives": [
-         "All things come about in accordance with that reason"
+         "When I think about the reason that governs the world"
         ]
        },
        {
@@ -10278,8 +10304,7 @@
         "in": "c2",
         "follows": "Everything comes from the common ruling part: it either sets out from it or follows as a consequence.",
         "gives": [
-         "they set out from it",
-         "they come as a consequence"
+         "I distinguish its aim from what happens as a consequence"
         ]
        },
        {
@@ -10292,7 +10317,7 @@
         "in": "c2",
         "follows": "In the first case, everything that happens now follows as a consequence of the impulse by which the nature of the whole set out to make the world.",
         "gives": [
-         "they come as a consequence"
+         "I distinguish its aim from what happens as a consequence"
         ]
        },
        {
@@ -10305,7 +10330,7 @@
         "in": "c2",
         "follows": "Every kind of harm is a by-product of revered and beautiful things.",
         "gives": [
-         "Every kind of harm, like a thorn, like mud, is a by-product of revered and beautiful things"
+         "That something harmful comes about need not mean that harm was intended"
         ]
        }
       ]
@@ -10314,8 +10339,8 @@
       "id": "c3",
       "number": 3,
       "role": "The same kind of thing rules in me",
-      "t": "What governs my life is akin to what is supreme in the whole. It uses everything else in me. The ruling part wakes itself and turns itself. What I find in myself I can expect in the whole. I consider how many things of body and soul come about in me at the same instant, and then the whole does not surprise me. I ask whether a kind of order can exist in me and disorder in the All.",
-      "shared": "The joint move is reasoning from myself to the whole (6.23 and 4.22), stated in the existing sentence. Kinship is 5.18 alone and is likeness, not identity. The 6.7 saying stays in the third person because that passage does not say whose ruling part it means. The surprise removed in 6.23 is only at many things existing at once in one whole. 4.22 argues by a question, and the question form is kept.",
+      "t": "I look for a way to understand the order of the world in something nearer to hand: myself. Many things can happen at once in my body and mind. If there can be order here, why should I suppose that the whole lacks it?",
+      "shared": "6.23 starts with simultaneous changes in one person. 4.22 starts with the order a person finds within. Both turn the example of a part into a question about its whole.",
       "passages": [
        "5.18",
        "6.7",
@@ -10334,9 +10359,7 @@
         "end": 209,
         "in": "c3",
         "follows": "What is supreme in me is akin to what is supreme in the world.",
-        "gives": [
-         "is akin to what is supreme in the whole"
-        ]
+        "note": "What is supreme in me is akin to what is supreme in the world."
        },
        {
         "id": "5.18c",
@@ -10347,10 +10370,7 @@
         "end": 295,
         "in": "c3",
         "follows": "In me too, what is supreme is what uses the other things, and my life is governed by it.",
-        "gives": [
-         "What governs my life",
-         "It uses everything else in me"
-        ]
+        "note": "In me too, what is supreme is what uses the other things, and my life is governed by it."
        },
        {
         "id": "6.7a",
@@ -10361,9 +10381,7 @@
         "end": 53,
         "in": "c3",
         "follows": "The ruling part wakes itself and turns itself.",
-        "gives": [
-         "The ruling part wakes itself and turns itself"
-        ]
+        "note": "The ruling part wakes itself and turns itself."
        },
        {
         "id": "4.22a",
@@ -10375,8 +10393,8 @@
         "in": "c3",
         "follows": "If a kind of order can exist in me, there cannot be disorder in the whole.",
         "gives": [
-         "What I find in myself I can expect in the whole",
-         "whether a kind of order can exist in me and disorder in the All"
+         "I look for a way to understand the order of the world in something nearer to hand: myself",
+         "If there can be order here, why should I suppose that the whole lacks it"
         ]
        },
        {
@@ -10389,9 +10407,8 @@
         "in": "c3",
         "follows": "So much happens in me at one moment that I need not wonder at the world holding all things at once.",
         "gives": [
-         "What I find in myself I can expect in the whole",
-         "I consider how many things of body and soul come about in me at the same instant",
-         "then the whole does not surprise me"
+         "I look for a way to understand the order of the world in something nearer to hand: myself",
+         "Many things can happen at once in my body and mind"
         ]
        }
       ]
@@ -10400,8 +10417,8 @@
       "id": "c4",
       "number": 5,
       "role": "The practice",
-      "t": "I make a habit of looking at causes. I look at what caused each thing and distinguish the cause from the material it acts on. I see the power at work just as I see the power that presses downward and the power that rises upward. I think constantly of how the world does all things by one impulse and how all things are joint causes of all that comes about. I consider the source of all things.",
-      "shared": "Wording unchanged. The habit of attending to causes is joint (4.33 and 9.23). The method for particulars is 9.23 alone. The power is 10.26 alone and is not named reason or providence there, so the line does not name it either. The one impulse and the joint causes are 4.33 alone, and the source is 6.33 alone. The practice is stated as something I do, not a vow.",
+      "t": "To understand a thing, I distinguish what acted from the material it acted on. I widen the question from the cause of this one thing to how the world produces what happens. Which causes are at work together?",
+      "shared": "9.23 separates a particular cause from its material. 4.33 puts the same inquiry on a larger scale by asking how causes act together. 6.33 asks us to consider the source of everything.",
       "passages": [
        "4.33",
        "10.26",
@@ -10420,10 +10437,7 @@
         "end": 22,
         "in": "c4",
         "follows": "There is something I should think of constantly.",
-        "gives": [
-         "I make a habit of looking at causes",
-         "I think constantly of"
-        ]
+        "note": "These opening words introduce the exercise. Its object, the joint action of causes, comes later in the passage."
        },
        {
         "id": "10.26a",
@@ -10434,9 +10448,7 @@
         "end": 534,
         "in": "c4",
         "follows": "I should see the power in things just as I see the power that presses downward and the power that rises upward.",
-        "gives": [
-         "I see the power at work just as I see the power that presses downward and the power that rises upward"
-        ]
+        "note": "I should see the power in things just as I see the power that presses downward and the power that rises upward."
        },
        {
         "id": "9.23b",
@@ -10448,8 +10460,7 @@
         "in": "c4",
         "follows": "I should go to the cause and ask what kind of cause it is.",
         "gives": [
-         "I make a habit of looking at causes",
-         "look at what caused each thing"
+         "what acted"
         ]
        },
        {
@@ -10462,8 +10473,8 @@
         "in": "c4",
         "follows": "All things are joint causes of everything that happens.",
         "gives": [
-         "I make a habit of looking at causes",
-         "how all things are joint causes of all that comes about"
+         "I widen the question from the cause of this one thing to how the world produces what happens",
+         "Which causes are at work together"
         ]
        },
        {
@@ -10476,7 +10487,9 @@
         "in": "c4",
         "follows": "I should mark a cause off from the material and look at the cause.",
         "gives": [
-         "distinguish the cause from the material it acts on"
+         "To understand a thing, I distinguish",
+         "what acted",
+         "from the material it acted on"
         ]
        },
        {
@@ -10489,7 +10502,7 @@
         "in": "c4",
         "follows": "I should consider the source of everything.",
         "gives": [
-         "I consider the source of all things"
+         "I widen the question from the cause of this one thing to how the world produces what happens"
         ]
        },
        {
@@ -10501,9 +10514,7 @@
         "end": 192,
         "in": "c4",
         "follows": "The world does all things by one impulse.",
-        "gives": [
-         "how the world does all things by one impulse"
-        ]
+        "note": "The world does all things by one impulse."
        }
       ]
      },
@@ -10561,8 +10572,8 @@
       "end": 173,
       "in": "single",
       "label": "An instruction",
-      "t": "Of the things in the universe, I honour what is supreme: what uses all things and directs all things. In the same way, of the things in me, I honour what is supreme.",
-      "why": "Single source 5.18: “Of the things in the universe, honour what is supreme: this is what uses all things and directs all things. In the same way, of the things in you too, honour what is supreme”. The duty is to honour. The restored clause says what the supreme thing does.",
+      "t": "I can recognise what deserves reverence in myself by asking what it is in me that directs the rest.",
+      "why": "Marcus looks at what directs the whole and asks us to give the same kind of reverence to what directs everything else in us.",
       "follows": "I should honour what is supreme in the world, and likewise what is supreme in me."
      },
      {
@@ -10574,9 +10585,10 @@
       "end": 207,
       "in": "single",
       "label": "A strong claim",
-      "t": "Nothing is harmed by the reason that governs the whole.",
+      "t": "How far does Marcus’s confidence in the reason governing the world extend?",
       "why": "Single source 6.1: “nothing is harmed by it”. This is a judgement about the governing reason. It does not deny that things called harm occur.",
-      "follows": "Nothing is harmed by the reason that governs the world."
+      "follows": "Nothing is harmed by the reason that governs the world.",
+      "source_note": true
      },
      {
       "id": "7.44a",
@@ -10587,9 +10599,10 @@
       "end": 267,
       "in": "single",
       "label": "The second of two cases",
-      "t": "If not everything comes about as a consequence, then even the most important things, the ones at which the ruling part of the universe directs a particular impulse, are irrational.",
-      "why": "Single source 7.44: “or even the most important things, the ones at which the ruling part of the universe directs a particular impulse, are irrational”. The condition negates the first limb exactly, which is that everything comes about as a consequence. The either/or form is kept, and the rejection of this limb is left unstated as in the source.",
-      "follows": "If not everything follows as a consequence, then even the most important things, the ones the ruling part of the universe aims at in particular, are irrational."
+      "t": "Could even the events at which the world’s ruling part directly aims be irrational? Marcus asks what accepting that possibility would mean.",
+      "why": "This is the second side of a dilemma in 7.44. The other side holds that everything now comes about as a consequence of the original impulse that formed the world.",
+      "follows": "Marcus asks whether even events at which the world’s ruling part directly aims could lack a rational purpose.",
+      "source_note": true
      },
      {
       "id": "6.8b",
@@ -10600,9 +10613,10 @@
       "end": 444,
       "in": "single",
       "label": "The other case",
-      "t": "If the world is a random compound and a jumble, why do I even want to spend my time in it?",
-      "why": "Single source 6.8: “Now if it is the first, why do I even want to spend my time in a random compound and a jumble of that kind?”. It is a question under the jumble hypothesis only, not a conclusion about how to act.",
-      "follows": "If the world were mere confusion, there would be no reason to want to remain in it."
+      "t": "Marcus lets the possibility of a world governed by chance become a personal question.",
+      "why": "This question belongs to the chance side of Marcus’s contrast between disorder and providence. Article 3 gives his more practical response to that possibility.",
+      "follows": "Marcus asks why he would want to stay if the world were a jumble ruled by chance.",
+      "source_note": true
      }
     ],
     "decisions": [
@@ -10915,7 +10929,7 @@
         "follows": "In each thing, what ought to be best is what the thing is born for.",
         "context": "Seneca is proving that the honourable is the only good. “What ought to be best” is each thing’s own excellence: a vine’s yield, a stag’s speed, a dog’s scent.",
         "gives": [
-         "is made for something"
+         "the work proper to it"
         ]
        }
       },
@@ -10975,7 +10989,7 @@
        "key": "w2",
        "label": "why",
        "role": "What I am born for",
-       "t": "What is peculiar to me as a human being is reason. Reason made perfect is what I am born for, and when I fulfil it my good is brought to completion.",
+       "t": "What is distinctly human in me is my capacity to reason. Bringing it to maturity is how I fulfil what I was born for.",
        "why": "Marcus asks in 8.17 what I am for, and whether it is pleasure, but this section never gives the answer. Seneca gives it in so many words.",
        "support": [
         {
@@ -10988,7 +11002,7 @@
          "follows": "What belongs to a human being alone is reason.",
          "context": "Seneca’s proof that the honourable is the only good. “Peculiar to a human being” means what a human being has and animals and plants do not.",
          "gives": [
-          "What is peculiar to me as a human being is reason"
+          "What is distinctly human in me is my capacity to reason"
          ]
         },
         {
@@ -11001,7 +11015,8 @@
          "follows": "What is a person’s own is the mind, and reason made perfect in it.",
          "context": "Seneca is saying what to praise in a person: not his slaves, house or income, which are outside him. The words answer the question of what is “man’s own”, the thing peculiar to a human being.",
          "gives": [
-          "Reason made perfect"
+          "What is distinctly human in me is my capacity to reason",
+          "Bringing it to maturity is how I fulfil what I was born for"
          ]
         },
         {
@@ -11014,8 +11029,7 @@
          "follows": "A person’s good is brought to completion when he fulfils what he is born for.",
          "context": "The close of Seneca’s argument on what to praise in a person. “What he is born for” is the reason just named, made perfect in the mind.",
          "gives": [
-          "what I am born for",
-          "when I fulfil it my good is brought to completion"
+          "Bringing it to maturity is how I fulfil what I was born for"
          ]
         }
        ]
@@ -11025,7 +11039,7 @@
        "key": "w3",
        "label": "action",
        "role": "The joy that is left",
-       "t": "I am not to go without gladness. True joy is a stern thing, and I take my joy from what is my own.",
+       "t": "I need not leave joy out of a serious life. I look for a source of joy in what is my own.",
        "why": "Marcus asks whether I am for pleasure and expects a no (8.17). He does not say in this section what joy is left; 9.8 says only that reason has fruit of its own. Seneca says what joy remains and where it comes from.",
        "support": [
         {
@@ -11038,7 +11052,7 @@
          "follows": "Seneca does not want his friend ever to be without gladness.",
          "context": "Seneca tells Lucilius to learn how to feel joy and denies he is taking pleasures from him. “Gladness” is the kind born inside a person, not a gift of chance.",
          "gives": [
-          "I am not to go without gladness"
+          "I need not leave joy out of a serious life"
          ]
         },
         {
@@ -11051,7 +11065,7 @@
          "follows": "True joy is serious, not light.",
          "context": "“True joy” is that of a person who can despise death, face poverty and curb his pleasures. Seneca sets it against laughter and a cheerful face.",
          "gives": [
-          "True joy is a stern thing"
+          "I need not leave joy out of a serious life"
          ]
         },
         {
@@ -11064,7 +11078,7 @@
          "follows": "I should take my joy from what is within myself.",
          "context": "Said after telling Lucilius to trample what shines on the outside. “What is your own” is, in his next words, yourself and the best part of you.",
          "gives": [
-          "I take my joy from what is my own"
+          "I look for a source of joy in what is my own"
          ]
         }
        ]
@@ -11074,7 +11088,7 @@
        "key": "w1",
        "label": "breaks",
        "role": "Dead before death",
-       "t": "I am alive when I am of use to many and make use of myself. If I lie hidden and inert, I have gone ahead of my own death; and if I go into hiding out of fear, I live not for myself but for my belly, for sleep and for lust.",
+       "t": "Withdrawal still leaves me the question of what use I am making of my life. If fear drives me into hiding, I may find I live only for bodily satisfaction. A house where I do nothing can become my tomb while I am still alive.",
        "why": "Nothing in Marcus’s section shows what failing at one’s purpose looks like. Seneca shows it twice: the man who is of use to no one, and the man who hides out of fear.",
        "support": [
         {
@@ -11087,7 +11101,7 @@
          "follows": "To be alive is to be of use to many and to make use of oneself.",
          "context": "The letter attacks living for the belly. “The one” is set against those who obey their appetites, some of whom Seneca has just counted among the dead.",
          "gives": [
-          "I am alive when I am of use to many and make use of myself"
+          "Withdrawal still leaves me the question of what use I am making of my life"
          ]
         },
         {
@@ -11100,7 +11114,7 @@
          "follows": "People who lie hidden and inert are in their house as if in a tomb.",
          "context": "“Those who lie hidden” are the opposite of the man of use to many: people who withdraw into sloth, in a letter about living for the belly.",
          "gives": [
-          "If I lie hidden and inert"
+          "A house where I do nothing can become my tomb while I am still alive"
          ]
         },
         {
@@ -11113,7 +11127,7 @@
          "follows": "Such people have gone ahead of their own death.",
          "context": "“They” are those who lie hidden and inert at home. Seneca says their name may be carved on marble at the very threshold of the house, as on a tomb.",
          "gives": [
-          "I have gone ahead of my own death"
+          "A house where I do nothing can become my tomb while I am still alive"
          ]
         },
         {
@@ -11126,7 +11140,7 @@
          "follows": "A man may go into hiding out of fear.",
          "context": "Seneca is at the villa of Vatia, who was famous only for his leisure, and separates leisure from hiding. “Who” is the man who has run away from affairs and from people.",
          "gives": [
-          "if I go into hiding out of fear"
+          "If fear drives me into hiding, I may find I live only for bodily satisfaction"
          ]
         },
         {
@@ -11139,7 +11153,7 @@
          "follows": "A man who hides out of fear does not live for himself; he lives for his belly, for sleep and for lust.",
          "context": "“That man” is the man who has hidden from affairs and people out of fear and failed desires. It is not anyone at rest, nor anyone enjoying himself.",
          "gives": [
-          "I live not for myself but for my belly, for sleep and for lust"
+          "If fear drives me into hiding, I may find I live only for bodily satisfaction"
          ]
         }
        ]
@@ -11588,9 +11602,9 @@
      "id": "c1",
      "number": 1,
      "role": "Everything has its work",
-     "t": "Everything that exists, the gods included, is made for something and bears fruit in its own time.",
-     "shared": "Both passages name the gods: 8.17 has the Sun and “the other gods”, 9.8 has “god”. What they say of them differs: 8.17 says each thing has come to be for something, 9.8 says a human being, god and the universe bear fruit, each in its own seasons.",
-     "changed": "“Made for something” and “bears fruit” are kept as two phrases, each from its own passage. “Made for” is the claim’s plain English for 8.17’s “has come to be for”; the Greek names no maker. “Everything that exists” is 8.17’s “each thing”. 9.8 names only a human being, god and the universe; when the claim says that everything bears fruit, it widens 9.8. The claim drops the horse, the vine and the Sun as examples.",
+     "t": "When I ask what a being is for, I look at the work proper to it. For my own part I can ask what fruit my work might bear in its season.",
+     "shared": "8.17 asks what work belongs to each being. 9.8 describes humans, god and the universe as bearing fruit in season. The image of fruit gives the question about my purpose a concrete form.",
+     "changed": "The work of a horse or vine is one set of examples in 8.17. Bearing fruit in 9.8 is said specifically of a person, god and the universe. The question here concerns a person's life.",
      "passages": [
       "8.17",
       "9.8"
@@ -11608,8 +11622,7 @@
        "in": "c1",
        "follows": "Each thing has come to be for something, as a horse or a vine has.",
        "gives": [
-        "Everything that exists",
-        "is made for something"
+        "When I ask what a being is for, I look at the work proper to it"
        ]
       },
       {
@@ -11622,8 +11635,7 @@
        "in": "c1",
        "follows": "Even the Sun would say it has come to be for some work, and the other gods would say the same.",
        "gives": [
-        "the gods included",
-        "is made for something"
+        "When I ask what a being is for, I look at the work proper to it"
        ]
       },
       {
@@ -11636,8 +11648,7 @@
        "in": "c1",
        "follows": "A human being, god and the universe each bear fruit.",
        "gives": [
-        "the gods included",
-        "bears fruit"
+        "For my own part I can ask what fruit my work might bear in its season"
        ]
       },
       {
@@ -11650,7 +11661,7 @@
        "in": "c1",
        "follows": "Each of them bears its fruit in its own seasons.",
        "gives": [
-        "in its own time"
+        "For my own part I can ask what fruit my work might bear in its season"
        ]
       }
      ]
@@ -11892,7 +11903,7 @@
      "end": 78,
      "in": "single",
      "label": "A practice",
-     "t": "If the cucumber is bitter, I set it aside; if brambles are in the way, I go round them. That is enough.",
+     "t": "A small obstacle calls for a small adjustment. I can put something aside or take another path.",
      "why": "Only 8.48 gives the practice. Its second half is the next item.",
      "follows": "I should set the bitter thing aside, go round the obstacle, and leave it at that."
     },
@@ -11905,7 +11916,7 @@
      "end": 161,
      "in": "single",
      "label": "A prohibition",
-     "t": "I do not go on to ask why a bitter thing came to be in the universe at all.",
+     "t": "Once I know how to get past an obstacle, I need no account of why the universe contains it.",
      "why": "Only 8.48 forbids the question. Its reason is under “If I doubt it”: nature throws nothing away. Marcus does not say how this fits with 8.17, where each thing has come to be for something.",
      "follows": "I should not go on to ask why such things came to be in the universe at all."
     },
@@ -11918,7 +11929,7 @@
      "end": 141,
      "in": "single",
      "label": "A second practice",
-     "t": "I follow what is done impulse by impulse, and I see at once what aim each act is directed at.",
+     "t": "To understand an act, I ask what first moved the person and what they hoped to accomplish.",
      "why": "Only 7.4 asks about the aim of what is done, impulse by impulse. It speaks of what is said and done, not of what each thing has come to be for, so it backs no claim.",
      "follows": "I should follow what is done impulse by impulse and see at once what aim it is directed at."
     }
@@ -12266,8 +12277,8 @@
       "id": "c1",
       "number": 1,
       "role": "Everything has its work",
-      "t": "Each thing has come to be for something: a horse, a vine. The gods have work to do and fruit to bear. A human being and the universe bear fruit too, each in its own time.",
-      "shared": "The old line said everything bears fruit. 9.8 says so only of a human being, god and the universe, so fruit is limited to those three. The gods’ work comes from 8.17 and god’s fruit from 9.8, where the word is singular. The horse and vine are from 8.17 alone and the seasons from 9.8 alone.",
+      "t": "When I ask what a being is for, I look at the work proper to it. For my own part I can ask what fruit my work might bear in its season.",
+      "shared": "8.17 asks what work belongs to each being. 9.8 describes humans, god and the universe as bearing fruit in season. The image of fruit gives the question about my purpose a concrete form.",
       "passages": [
        "8.17",
        "9.8"
@@ -12285,7 +12296,7 @@
         "in": "c1",
         "follows": "Each thing has come to be for something, as a horse or a vine has.",
         "gives": [
-         "Each thing has come to be for something: a horse, a vine"
+         "When I ask what a being is for, I look at the work proper to it"
         ]
        },
        {
@@ -12298,7 +12309,7 @@
         "in": "c1",
         "follows": "Even the Sun would say it has come to be for some work, and the other gods would say the same.",
         "gives": [
-         "The gods have work to do and fruit to bear"
+         "When I ask what a being is for, I look at the work proper to it"
         ]
        },
        {
@@ -12311,8 +12322,7 @@
         "in": "c1",
         "follows": "A human being, god and the universe each bear fruit.",
         "gives": [
-         "The gods have work to do and fruit to bear",
-         "A human being and the universe bear fruit too"
+         "For my own part I can ask what fruit my work might bear in its season"
         ]
        },
        {
@@ -12325,7 +12335,7 @@
         "in": "c1",
         "follows": "Each of them bears its fruit in its own seasons.",
         "gives": [
-         "each in its own time"
+         "For my own part I can ask what fruit my work might bear in its season"
         ]
        }
       ]
@@ -12334,8 +12344,8 @@
       "id": "c2",
       "number": 2,
       "role": "Mine is reason’s work",
-      "t": "Am I for pleasure? I test whether that idea holds up. What I put before everything else is keeping my own soul rational and social, in its settled character and in what it does. I honour the rational soul for what it is and as part of a community, and reason has fruit, both shared and its own. From reason come other things of much the same kind as reason itself.",
-      "shared": "The pleasure question is from 8.17 alone and stays a test, not a verdict. The choice is carried by “before everything else”, which is from 6.13 alone. “Settled character” and “what it does” put 6.13’s condition and movement into plain words. “For what it is and as part of a community” renders “as such, and as civic”. The fourth sentence is the fused one, joining 6.13’s honour with 9.8’s fruit, shared and its own. The last sentence is from 9.8 alone and reads “from it” as “from reason”.",
+      "t": "If I take pleasure to be my purpose, I put that idea to a test. What becomes of my capacity to reason and live with others? I look for what my reason can bring both to my own life and to our life together.",
+      "shared": "The question about pleasure is left open in 8.17. The civic and personal sides of rational life meet in 6.13, which speaks of the soul, and 9.8, which speaks of reason's fruit.",
       "passages": [
        "8.17",
        "6.13",
@@ -12354,7 +12364,7 @@
         "in": "c2",
         "follows": "I should ask what I am for, and whether it can be pleasure.",
         "gives": [
-         "Am I for pleasure"
+         "If I take pleasure to be my purpose, I put that idea to a test"
         ]
        },
        {
@@ -12367,7 +12377,7 @@
         "in": "c2",
         "follows": "I should test whether the idea that I am for pleasure holds up; Marcus expects that it will not, and leaves the verdict to me.",
         "gives": [
-         "I test whether that idea holds up"
+         "If I take pleasure to be my purpose, I put that idea to a test"
         ]
        },
        {
@@ -12380,7 +12390,8 @@
         "in": "c2",
         "follows": "Whoever honours rational soul keeps, before everything else, their own soul rational and social, in its state and in what it does.",
         "gives": [
-         "What I put before everything else is keeping my own soul rational and social, in its settled character and in what it does"
+         "What becomes of my capacity to reason and live with others",
+         "I look for what my reason can bring both to my own life and to our life together"
         ]
        },
        {
@@ -12393,7 +12404,7 @@
         "in": "c2",
         "follows": "Beyond what the crowd admires, one can honour rational soul as such, and as civic: as something that belongs to a community.",
         "gives": [
-         "I honour the rational soul for what it is and as part of a community, and reason has fruit, both shared and its own"
+         "What becomes of my capacity to reason and live with others"
         ]
        },
        {
@@ -12405,9 +12416,7 @@
         "end": 353,
         "in": "c2",
         "follows": "What comes from reason is of much the same kind as reason itself.",
-        "gives": [
-         "From reason come other things of much the same kind as reason itself"
-        ]
+        "note": "What comes from reason is of much the same kind as reason itself."
        },
        {
         "id": "9.8c",
@@ -12419,7 +12428,7 @@
         "in": "c2",
         "follows": "Reason bears fruit that is both shared and its own.",
         "gives": [
-         "I honour the rational soul for what it is and as part of a community, and reason has fruit, both shared and its own"
+         "I look for what my reason can bring both to my own life and to our life together"
         ]
        }
       ]
@@ -12428,8 +12437,8 @@
       "id": "c3",
       "number": 3,
       "role": "What about waste and flaws?",
-      "t": "I count what seems rotten or old as part of nature’s work. The nature of the whole has nothing outside it. That nature changes into itself what seems to be decaying, old or useless, and makes fresh things out of these very things. In olives ripened on the tree, the very nearness to rotting adds a beauty of its own. One who is truly at home with nature can see a kind of prime and ripeness in an old woman and an old man. This will not convince everyone.",
-      "shared": "Only the first sentence is fused: both passages place the seemingly spoiled within nature’s work. Recycling is from 8.48 alone. The olives, the old and the trained eye are from 3.2 alone and keep its hedge. The line does not say that everything is beautiful, or that I must like what I avoid.",
+      "t": "When something grows old or seems to spoil, I can still see nature at work in it. What is wearing out can go into the making of something new. And if I know how to look, the very signs of age and ripeness can have their own beauty.",
+      "shared": "8.48 sees in decay the material for fresh growth. 3.2 finds beauty even near the point of decay. The two observations give different reasons to look again at what first appears spoiled.",
       "passages": [
        "8.48",
        "3.2"
@@ -12447,8 +12456,8 @@
         "in": "c3",
         "follows": "What seems spoiled, old or useless, nature changes into itself and makes into new things.",
         "gives": [
-         "I count what seems rotten or old as part of nature’s work",
-         "That nature changes into itself what seems to be decaying, old or useless, and makes fresh things out of these very things"
+         "When something grows old or seems to spoil, I can still see nature at work in it",
+         "What is wearing out can go into the making of something new"
         ]
        },
        {
@@ -12471,9 +12480,7 @@
         "end": 497,
         "in": "c3",
         "follows": "Nature has nowhere outside itself to discard anything.",
-        "gives": [
-         "The nature of the whole has nothing outside it"
-        ]
+        "note": "Nature has nowhere outside itself to discard anything."
        },
        {
         "id": "3.2d",
@@ -12485,8 +12492,8 @@
         "in": "c3",
         "follows": "In olives ripened on the tree, being close to rotting adds a beauty of its own to the fruit.",
         "gives": [
-         "I count what seems rotten or old as part of nature’s work",
-         "In olives ripened on the tree, the very nearness to rotting adds a beauty of its own"
+         "When something grows old or seems to spoil, I can still see nature at work in it",
+         "And if I know how to look, the very signs of age and ripeness can have their own beauty"
         ]
        },
        {
@@ -12499,7 +12506,7 @@
         "in": "c3",
         "follows": "Someone who understands the whole deeply will be able to see a kind of prime and ripeness in an old woman and an old man.",
         "gives": [
-         "One who is truly at home with nature can see a kind of prime and ripeness in an old woman and an old man"
+         "And if I know how to look, the very signs of age and ripeness can have their own beauty"
         ]
        },
        {
@@ -12512,8 +12519,7 @@
         "in": "c3",
         "follows": "This way of seeing takes practice; they will strike only someone who has become truly at home with nature and its works.",
         "gives": [
-         "One who is truly at home with nature can see a kind of prime and ripeness in an old woman and an old man",
-         "This will not convince everyone"
+         "And if I know how to look, the very signs of age and ripeness can have their own beauty"
         ]
        },
        {
@@ -12526,7 +12532,7 @@
         "in": "c3",
         "follows": "Even what comes about as an extra, on top of what nature produces, has something graceful and attractive about it.",
         "gives": [
-         "I count what seems rotten or old as part of nature’s work"
+         "When something grows old or seems to spoil, I can still see nature at work in it"
         ]
        },
        {
@@ -12553,8 +12559,8 @@
       "end": 78,
       "in": "single",
       "label": "A practice",
-      "t": "A bitter cucumber? I leave it. Brambles in the path? I turn aside. That is enough.",
-      "why": "Single source, 8.48, anchored on its own quote 8.48a. The image and the brevity are kept. Avoidance is all the passage asks, and nothing requires liking the cucumber.",
+      "t": "A small obstacle calls for a small adjustment. I can put something aside or take another path.",
+      "why": "The two examples show how a small obstruction can call for a simple change of course.",
       "follows": "I should set the bitter thing aside, go round the obstacle, and leave it at that."
      },
      {
@@ -12566,8 +12572,8 @@
       "end": 161,
       "in": "single",
       "label": "A prohibition",
-      "t": "I do not go on to ask why a bitter cucumber or a bramble came to be in the universe at all.",
-      "why": "Single source, 8.48, anchored on its own quote 8.48c. The cucumber and the bramble are named so that the line stands alone. It declines a complaint and does not deny that bitter things exist.",
+      "t": "Once I know how to get past an obstacle, I need no account of why the universe contains it.",
+      "why": "This continues the example of the bitter cucumber and the brambles. Marcus moves from what we can do about an obstacle to whether we need to ask why the world contains it.",
       "follows": "I should not go on to ask why such things came to be in the universe at all."
      },
      {
@@ -12579,8 +12585,8 @@
       "end": 141,
       "in": "single",
       "label": "A second practice",
-      "t": "I follow each action back to the impulse that set it in motion and see what it was meant to achieve.",
-      "why": "Single source, 7.4, anchored on its own quote 7.4a. The existing wording is warranted and kept. The passage does not say whose acts are meant and does not mention nature.",
+      "t": "To understand an act, I ask what first moved the person and what they hoped to accomplish.",
+      "why": "The question here concerns what a person means to achieve by acting. The claims above ask more generally what a thing exists to do.",
       "follows": "I should follow what is done impulse by impulse and see at once what aim it is directed at."
      }
     ],
@@ -12886,7 +12892,7 @@
         "follows": "Seneca has been formed to agree with God and not to obey him.",
         "context": "Letter 96: Seneca answers a complaining Lucilius. To “agree with him” is to agree with God about the illness and losses Seneca has just listed as his own, which he says are decreed, not accidents.",
         "gives": [
-         "I take the universe’s side"
+         "I can welcome what the world is bringing into being"
         ]
        }
       },
@@ -12903,7 +12909,7 @@
         "follows": "Whatever has pleased God should please a person as well.",
         "context": "Letter 74, on the inner defence against Fortune: one should not be indignant at anything that happens. What “has pleased god” is whatever happens, including what seems to bring harm.",
         "gives": [
-         "I take the universe’s side"
+         "I can welcome what the world is bringing into being"
         ]
        }
       },
@@ -12912,7 +12918,7 @@
        "key": "w1",
        "label": "action",
        "role": "Paying the tax willingly",
-       "t": "The hard things are a tax on being alive, and I pay it willingly. Whatever makes me groan or take fright is part of that tax, and I do not hope to be exempt from it or ask to be.",
+       "t": "I can allow for hardship in what I expect a life to cost. There is no exemption to count on, but I can meet my share willingly.",
        "why": "In this section Marcus calls what comes fruit and says it is timely; none of his passages names the hard part of it. Seneca names it, and calls it a tax, not a fruit. He says how to receive it: willingly. He does not say that I should want it.",
        "support": [
         {
@@ -12925,7 +12931,7 @@
          "follows": "Seneca will pay every tax he owes, and none of them unwillingly.",
          "context": "From Letter 96, where Seneca tells Lucilius to agree with God. The “tax” is not money: the next sentence says that the taxes of life are everything at which we groan or take fright.",
          "gives": [
-          "I pay it willingly"
+          "There is no exemption to count on, but I can meet my share willingly"
          ]
         },
         {
@@ -12938,9 +12944,8 @@
          "follows": "What makes us groan or take fright is one of the taxes of life, and we should neither hope for exemption from it nor ask for it.",
          "context": "Letter 96, to Lucilius, who had feared for his life in an illness. The things that make us groan are the illness, losses, toil and fear listed just before.",
          "gives": [
-          "The hard things are a tax on being alive",
-          "Whatever makes me groan or take fright is part of that tax",
-          "I do not hope to be exempt from it or ask to be"
+          "I can allow for hardship in what I expect a life to cost",
+          "There is no exemption to count on, but I can meet my share willingly"
          ]
         }
        ]
@@ -12950,7 +12955,7 @@
        "key": "w6",
        "label": "practice",
        "role": "Words for a setback",
-       "t": "Whenever something turns out otherwise than I had reckoned, I say: “The gods decided better.”",
+       "t": "A disappointed expectation gives me a choice about whose judgment to trust. I can allow that the gods saw better than I did.",
        "why": "Marcus gives words to say of the world: “Dear city of Zeus”. Seneca gives words to say at each setback. His words say that what the gods decided is better than what I had reckoned; they do not say, as 10.21 does, that it is good for me.",
        "support": [
         {
@@ -12963,8 +12968,7 @@
          "follows": "When something turns out otherwise than I had reckoned, I should say that the gods decided better.",
          "context": "Letter 98, on holding what Fortune gives without leaning on it. Seneca first offers another line for every mishap, then this one, as braver and more just.",
          "gives": [
-          "Whenever something turns out otherwise than I had reckoned",
-          "The gods decided better"
+          "A disappointed expectation gives me a choice about whose judgment to trust. I can allow that the gods saw better than I did"
          ]
         }
        ]
@@ -12974,7 +12978,7 @@
        "key": "w2",
        "label": "practice",
        "role": "A test for my prayers",
-       "t": "I speak with God as if other people heard me. The day I ask for nothing that I could not ask for openly, I am released from my desires.",
+       "t": "Before I pray for something, I ask whether I could make the same request in company. That question can show me which desires still have a hold on me.",
        "why": "5.7 says to pray simply and like a free person, and gives no test. Seneca gives one, and ties it to freedom as well: whoever asks only for what he could ask for openly is released from his desires.",
        "support": [
         {
@@ -12987,7 +12991,8 @@
          "follows": "A person is released from his desires once he asks God only for what he could ask for openly.",
          "context": "Letter 10: Seneca has just told Lucilius to drop his old prayers and ask for a sound mind. The saying is Athenodorus’s; to ask “openly” is to ask only for what others may hear.",
          "gives": [
-          "The day I ask for nothing that I could not ask for openly, I am released from my desires"
+          "Before I pray for something, I ask whether I could make the same request in company",
+          "That question can show me which desires still have a hold on me"
          ]
         },
         {
@@ -13000,7 +13005,7 @@
          "follows": "I should live as if God saw me and speak with God as if people heard me.",
          "context": "Letter 10: Seneca’s own advice, drawn from a saying of Athenodorus on prayer. People whisper to the gods the shameful prayers they do not want another person to know. To “speak with god” is to pray.",
          "gives": [
-          "I speak with God as if other people heard me"
+          "Before I pray for something, I ask whether I could make the same request in company"
          ]
         }
        ]
@@ -13010,7 +13015,7 @@
        "key": "w3",
        "label": "breaks",
        "role": "Standing against pain",
-       "t": "In pain or illness, if I give way, I am conquered. Pain is like a collapse bearing down on me: if I stand against it and push back, it is driven back.",
+       "t": "When pain bears down on me, how I meet it still matters. I can brace myself against it even while it hurts.",
        "why": "8.54 is about an obstacle in my way: I do not force it and I do not fall. Seneca speaks of something else, pain and illness that press on me, and says to stand up to them. He resists suffering that has to be borne; he does not attack an obstacle, so the two do not conflict.",
        "support": [
         {
@@ -13023,7 +13028,7 @@
          "follows": "Whoever gives way to his pain is conquered; whoever braces himself against it conquers.",
          "context": "Letter 78, on bearing illness and pain, to Lucilius, who is ill; Seneca recalls his own sickness. The “he” is anyone set in the midst of difficulties.",
          "gives": [
-          "if I give way, I am conquered"
+          "When pain bears down on me, how I meet it still matters. I can brace myself against it even while it hurts"
          ]
         },
         {
@@ -13036,7 +13041,7 @@
          "follows": "What bears down on me is driven back if I stand against it and push back.",
          "context": "Letter 78, on bearing pain. The “it” is a collapse bearing down from overhead: Seneca’s image for pain, which weighs more heavily on the one who draws himself out from under it.",
          "gives": [
-          "if I stand against it and push back, it is driven back"
+          "When pain bears down on me, how I meet it still matters. I can brace myself against it even while it hurts"
          ]
         }
        ]
@@ -13083,7 +13088,7 @@
        "key": "w4",
        "label": "doubt",
        "role": "Even if it is a disaster",
-       "t": "Even if what comes is a disaster, a loss or a wrong, it has no more power against my virtue than a mist has against the sun: my virtue shines less, but it is not smaller.",
+       "t": "An injury or a loss can hide someone's virtue from view. I need not take its dimmer appearance for a loss of virtue itself.",
        "why": "No passage of Marcus in this section asks what holds if what comes is not good for me. Seneca’s answer is that even a disaster cannot make virtue smaller. He uses the sun for it, as 8.54 uses a sunbeam for the mind.",
        "support": [
         {
@@ -13096,7 +13101,7 @@
          "follows": "The things set in virtue’s way take nothing away from it; it only shines less.",
          "context": "Letter 92: Seneca argues that a good man is happy even under misfortune. What is “set in the way of virtue” stands there as an object stands before the sun, which is no smaller for it.",
          "gives": [
-          "my virtue shines less, but it is not smaller"
+          "An injury or a loss can hide someone's virtue from view. I need not take its dimmer appearance for a loss of virtue itself"
          ]
         },
         {
@@ -13109,8 +13114,7 @@
          "follows": "Disasters, losses and wrongs have no more power against virtue than a mist has against the sun.",
          "context": "Letter 92: Seneca ends a comparison of virtue with the sun, which a mist hides and takes nothing from. The “virtue” is the good man’s, which Seneca holds to be his whole good.",
          "gives": [
-          "Even if what comes is a disaster, a loss or a wrong",
-          "it has no more power against my virtue than a mist has against the sun"
+          "An injury or a loss can hide someone's virtue from view. I need not take its dimmer appearance for a loss of virtue itself"
          ]
         }
        ]
@@ -13553,9 +13557,9 @@
      "id": "c1",
      "number": 1,
      "role": "What comes is good, and on time",
-     "t": "What the whole brings me is good for me, and it comes at the right time: nothing that is timely for the whole is too early or too late for me.",
-     "shared": "Both passages say that what nature brings is good for the one it is brought to (10.21: “good for each”; 4.19: “fruit to me”). Both also speak of timing: 10.21 that it is good when nature brings it, 4.19 that what is timely for the universe is never too early or too late for me.",
-     "changed": "10.21 says “each”; the claim says “me”, as 4.19 does. 4.19 speaks to the universe and to nature as “you”; the claim speaks about them and calls both “the whole”, 10.21’s word.",
+     "t": "What nature brings me has its own proper time. What it brings can be good for me precisely now.",
+     "shared": "The season and its fruit belong to 4.19. 10.21 makes explicit what the image suggests: the time at which nature brings a thing is part of the good it brings.",
+     "changed": "What comes to each in 10.21 is considered from my own point of view, as in the address to nature in 4.19. The fruit and the seasons remain in the quoted image.",
      "passages": [
       "10.21",
       "4.19"
@@ -13573,7 +13577,7 @@
        "in": "c1",
        "follows": "Whatever the nature of the whole brings to anyone is good for that one.",
        "gives": [
-        "What the whole brings me is good for me"
+        "What it brings can be good for me precisely now"
        ]
       },
       {
@@ -13586,7 +13590,8 @@
        "in": "c1",
        "follows": "What nature brings is good at the time nature brings it.",
        "gives": [
-        "it comes at the right time"
+        "What nature brings me has its own proper time",
+        "What it brings can be good for me precisely now"
        ]
       },
       {
@@ -13599,7 +13604,7 @@
        "in": "c1",
        "follows": "I count whatever nature’s seasons bear as fruit.",
        "gives": [
-        "What the whole brings me is good for me"
+        "What it brings can be good for me precisely now"
        ]
       },
       {
@@ -13612,8 +13617,7 @@
        "in": "c1",
        "follows": "What comes at the universe’s right time does not come at a wrong time for me.",
        "gives": [
-        "it comes at the right time",
-        "nothing that is timely for the whole is too early or too late for me"
+        "What nature brings me has its own proper time"
        ]
       }
      ]
@@ -13622,9 +13626,15 @@
      "id": "c2",
      "number": 2,
      "role": "Taking the universe’s side",
-     "t": "I take the universe’s side: what it loves to bring about, I love along with it, and whatever fits well with it fits well with me.",
-     "shared": "Both passages are spoken to the universe, and in both the speaker puts himself on its side: in 10.22 he loves along with it; in 4.19 what fits it fits him.",
-     "changed": "Both passages say “you” to the universe; the claim speaks about it. “I take the universe’s side” is the editor’s summary of what the two say in their own words.",
+     "t": "If what suits the whole suits me too, I can welcome what the world is bringing into being.",
+     "shared": "4.19 sees a fit between what suits the universe and what suits a person. 10.22 answers the world's love of bringing about the future with love of one's own. The conditional links these two thoughts.",
+     "changed": "The words about what suits the whole and the words about love come from different addresses to the universe. The condition joins them in one person's reflection.",
+     "inferences": [
+      {
+       "words": "If",
+       "why": "4.19 describes what suits me. 10.22 describes what I love. Making the first a condition for the second is the connection drawn here."
+      }
+     ],
      "passages": [
       "10.22",
       "4.19"
@@ -13642,7 +13652,7 @@
        "in": "c2",
        "follows": "The universe loves to bring about whatever is going to happen.",
        "gives": [
-        "what it loves to bring about"
+        "I can welcome what the world is bringing into being"
        ]
       },
       {
@@ -13655,8 +13665,7 @@
        "in": "c2",
        "follows": "Marcus tells the universe that he loves along with it.",
        "gives": [
-        "I take the universe’s side",
-        "I love along with it"
+        "I can welcome what the world is bringing into being"
        ]
       },
       {
@@ -13669,8 +13678,7 @@
        "in": "c2",
        "follows": "Whatever fits the universe well fits Marcus well.",
        "gives": [
-        "I take the universe’s side",
-        "whatever fits well with it fits well with me"
+        "what suits the whole suits me too"
        ]
       }
      ]
@@ -13686,7 +13694,7 @@
      "end": 211,
      "in": "single",
      "label": "Different parts, one work",
-     "t": "The sun does not do the rain’s part, nor Asclepius that of the fruit-bearing goddess. The parts of the world differ, and they work together towards the same thing.",
+     "t": "Working towards a common end leaves room for each of us to do a different job.",
      "why": "Only this passage speaks of the parts of the world and their separate tasks.",
      "follows": "Each power keeps to its own part; the parts differ and work together towards the same thing."
     },
@@ -13699,9 +13707,10 @@
      "end": 241,
      "in": "single",
      "label": "One source",
-     "t": "Everything comes from nature, is in nature and goes into nature.",
+     "t": "In his address to nature, Marcus follows a thing from its origin to its return.",
      "why": "Only this passage says it. It names a source, a place and a destination; it does not say that things work towards an end.",
-     "follows": "All things come from nature, are in nature and go into nature."
+     "follows": "All things come from nature, are in nature and go into nature.",
+     "source_note": true
     },
     {
      "id": "4.19e",
@@ -13712,9 +13721,10 @@
      "end": 327,
      "in": "single",
      "label": "Words for the world",
-     "t": "As one man says of Athens, “Dear city of Cecrops”, I say, “Dear city of Zeus”.",
+     "t": "Could I speak of the whole world with the affection I feel for my own city?",
      "why": "Only this passage gives words to say. They are kept as the article’s practice.",
-     "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”."
+     "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”.",
+     "source_note": true
     },
     {
      "id": "5.7a",
@@ -13725,7 +13735,7 @@
      "end": 196,
      "in": "single",
      "label": "How to pray",
-     "t": "If I pray, I pray simply and like a free person, as the Athenians prayed for rain on their land.",
+     "t": "If I pray, I want to be able to ask as plainly as someone asking for rain on the fields.",
      "why": "Only this passage speaks of prayer. It says how to pray, not for whom.",
      "follows": "If one prays at all, one should pray as in this prayer: simply and like a free person."
     },
@@ -13738,7 +13748,7 @@
      "end": 834,
      "in": "single",
      "label": "Meeting an obstacle",
-     "t": "When something stands in my way, I do not lean on it with force, and I do not fall. I stand and light up whatever receives the light; whatever does not let the light through deprives itself of it.",
+     "t": "When my thought meets resistance, I can hold it steady without trying to force a way through.",
      "why": "Only this passage says how to meet what resists me. It shows what failing looks like, forcing or falling, and the way back.",
      "follows": "Meeting an obstacle, thought should neither force its way nor fall, but stand and light up what receives it."
     }
@@ -14053,8 +14063,8 @@
       "id": "c1",
       "number": 1,
       "role": "What comes is good, and on time",
-      "t": "Everything nature’s seasons bear is fruit to me. Nothing that is timely for the whole is too early or too late for me.",
-      "shared": "Text unchanged, anchors corrected. Both 4.19 and 10.21 say that what nature brings is good for me, but the seasons and fruit image is from 4.19 alone. Both also support the timing, but “too early or too late” is the wording of 4.19 alone.",
+      "t": "What nature brings me has its own proper time. What it brings can be good for me precisely now.",
+      "shared": "The season and its fruit belong to 4.19. 10.21 makes explicit what the image suggests: the time at which nature brings a thing is part of the good it brings.",
       "passages": [
        "10.21",
        "4.19"
@@ -14072,7 +14082,7 @@
         "in": "c1",
         "follows": "Whatever the nature of the whole brings to anyone is good for that one.",
         "gives": [
-         "Everything nature’s seasons bear is fruit to me"
+         "What it brings can be good for me precisely now"
         ]
        },
        {
@@ -14085,7 +14095,8 @@
         "in": "c1",
         "follows": "What nature brings is good at the time nature brings it.",
         "gives": [
-         "Nothing that is timely for the whole is too early or too late for me"
+         "What nature brings me has its own proper time",
+         "What it brings can be good for me precisely now"
         ]
        },
        {
@@ -14098,7 +14109,7 @@
         "in": "c1",
         "follows": "I count whatever nature’s seasons bear as fruit.",
         "gives": [
-         "Everything nature’s seasons bear is fruit to me"
+         "What it brings can be good for me precisely now"
         ]
        },
        {
@@ -14111,7 +14122,7 @@
         "in": "c1",
         "follows": "What comes at the universe’s right time does not come at a wrong time for me.",
         "gives": [
-         "Nothing that is timely for the whole is too early or too late for me"
+         "What nature brings me has its own proper time"
         ]
        }
       ]
@@ -14120,8 +14131,14 @@
       "id": "c2",
       "number": 2,
       "role": "Taking the universe’s side",
-      "t": "I say to the universe: “Whatever fits well with you fits well with me. You love to bring about what is to come, and I welcome it with you.”",
-      "shared": "Both passages address the universe directly, so the address is the joint phrase. Fit is from 4.19 only and love from 10.22 only, and 10.22 ends on a tentative question. “I take the universe’s side” is removed as editorial.",
+      "t": "If what suits the whole suits me too, I can welcome what the world is bringing into being.",
+      "shared": "4.19 sees a fit between what suits the universe and what suits a person. 10.22 answers the world's love of bringing about the future with love of one's own. The conditional links these two thoughts.",
+      "inferences": [
+       {
+        "words": "If",
+        "why": "4.19 describes what suits me. 10.22 describes what I love. Making the first a condition for the second is the connection drawn here."
+       }
+      ],
       "passages": [
        "10.22",
        "4.19"
@@ -14139,7 +14156,7 @@
         "in": "c2",
         "follows": "The universe loves to bring about whatever is going to happen.",
         "gives": [
-         "You love to bring about what is to come"
+         "I can welcome what the world is bringing into being"
         ]
        },
        {
@@ -14152,8 +14169,7 @@
         "in": "c2",
         "follows": "Marcus tells the universe that he loves along with it.",
         "gives": [
-         "I say to the universe",
-         "I welcome it with you"
+         "I can welcome what the world is bringing into being"
         ]
        },
        {
@@ -14166,8 +14182,7 @@
         "in": "c2",
         "follows": "Whatever fits the universe well fits Marcus well.",
         "gives": [
-         "I say to the universe",
-         "Whatever fits well with you fits well with me"
+         "what suits the whole suits me too"
         ]
        }
       ]
@@ -14183,8 +14198,8 @@
       "end": 211,
       "in": "single",
       "label": "Different parts, one work",
-      "t": "The sun does not think it should do the rain’s part, nor Asclepius the part of the fruit-bearing goddess. The stars are different, yet they work together towards the same thing.",
-      "why": "Single source 6.38, kept as a third-person image. “The parts of the world” is narrowed back to the stars. The passage does not apply this to human roles or to acceptance.",
+      "t": "Working towards a common end leaves room for each of us to do a different job.",
+      "why": "The sun, the rain and the gods keep to distinct tasks. The stars make the cooperation among differing roles explicit.",
       "follows": "Each power keeps to its own part; the parts differ and work together towards the same thing."
      },
      {
@@ -14196,9 +14211,10 @@
       "end": 241,
       "in": "single",
       "label": "One source",
-      "t": "I say to nature: “All things from you, all things in you, all things into you.”",
-      "why": "Single source 4.19. The formula stands verbatim as an address. Nature is the addressee named just before it, and nature is not equated with the universe or Zeus beyond that.",
-      "follows": "All things come from nature, are in nature and go into nature."
+      "t": "In his address to nature, Marcus follows a thing from its origin to its return.",
+      "why": "Marcus is addressing nature directly. The repeated “you” gathers the origin, present place and destination of things into one address.",
+      "follows": "All things come from nature, are in nature and go into nature.",
+      "source_note": true
      },
      {
       "id": "4.19e",
@@ -14209,9 +14225,10 @@
       "end": 327,
       "in": "single",
       "label": "Words for the world",
-      "t": "One man says, “Dear city of Cecrops.” I ask myself: will I not say, “Dear city of Zeus”?",
-      "why": "Single source 4.19. The line stays a question urged on oneself, not a claim of achieved feeling. The gloss “of Athens” is removed.",
-      "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”."
+      "t": "Could I speak of the whole world with the affection I feel for my own city?",
+      "why": "Cecrops stands for Athens. Zeus’s city gives Marcus a way to imagine extending that local affection to the world as a whole.",
+      "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”.",
+      "source_note": true
      },
      {
       "id": "5.7a",
@@ -14222,7 +14239,7 @@
       "end": 196,
       "in": "single",
       "label": "How to pray",
-      "t": "Either I do not pray, or I pray as the Athenians prayed for rain on their ploughland and plains: simply and like a free person.",
+      "t": "If I pray, I want to be able to ask as plainly as someone asking for rain on the fields.",
       "why": "Single source 5.7. The either/or is kept, so not praying stays open. The line commends the manner of the prayer, not its content.",
       "follows": "If one prays at all, one should pray as in this prayer: simply and like a free person."
      },
@@ -14235,8 +14252,8 @@
       "end": 834,
       "in": "single",
       "label": "Meeting an obstacle",
-      "t": "I do not let my thought batter against obstacles like a torrent or collapse before them. It holds steady like a beam of sunlight and illuminates whatever receives it. What blocks the light goes without it.",
-      "why": "Single source 8.54. The subject is restored to thought, and both halves are kept: no force and no falling. It concerns how the mind meets obstacles, not fate.",
+      "t": "When my thought meets resistance, I can hold it steady without trying to force a way through.",
+      "why": "Marcus’s image suggests a steadiness that meets a barrier without forcing it or going out.",
       "follows": "Meeting an obstacle, thought should neither force its way nor fall, but stand and light up what receives it."
      }
     ],
@@ -14244,7 +14261,7 @@
      "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. In modern editions 10.21 is 10.20, 10.22 is 10.21, 4.19 is 4.23, 6.38 is 6.43 and 8.54 is 8.57; 5.7 is the same.",
      "Both 10.21 and 4.19 support the good and the timing. “So I take its side” is dropped because no passage uses that phrase. Love is left to c2 because only 10.22 speaks of it."
     ],
-    "limit": "Joint support from 10.21 and 4.19 covers only the good and the timing of what the whole brings. The direct address to the universe is shared by 4.19 and 10.22. Within c2, fit is from 4.19 alone, and love is from 10.22 alone, where it ends on a question. The fruit image and “too early or too late” are the wording of 4.19 alone. 6.38, 5.7 and 8.54 stand as separate sayings about cooperating roles, the manner of prayer and the conduct of thought. Their shared rain and sun imagery does not make them doctrine about acceptance. The first-person present lines render Marcus’s “should” and self-exhortation as principles, not as achievements."
+    "limit": "Joint support from 10.21 and 4.19 covers only the good and the timing of what the whole brings. 4.19 and 10.22 both address the universe. The conditional in c2 joins what fits me in 4.19 to the love for what is coming in 10.22, which ends on a question. The fruit image and “too early or too late” are the wording of 4.19 alone. 6.38, 5.7 and 8.54 stand as separate sayings about cooperating roles, the manner of prayer and the conduct of thought. Their shared rain and sun imagery does not make them doctrine about acceptance. The first-person present lines render Marcus’s “should” and self-exhortation as principles, not as achievements."
    }
   }
  ]

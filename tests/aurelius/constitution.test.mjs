@@ -143,6 +143,27 @@ test('what only one passage says is kept apart with the reason, and never counte
   }
 });
 
+test('editorial readings are distinct from the exact quotations presented as evidence', () => {
+  const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? '';
+  for (const edition of ruRecord ? [record, ruRecord] : [record]) {
+    for (const base of edition.articles) {
+      for (const article of [base, {...base, ...base.marcus_revision}]) {
+        const notes = article.single.map((item) => [item, [item]]);
+        const claims = article.claims.map((claim) => [claim, claim.support]);
+        const additions = Object.values(article.voices).flatMap((voice) =>
+          voice.items.filter((item) => item.t && item.support).map((item) => [item, item.support]));
+        for (const [item, pieces] of [...notes, ...claims, ...additions]) {
+          const reading = ' ' + words(item.t) + ' ';
+          for (const piece of pieces) {
+            assert.ok(!(' ' + words(piece.quote) + ' ').includes(reading),
+              `article ${article.number}, ${item.id ?? item.key}: editorial reading copied from ${piece.id}`);
+          }
+        }
+      }
+    }
+  }
+});
+
 // What is wrong with an article's statement, as a list of sentences; empty when it is sound.
 // Russian runs about a third longer than English, so the Russian edition passes a longer limit.
 const statementProblems = (article, longest = 140) => {

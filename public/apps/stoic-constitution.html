@@ -139,6 +139,9 @@ sup.src{font:600 12px/0 var(--sans);color:var(--muted);margin-left:3px;white-spa
 /* Every bit is one card with one border: grey for Marcus, black for an added author. The corner names whose it is. */
 .claim{border:1px solid var(--line);border-radius:8px;padding:9px 12px 11px;background:var(--card);min-width:0}
 .claim.sen{border:1.5px solid var(--ink)}
+.claim.source-note{border:0;border-inline-start:2px solid var(--line);border-radius:0}
+.source-note blockquote{margin:4px 0}
+.source-note .reading-note{font-size:15px;line-height:1.5;margin-top:6px}
 .card-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
 .whos{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 8px}
 .who{display:inline-flex;align-items:center;gap:4px;font:650 12px/1.5 var(--sans);letter-spacing:.03em;color:var(--muted);white-space:nowrap}
@@ -2155,7 +2158,7 @@ function statementBlock(article) {
   const st = article.statement, key = 'statement', gone = removedOf(article);
   const box = judged(el('div', 'statement'), 'a' + article.number + ':statement');
   box.dataset.anchor = 'st' + article.number;
-  box.append(...headWith(article, box.dataset.review, el('p', 'label', T('The statement') + ' · ' + st.kind)));
+  box.append(...headWith(article, box.dataset.review, el('p', 'label', article.unfused ? st.kind : T('The statement') + ' · ' + st.kind)));
   const {sentence, segs} = sentenceNode(article, {text: st.t, parts: st.parts, key, base: 'st-' + article.number, cls: 'big', numbers: true, target: 'statement'});
   box.dataset.amended = amendsFor(article, 'statement').map(clause => clause.author + ':' + clause.kind).join(' ');
   const open = quotesOpen(article, key), pick = pickedBlock(article, key, segs);
@@ -2163,7 +2166,8 @@ function statementBlock(article) {
   const refs = [...new Set(st.parts.flatMap(part => part.refs))];
   const now = refs.filter(ref => !gone.has(ref)).length, others = [...new Set(amendsFor(article, 'statement').map(clause => RU ? inCase(authorByKey(clause.author).name, 'gen') : authorByKey(clause.author).name + '’s'))];
   const from = el('p', 'fused' + (now === 0 || (now === 1 && refs.length > 1) ? ' warn' : ''));
-  if (RU) from.append(el('b', '', now === refs.length ? 'Собрано из ' + OF_PASSAGES(refs.length)
+  if (article.unfused && now === refs.length) from.append(el('b', '', T('Sources')));
+  else if (RU) from.append(el('b', '', now === refs.length ? 'Собрано из ' + OF_PASSAGES(refs.length)
     : now ? 'Для этого положения осталось ' + now + ' из ' + OF_PASSAGES(refs.length)
     : others.length ? 'Фрагменты Марка для этого положения убраны; остались слова ' + others.join(' и ') : T('No passage left')));
   else from.append(el('b', '', now === refs.length ? 'Gathered from ' + plural(refs.length, 'passage')
@@ -2413,17 +2417,19 @@ function renderDock() {
 
 function singleBlock(article, item) {
   const key = 's:' + item.id, open = openKey(article) === key, lost = removedOf(article).has(item.ref);
-  const block = judged(el('li', 'claim once' + (lost ? ' lost' : '')), 'a' + article.number + ':s:' + item.id);
-  block.append(...cardHead(article, item.label + ' · ' + T('said once'), true, [], block.dataset.review));
-  const sentence = el('p', 'sent small');
-  const span = el('span', 'sg' + (lost ? ' gone' : ''), item.t);
+  const block = judged(el('li', 'claim once' + (item.source_note ? ' source-note' : '') + (lost ? ' lost' : '')), 'a' + article.number + ':s:' + item.id);
+  const label = item.source_note ? (RU ? 'Марк Аврелий · «Размышления»' : 'Marcus Aurelius · Meditations') : item.label + ' · ' + T('said once');
+  block.append(...cardHead(article, label, true, [], block.dataset.review));
+  const sentence = el(item.source_note ? 'blockquote' : 'p', 'sent small');
+  const wording = item.source_note ? quoted(flat(item.quote)) : item.t;
+  const span = el('span', 'sg' + (lost ? ' gone' : ''), wording);
   span.dataset.refs = item.ref;
   if (!lost) lines(span, [{c: hue(article, item.ref)}]);
   span.addEventListener('mouseenter', () => onMap(article, [item.ref]));
   span.addEventListener('mouseleave', () => onMap(article, null));
   span.dataset.k = ['single', article.number, item.id].join('-');
   span.setAttribute('aria-pressed', String(open));
-  press(span, (RU ? 'Сказано однажды, в ' : 'Said once, in ') + item.ref + ': ' + item.t, () => toggle(article, key, span.dataset.k));
+  press(span, (RU ? 'Сказано однажды, в ' : 'Said once, in ') + item.ref + ': ' + wording, () => toggle(article, key, span.dataset.k));
   tip(span, () => {
     const box = el('div');
     box.append(el('p', 'tip-head', (RU ? 'Сказано однажды, в «Размышлениях» ' : 'Said once, in Meditations ') + item.ref), tintedQuote(article, item), el('p', 'tip-note', T('Click for the passage and what follows from it.')));
@@ -2433,6 +2439,7 @@ function singleBlock(article, item) {
   const from = el('p', 'fused');
   from.append(el('b', '', T('One passage')), refChip(article, item.ref, lost, [item]));
   block.append(sentence, from);
+  if (item.source_note) block.append(el('p', 'reading-note', item.t));
   if (open) {
     const panel = el('div', 'trace S');
     panel.append(columns(), passageRow(article, item, false, 'single'));
@@ -2447,8 +2454,11 @@ function singleBlock(article, item) {
 function sourcesBlock(article) {
   const gone = removedOf(article);
   const box = el('div', 'sources');
-  box.append(el('p', '', RU ? 'Опирается на ' + PASSAGES(article.sources.length) + ' из ' + article.section_size + ' в своём разделе. Коснитесь фрагмента, чтобы убрать его и увидеть, какие утверждения ослабнут.'
-    : 'Built from ' + article.sources.length + ' of the ' + article.section_size + ' passages in its section. Tap one to take it away and see which claims weaken.'));
+  const instruction = article.unfused
+    ? (RU ? 'Коснитесь фрагмента, чтобы убрать или вернуть источник изречения.' : 'Tap a passage to remove or restore its support for a saying.')
+    : (RU ? 'Коснитесь фрагмента, чтобы убрать его и увидеть, какие утверждения ослабнут.' : 'Tap one to take it away and see which claims weaken.');
+  box.append(el('p', '', (RU ? 'Опирается на ' + PASSAGES(article.sources.length) + ' из ' + article.section_size + ' в своём разделе. '
+    : 'Built from ' + article.sources.length + ' of the ' + article.section_size + ' passages in its section. ') + instruction));
   const chips = el('div', 'chips');
   for (const ref of article.sources) {
     const feeds = article.claims.filter(claim => claim.passages.includes(ref)).map(claim => claim.number).sort((x, y) => x - y);
@@ -2470,7 +2480,8 @@ function sourcesBlock(article) {
       state.removed[article.number] = next;
       renderArticle(article.number, chip.dataset.k);
       const weak = article.claims.filter(claim => left(article, claim).length < 2).map(claim => claim.number);
-      if (RU) announce(next.has(ref) ? ref + ' убран. ' + (weak.length ? 'Утверждения, у которых меньше двух фрагментов: ' + weak.join(', ') + '.' : 'Каждое утверждение по-прежнему опирается на два фрагмента или больше.') : ref + ' возвращён.');
+      if (article.unfused) announce(ref + ' ' + (next.has(ref) ? T('removed') : RU ? 'возвращён' : 'restored') + '.');
+      else if (RU) announce(next.has(ref) ? ref + ' убран. ' + (weak.length ? 'Утверждения, у которых меньше двух фрагментов: ' + weak.join(', ') + '.' : 'Каждое утверждение по-прежнему опирается на два фрагмента или больше.') : ref + ' возвращён.');
       else announce(next.has(ref) ? ref + ' removed. ' + (weak.length ? 'Claims resting on fewer than two passages: ' + weak.join(', ') + '.' : 'Every claim still rests on two or more passages.') : ref + ' restored.');
     });
     chips.append(chip);
@@ -2486,13 +2497,13 @@ function sourcesBlock(article) {
     if (RU) box.append(el('p', 'dropline on', 'Без ' + listRu([...gone]) + ': ' +
       (dead.length ? (dead.length > 1 ? 'у утверждений ' + listRu(dead) : 'у утверждения ' + dead[0]) + ' не осталось ни одного фрагмента. ' : '') +
       (weak.length ? (weak.length > 1 ? 'утверждения ' + listRu(weak) + ' теперь опираются' : 'утверждение ' + weak[0] + ' теперь опирается') + ' на один фрагмент. ' : '') +
-      (!dead.length && !weak.length ? 'каждое утверждение по-прежнему опирается на два фрагмента или больше. ' : '') +
+      (!article.unfused && !dead.length && !weak.length ? 'каждое утверждение по-прежнему опирается на два фрагмента или больше. ' : '') +
       (once ? pl(once, 'фраза', 'фразы', 'фраз') + ' «сказано однажды» ' + ruForm(once, 'потеряла', 'потеряли', 'потеряли') + ' свой фрагмент. ' : '') +
       'Коснитесь убранного фрагмента, чтобы вернуть его.'));
     else box.append(el('p', 'dropline on', 'Without ' + list([...gone]) + ': ' +
       (dead.length ? (dead.length > 1 ? 'Claims ' + list(dead) + ' have' : 'Claim ' + dead[0] + ' has') + ' no passage left. ' : '') +
       (weak.length ? (weak.length > 1 ? 'Claims ' + list(weak) + ' now rest' : 'Claim ' + weak[0] + ' now rests') + ' on a single passage. ' : '') +
-      (!dead.length && !weak.length ? 'Every claim still rests on two or more passages. ' : '') +
+      (!article.unfused && !dead.length && !weak.length ? 'Every claim still rests on two or more passages. ' : '') +
       (once ? (once > 1 ? once + ' sentences said once have lost their passage. ' : 'One sentence said once has lost its passage. ') : '') +
       'Tap a removed passage to put it back.'));
   }

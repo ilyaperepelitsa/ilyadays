@@ -622,7 +622,8 @@ def main() -> None:
                            **({'changed': claim['changed']} if 'changed' in claim else {}), **({'inferences': claim['inferences']} if claim.get('inferences') else {}), 'passages': refs,
                            'closeness': closeness([by_ref[r]['revision_id'] for r in refs]),
                            **({'closeness_new': closeness_new([by_ref[r]['revision_id'] for r in refs])} if anchored else {}), 'support': support})
-        single = [{**piece(item, 'single'), 'label': item['label'], 't': item['t'], 'why': item['why'], 'follows': item['follows']} for item in article['single']]
+        single = [{**piece(item, 'single'), 'label': item['label'], 't': item['t'], 'why': item['why'], 'follows': item['follows'],
+                   **({'source_note': True} if item.get('source_note') else {})} for item in article['single']]
         # A section whose passages share no claim gets an article of said-once items only, and says so (plan 32, Article 29).
         unfused = article.get('unfused')
         assert bool(claims) != bool(unfused), f"{where}: an article fuses at least one claim, or carries `unfused` with the reason it cannot, not both"

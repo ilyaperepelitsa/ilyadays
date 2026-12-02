@@ -17,14 +17,19 @@ are close; that is a reason to look for shared statements, not proof that they s
 3. **Fuse each group into one claim.** State what the instances share, once. Say what was
    generalised and what was dropped. For each quote, name the words of the claim it backs (one
    quote may back several components), and write the one-sentence conclusion that follows from
-   that quote alone.
+   that quote alone. Read the claim alongside its excerpts. Can the reader identify a distinction,
+   question or practice that comes into focus through reading the passages together? Moving two
+   quotations into the first person and joining them with “and” still leaves that work to the reader.
 4. **Induce the statement.** Write one short statement that joins the claims, map each of its
    parts to the quotes behind it, and name how it was reached: a chain of consequences, lists
    aligned into one, an argument by cases, a likeness, a rule with its hardest case. Keep that
    explanation outside the article text. Then place every claim under one of the five fixed labels
    (rule 7 below).
 5. **Keep single witnesses apart.** What only one passage says goes under “said once” with the
-   reason. It is never counted as fused.
+   reason. Give it a reading that earns its place alongside the source, such as a specific occasion
+   to use the advice or a question the image helps answer. When a saying is best heard in its own
+   words, set `source_note: true`: `quote` supplies the attributed excerpt and `t` supplies a
+   separate reading note or question. Preserve the speaker when Marcus is quoting someone else.
 6. **Account for every passage.** Each one either feeds a claim, is quoted alone, or is set aside
    with a reason.
 7. **List the editor's decisions and the article's limit.**

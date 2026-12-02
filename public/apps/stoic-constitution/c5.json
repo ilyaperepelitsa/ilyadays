@@ -668,7 +668,7 @@
         "follows": "Every human being, now living or still to come, will die.",
         "context": "Letter 71: the wise man, running through the ages in his mind as Cato would, says that all people and all great cities will perish. “The whole human race” is everyone, now and to come.",
         "gives": [
-         "Everyone dies"
+         "still had to die themselves"
         ]
        }
       },
@@ -729,7 +729,7 @@
        "key": "w1",
        "label": "action",
        "role": "If the deed is forgotten",
-       "t": "When I am told that my deed will soon be forgotten and will meet a less than grateful verdict, I answer that this lies outside my work. I am looking at the work itself, and I know that it is honourable.",
+       "t": "Before I let the prospect of being forgotten deter me from a deed, I ask the question that belongs to my work: is the deed itself honourable?",
        "why": "Marcus answers forgetting in general: everlasting remembrance is empty (4.28), and justice is the one thing worth effort. Seneca adds an objection put to the doer about his own deed, that it will be forgotten and judged with little gratitude, and answers it with the deed’s own honour.",
        "support": [
         {
@@ -742,9 +742,7 @@
          "follows": "Told that his deed will be forgotten and judged with little gratitude, the good man says this is not his concern: the deed is honourable.",
          "context": "Letter 76: a brave man about to give his life for an honourable deed, with no joy to expect from it. The objection is put to him, and “the work itself” is that act.",
          "gives": [
-          "my deed will soon be forgotten and will meet a less than grateful verdict",
-          "this lies outside my work",
-          "I am looking at the work itself, and I know that it is honourable"
+          "Before I let the prospect of being forgotten deter me from a deed, I ask the question that belongs to my work: is the deed itself honourable"
          ]
         }
        ]
@@ -754,7 +752,7 @@
        "key": "w2",
        "label": "practice",
        "role": "Thinking of those I love",
-       "t": "I think as often of my own death as of the deaths of those I love, and I remember that death keeps no order of age: whatever can happen at any time can happen today.",
+       "t": "I remember the mortality of the people I love alongside my own. Uncertainty about the day gives me no reason to rule out today.",
        "why": "Marcus’s practice here is to go over the dead, and 11.30 gives words to say over a child: “Tomorrow, perhaps, you will die.” Seneca adds my own death beside the deaths of those I love, thought of constantly, and says outright that death keeps no order of age.",
        "support": [
         {
@@ -767,7 +765,7 @@
          "follows": "I should think as constantly of my own death as of the deaths of those I love.",
          "context": "Letter 63, on grief for friends: Seneca wept too much for Serenus, a younger friend he never thought would die first. “Those we love” are friends like him.",
          "gives": [
-          "I think as often of my own death as of the deaths of those I love"
+          "I remember the mortality of the people I love alongside my own"
          ]
         },
         {
@@ -780,8 +778,7 @@
          "follows": "Everything dies, and in no certain order, so whatever can happen at any time can happen today.",
          "context": "Letter 63, on the death of Seneca’s younger friend Serenus: “an uncertain law” means that the young need not die after the old, as Seneca had assumed.",
          "gives": [
-          "death keeps no order of age",
-          "whatever can happen at any time can happen today"
+          "Uncertainty about the day gives me no reason to rule out today"
          ]
         }
        ]
@@ -1235,8 +1232,8 @@
      "id": "c1",
      "number": 1,
      "role": "Everyone dies, the skilled too",
-     "t": "Everyone dies: those who treated the sick, who foretold other people’s deaths, or who killed many in war died themselves, and whole courts and, in a way, whole cities have died.",
-     "shared": "4.39 and 3.3 name the same three kinds, each dying after doing to others what then came to them: doctors and Hippocrates after treating the sick, astrologers and the Chaldaeans after foretelling deaths, champions and the conquerors after killing many. 4.39 adds whole cities and 8.29 a whole court; 6.42 says it of people of every kind.",
+     "t": "Those who could heal others, foretell their deaths or kill them in battle still had to die themselves. Even a court can disappear, and in a way a whole city can die.",
+     "shared": "The examples have something more specific in common than death: these people had exercised power or skill over the lives of others. A court or city extends the picture to groups.",
      "changed": "The names are dropped. “Everyone dies” widens 6.42’s “people of every kind, of every kind of occupation and from every sort of nation”. 4.39 hedges the cities (“so to speak”); the claim keeps the hedge as “in a way”.",
      "passages": [
       "6.42",
@@ -1257,7 +1254,7 @@
        "in": "c1",
        "follows": "I should keep in mind that people of every kind, every occupation and every nation are dead.",
        "gives": [
-        "Everyone dies"
+        "still had to die themselves"
        ]
       },
       {
@@ -1270,8 +1267,8 @@
        "in": "c1",
        "follows": "I should keep in mind how many doctors have died after frowning over the sick many times.",
        "gives": [
-        "those who treated the sick",
-        "died themselves"
+        "Those who could heal others",
+        "still had to die themselves"
        ]
       },
       {
@@ -1284,8 +1281,8 @@
        "in": "c1",
        "follows": "Hippocrates cured many illnesses and still fell ill and died.",
        "gives": [
-        "those who treated the sick",
-        "died themselves"
+        "Those who could heal others",
+        "still had to die themselves"
        ]
       },
       {
@@ -1298,7 +1295,7 @@
        "in": "c1",
        "follows": "Astrologers who made much of foretelling other people’s deaths are among the many who have died.",
        "gives": [
-        "who foretold other people’s deaths"
+        "foretell their deaths"
        ]
       },
       {
@@ -1311,8 +1308,8 @@
        "in": "c1",
        "follows": "The Chaldaeans foretold many deaths, and then their own fated end caught up with them.",
        "gives": [
-        "who foretold other people’s deaths",
-        "died themselves"
+        "foretell their deaths",
+        "still had to die themselves"
        ]
       },
       {
@@ -1325,7 +1322,7 @@
        "in": "c1",
        "follows": "Champions who killed many are among the many who have died.",
        "gives": [
-        "who killed many in war"
+        "kill them in battle"
        ]
       },
       {
@@ -1338,8 +1335,8 @@
        "in": "c1",
        "follows": "Conquerors who destroyed cities and cut down tens of thousands in battle one day left life themselves.",
        "gives": [
-        "who killed many in war",
-        "died themselves"
+        "kill them in battle",
+        "still had to die themselves"
        ]
       },
       {
@@ -1352,7 +1349,7 @@
        "in": "c1",
        "follows": "Even whole cities have, so to speak, died.",
        "gives": [
-        "in a way, whole cities have died"
+        "in a way a whole city can die"
        ]
       },
       {
@@ -1365,7 +1362,7 @@
        "in": "c1",
        "follows": "A whole court, such as that of Augustus with all its people, has died.",
        "gives": [
-        "whole courts"
+        "Even a court can disappear"
        ]
       }
      ]
@@ -1872,8 +1869,8 @@
      "id": "c9",
      "number": 9,
      "role": "Straining after what passes",
-     "t": "When I go wrong, I strain after things and chase them as if they would last for ever, though those who strained with all their strength soon fell, and what people strain after is cheap. The way back is to do what fits the way I am made and be content with it: it is enough to get across this short stretch of life in good order.",
-     "shared": "“Strain” is the word of three passages: 4.27 “strained with all their strength”, 12.20 “everything that people strain after”, 10.31 “Why then do you strain?”. 10.34 says the same of chasing things “as if they were going to last for ever”.",
+     "t": "Those who strained after things are already gone. What have I been chasing as if it could last for ever? I can ask what is mine to do in the short time I have. Doing that work is enough.",
+     "shared": "Looking back at people who strained after things brings the reader back to a present task. The question about completing a short stretch well and the neglected work proper to one’s nature give that task its shape.",
      "changed": "The opening “When I go wrong” is the editor’s, to fit the claim under “When it breaks”. 4.27 speaks of others who neglected what fits their constitution; the claim turns that into the way back for me, and says “the way I am made” for the passage’s “constitution”.",
      "passages": [
       "10.31",
@@ -1894,8 +1891,8 @@
        "in": "c9",
        "follows": "There is no need for me to strain; getting across this short stretch in good order should be enough.",
        "gives": [
-        "strain after things",
-        "it is enough to get across this short stretch of life in good order"
+        "the short time I have",
+        "Doing that work is enough"
        ]
       },
       {
@@ -1908,7 +1905,7 @@
        "in": "c9",
        "follows": "I avoid and chase everything as if it would last for ever, though life is short for all.",
        "gives": [
-        "chase them as if they would last for ever"
+        "What have I been chasing as if it could last for ever"
        ]
       },
       {
@@ -1921,8 +1918,7 @@
        "in": "c9",
        "follows": "Many people strained with all their strength and soon fell and were broken up into the elements.",
        "gives": [
-        "strain after things",
-        "those who strained with all their strength soon fell"
+        "Those who strained after things are already gone"
        ]
       },
       {
@@ -1935,8 +1931,7 @@
        "in": "c9",
        "follows": "Everything people strain after is cheap.",
        "gives": [
-        "strain after things",
-        "what people strain after is cheap"
+        "What have I been chasing"
        ]
       },
       {
@@ -1949,7 +1944,8 @@
        "in": "c9",
        "follows": "Those I knew went wrong by neglecting what fitted their constitution instead of holding to it and being content with it.",
        "gives": [
-        "The way back is to do what fits the way I am made and be content with it"
+        "what is mine to do",
+        "Doing that work is enough"
        ]
       }
      ]
@@ -2011,7 +2007,7 @@
      "end": 683,
      "in": "single",
      "label": "A small corner",
-     "t": "Whatever praise or memory I have is held in a corner of one region, where people do not all agree, nor does anyone agree even with themselves; and the whole earth is a point.",
+     "t": "Before counting on posterity’s verdict, I consider how small a part of the earth supplies it and how seldom even one person keeps the same opinion.",
      "why": "Only this passage speaks of where fame is held, not of how long it lasts. Other passages say fame is short; none says it is small. The Greek clause has no subject or verb; “praise or memory” is supplied by the editor from the sentence before.",
      "follows": "Praise and memory live in a small corner, among people who disagree, on an earth that is itself a point."
     },
@@ -2024,7 +2020,7 @@
      "end": 1187,
      "in": "single",
      "label": "Attention in proportion",
-     "t": "I give each action the attention it is worth and no more. If I do not spend myself on lesser things more than is fitting, I shall not give up in frustration.",
+     "t": "When small matters wear me out, I ask whether I have been giving them more attention than they deserve.",
      "why": "Only this passage speaks of measuring attention to each action. It is kept as a warning against one way of failing.",
      "follows": "Attention to an action has its proper measure; not overspending it on lesser things keeps me from giving up in frustration."
     },
@@ -2037,9 +2033,10 @@
      "end": 274,
      "in": "single",
      "label": "Kissing my child",
-     "t": "When I kiss my child, I may say inwardly: “Tomorrow, perhaps, you will die.” Those are not words of ill omen. Nothing that points to a work of nature is of ill omen; otherwise the reaping of grain would be ill-omened too.",
-     "why": "Only this passage gives words to say to someone I love. It is Epictetus’s saying, which Marcus records.",
-     "follows": "Epictetus taught that thinking of a loved child’s death is not ill-omened, since death is nature’s work, like the harvest."
+     "t": "Why did Epictetus think that remembering a child’s mortality while kissing them was no ill omen?",
+     "why": "Marcus records an exchange attributed to Epictetus. What the objector calls ill-omened are the words said inwardly, while the kiss is an act of affection.",
+     "follows": "Epictetus taught that thinking of a loved child’s death is not ill-omened, since death is nature’s work, like the harvest.",
+     "source_note": true
     }
    ],
    "members": [
@@ -2911,8 +2908,8 @@
       "id": "c1",
       "number": 1,
       "role": "Everyone dies, the skilled too",
-      "t": "People of every kind and occupation are dead. Those who treated the sick died, and so did those who foretold other people’s deaths and those who killed many in war. A whole court has died and, in a way, whole cities have died.",
-      "shared": "Split into short sentences. “Everyone dies” is narrowed to what 6.42 says. The court is singular as in 8.29, and “in a way” keeps 4.39’s qualification about cities.",
+      "t": "Those who could heal others, foretell their deaths or kill them in battle still had to die themselves. Even a court can disappear, and in a way a whole city can die.",
+      "shared": "The examples have something more specific in common than death: these people had exercised power or skill over the lives of others. A court or city extends the picture to groups.",
       "passages": [
        "6.42",
        "4.39",
@@ -2932,7 +2929,7 @@
         "in": "c1",
         "follows": "I should keep in mind that people of every kind, every occupation and every nation are dead.",
         "gives": [
-         "People of every kind and occupation are dead"
+         "still had to die themselves"
         ]
        },
        {
@@ -2945,7 +2942,8 @@
         "in": "c1",
         "follows": "I should keep in mind how many doctors have died after frowning over the sick many times.",
         "gives": [
-         "Those who treated the sick died"
+         "Those who could heal others",
+         "still had to die themselves"
         ]
        },
        {
@@ -2958,7 +2956,8 @@
         "in": "c1",
         "follows": "Hippocrates cured many illnesses and still fell ill and died.",
         "gives": [
-         "Those who treated the sick died"
+         "Those who could heal others",
+         "still had to die themselves"
         ]
        },
        {
@@ -2971,7 +2970,7 @@
         "in": "c1",
         "follows": "Astrologers who made much of foretelling other people’s deaths are among the many who have died.",
         "gives": [
-         "those who foretold other people’s deaths"
+         "foretell their deaths"
         ]
        },
        {
@@ -2984,7 +2983,8 @@
         "in": "c1",
         "follows": "The Chaldaeans foretold many deaths, and then their own fated end caught up with them.",
         "gives": [
-         "those who foretold other people’s deaths"
+         "foretell their deaths",
+         "still had to die themselves"
         ]
        },
        {
@@ -2997,7 +2997,7 @@
         "in": "c1",
         "follows": "Champions who killed many are among the many who have died.",
         "gives": [
-         "those who killed many in war"
+         "kill them in battle"
         ]
        },
        {
@@ -3010,7 +3010,8 @@
         "in": "c1",
         "follows": "Conquerors who destroyed cities and cut down tens of thousands in battle one day left life themselves.",
         "gives": [
-         "those who killed many in war"
+         "kill them in battle",
+         "still had to die themselves"
         ]
        },
        {
@@ -3023,7 +3024,7 @@
         "in": "c1",
         "follows": "Even whole cities have, so to speak, died.",
         "gives": [
-         "in a way, whole cities have died"
+         "in a way a whole city can die"
         ]
        },
        {
@@ -3036,7 +3037,7 @@
         "in": "c1",
         "follows": "A whole court, such as that of Augustus with all its people, has died.",
         "gives": [
-         "A whole court has died"
+         "Even a court can disappear"
         ]
        }
       ]
@@ -3270,8 +3271,8 @@
       "id": "c5",
       "number": 5,
       "role": "The one thing worth effort",
-      "t": "One thing deserves my serious effort: just thought, social action and speech that never lies. I live life through with truth and justice, kindly towards liars and the unjust, and without affectation.",
-      "shared": "Restores 4.28’s social action. Kindness to liars and the unjust is from 6.42 alone, and “without affectation” from 12.20 alone.",
+      "t": "I can spend my effort on justice even when the person in front of me is unjust. I can tell the truth and still treat a liar kindly.",
+      "shared": "Justice and truth are easier to recognise as an undertaking when the other person does not practise them. Kindness in precisely that case is the addition in 6.42.",
       "passages": [
        "4.28",
        "6.42",
@@ -3290,8 +3291,8 @@
         "in": "c5",
         "follows": "What deserves serious effort is just thought, social action and speech that never lies.",
         "gives": [
-         "One thing deserves my serious effort",
-         "just thought, social action and speech that never lies"
+         "I can spend my effort on justice",
+         "I can tell the truth"
         ]
        },
        {
@@ -3304,9 +3305,9 @@
         "in": "c5",
         "follows": "The one thing of great worth is to live with truth and justice, and to be kind to liars and the unjust.",
         "gives": [
-         "One thing deserves my serious effort",
-         "I live life through with truth and justice",
-         "kindly towards liars and the unjust"
+         "I can spend my effort on justice even when the person in front of me is unjust",
+         "I can tell the truth",
+         "and still treat a liar kindly"
         ]
        },
        {
@@ -3319,8 +3320,7 @@
         "in": "c5",
         "follows": "It is wiser to be just, self-controlled and without affectation in the life one has been given.",
         "gives": [
-         "I live life through with truth and justice",
-         "without affectation"
+         "on justice"
         ]
        }
       ]
@@ -3329,8 +3329,8 @@
       "id": "c6",
       "number": 6,
       "role": "Leaving when the time is done",
-      "t": "When my time is done, I leave life. I pass through this brief life in accord with nature and come to rest willingly, as a ripe olive falls, speaking well of the earth that bore it and grateful to the tree that grew it. When I have sailed and come to harbour, I get off.",
-      "shared": "The first sentence carries what both passages share: the olive falls when ripe and the passenger gets off at the harbour. Good grace, the olive and its gratitude are from 4.39 alone. The voyage is from 3.3 alone.",
+      "t": "I can leave when life has run its course. A passenger steps ashore when the ship reaches harbour. The ripe olive adds something I can feel at that moment: gratitude to what sustained me.",
+      "shared": "The arrival of the ship and the ripeness of the olive each mark a fitting end. Gratitude belongs to the olive image alone.",
       "passages": [
        "4.39",
        "3.3"
@@ -3348,9 +3348,8 @@
         "in": "c6",
         "follows": "I should live this brief time according to nature and end it with good grace, as a ripe olive falls, grateful to its tree.",
         "gives": [
-         "When my time is done, I leave life",
-         "I pass through this brief life in accord with nature and come to rest willingly",
-         "as a ripe olive falls, speaking well of the earth that bore it and grateful to the tree that grew it"
+         "I can leave when life has run its course",
+         "The ripe olive adds something I can feel at that moment: gratitude to what sustained me"
         ]
        },
        {
@@ -3363,8 +3362,8 @@
         "in": "c6",
         "follows": "When the voyage of my life has reached harbour, I should get off.",
         "gives": [
-         "When my time is done, I leave life",
-         "When I have sailed and come to harbour, I get off"
+         "I can leave when life has run its course",
+         "A passenger steps ashore when the ship reaches harbour"
         ]
        }
       ]
@@ -3527,8 +3526,8 @@
       "id": "c9",
       "number": 9,
       "role": "Straining after what passes",
-      "t": "When I go wrong, I strain after things. I run from things and chase things as if they would last for ever. Those who strained with all their strength soon fell, and what people strain after is cheap. The way back is to do what fits my own constitution, hold on tight to that and be content with that. It is enough to get across this short stretch in good order.",
-      "shared": "The opening states the reproach both passages address to oneself: 10.31 asks why you strain, and 10.34 says you chase all things. “When I go wrong” and “the way back” are editorial framing. 10.31 puts the last point as a question, read here as its implied answer. Running from things and the illusion of permanence are from 10.34 alone, and the constitution is from 4.27 alone.",
+      "t": "Those who strained after things are already gone. What have I been chasing as if it could last for ever? I can ask what is mine to do in the short time I have. Doing that work is enough.",
+      "shared": "Looking back at people who strained after things brings the reader back to a present task. The question about completing a short stretch well and the neglected work proper to one’s nature give that task its shape.",
       "passages": [
        "10.31",
        "10.34",
@@ -3548,8 +3547,8 @@
         "in": "c9",
         "follows": "There is no need for me to strain; getting across this short stretch in good order should be enough.",
         "gives": [
-         "When I go wrong, I strain after things",
-         "It is enough to get across this short stretch in good order"
+         "the short time I have",
+         "Doing that work is enough"
         ]
        },
        {
@@ -3562,8 +3561,7 @@
         "in": "c9",
         "follows": "I avoid and chase everything as if it would last for ever, though life is short for all.",
         "gives": [
-         "When I go wrong, I strain after things",
-         "I run from things and chase things as if they would last for ever"
+         "What have I been chasing as if it could last for ever"
         ]
        },
        {
@@ -3576,7 +3574,7 @@
         "in": "c9",
         "follows": "Many people strained with all their strength and soon fell and were broken up into the elements.",
         "gives": [
-         "Those who strained with all their strength soon fell"
+         "Those who strained after things are already gone"
         ]
        },
        {
@@ -3589,7 +3587,7 @@
         "in": "c9",
         "follows": "Everything people strain after is cheap.",
         "gives": [
-         "what people strain after is cheap"
+         "What have I been chasing"
         ]
        },
        {
@@ -3602,7 +3600,8 @@
         "in": "c9",
         "follows": "Those I knew went wrong by neglecting what fitted their constitution instead of holding to it and being content with it.",
         "gives": [
-         "The way back is to do what fits my own constitution, hold on tight to that and be content with that"
+         "what is mine to do",
+         "Doing that work is enough"
         ]
        }
       ]
@@ -3611,8 +3610,8 @@
       "id": "c10",
       "number": 10,
       "role": "Whatever death turns out to be",
-      "t": "Death may be an end for me, or a move somewhere else. Either my little compound will be scattered, or my little breath will be put out, or it will move away and be posted somewhere else. If death leads to another life, nothing there is empty of gods. If death leads to a state without sensation, I stop putting up with pains and pleasures and stop being a slave to a vessel worse than the thing that serves it.",
-      "shared": "The first sentence states the fork both passages hold open, without choosing. In 8.24 the options are scattering, the breath put out or a posting elsewhere. In 3.3 they are no sensation or another life. The two-way summary is ours. The three-way form stays in full from 8.24 alone, and the gods and the vessel are from 3.3 alone.",
+      "t": "I do not know that death leaves me anywhere to go. If there is another life, the gods will be there too. If sensation ends, the pains and pleasures that claimed so much of me will end with it.",
+      "shared": "Marcus leaves open both an ending and a departure. He works out what each would mean without turning either into a prediction.",
       "passages": [
        "8.24",
        "3.3"
@@ -3630,8 +3629,8 @@
         "in": "c10",
         "follows": "At death my little compound will be scattered, or my little breath put out, or the breath will move and be posted elsewhere.",
         "gives": [
-         "Death may be an end for me, or a move somewhere else",
-         "Either my little compound will be scattered, or my little breath will be put out, or it will move away and be posted somewhere else"
+         "I do not know that death leaves me anywhere to go",
+         "If there is another life"
         ]
        },
        {
@@ -3644,9 +3643,9 @@
         "in": "c10",
         "follows": "If death leads to another life, there are gods there too; if to no sensation, I am freed from pains, pleasures and the body.",
         "gives": [
-         "Death may be an end for me, or a move somewhere else",
-         "If death leads to another life, nothing there is empty of gods",
-         "If death leads to a state without sensation, I stop putting up with pains and pleasures and stop being a slave to a vessel worse than the thing that serves it"
+         "I do not know that death leaves me anywhere to go",
+         "If there is another life",
+         "the gods will be there too. If sensation ends, the pains and pleasures that claimed so much of me will end with it"
         ]
        }
       ]
@@ -3662,8 +3661,8 @@
       "end": 683,
       "in": "single",
       "label": "A small corner",
-      "t": "Praise and remembrance live in a corner of this region. Not even here do all agree, nor does any one person agree with themselves. And the whole earth is a point.",
-      "why": "Single source, 8.19. The supplied quote has no subject, so “praise and remembrance” is supplied from the sentence before it in 8.19. That is our reading, and the passage is fragmentary. The claim of personal possession is dropped.",
+      "t": "Before counting on posterity’s verdict, I consider how small a part of the earth supplies it and how seldom even one person keeps the same opinion.",
+      "why": "The preceding sentence supplies the subject, praise and remembrance. Here Marcus looks at how little of the earth they occupy and how unsettled the opinions of those who give them are.",
       "follows": "Praise and memory live in a small corner, among people who disagree, on an earth that is itself a point."
      },
      {
@@ -3675,8 +3674,8 @@
       "end": 1187,
       "in": "single",
       "label": "Attention in proportion",
-      "t": "I remember that the attention I give each action has its own worth and proportion. If I do not occupy myself with lesser things more than is fitting, I shall not give up in frustration.",
-      "why": "Single source, 4.27. This is a rider about proportion in attention, not a point about mortality. Wording stays close to the source’s “worth and proportion”.",
+      "t": "When small matters wear me out, I ask whether I have been giving them more attention than they deserve.",
+      "why": "Marcus gives attention a proper measure. Spending more of it on minor actions than they deserve can leave us ready to give up.",
       "follows": "Attention to an action has its proper measure; not overspending it on lesser things keeps me from giving up in frustration."
      },
      {
@@ -3688,9 +3687,10 @@
       "end": 274,
       "in": "single",
       "label": "Kissing my child",
-      "t": "Epictetus used to say that a person kissing their small child should add inwardly: “Tomorrow, perhaps, you will die.” Nothing is of ill omen that points to a work of nature. Otherwise reaping the ears of grain would be of ill omen too.",
-      "why": "Single source, 11.30, a saying reported from Epictetus and left in his third-person framing. The earlier “I may say” weakened “should add”. “Perhaps” and “inwardly” are kept.",
-      "follows": "Epictetus taught that thinking of a loved child’s death is not ill-omened, since death is nature’s work, like the harvest."
+      "t": "Why did Epictetus think that remembering a child’s mortality while kissing them was no ill omen?",
+      "why": "Marcus records an exchange attributed to Epictetus. What the objector calls ill-omened are the words said inwardly, while the kiss is an act of affection.",
+      "follows": "Epictetus taught that thinking of a loved child’s death is not ill-omened, since death is nature’s work, like the harvest.",
+      "source_note": true
      }
     ],
     "decisions": [
@@ -4037,7 +4037,7 @@
         "follows": "Measured against the whole of time, the young and the old alike have the same short life.",
         "context": "Letter 99 copies Seneca’s letter to Marullus, whose small son had died: what to say to anyone who mourns someone who died young. “All of us” is everyone.",
         "gives": [
-         "The longest life comes to the same thing as the shortest"
+         "How much difference does the extra time make"
         ]
        }
       },
@@ -4054,7 +4054,7 @@
         "follows": "Each of us has a boundary to life, standing where the necessity of the fates has fixed it.",
         "context": "Letter 101, on the futility of planning ahead, written after Cornelius Senecio died suddenly in the midst of his plans. “A boundary” is the end of each person’s life.",
         "gives": [
-         "A limit of time is marked out for me"
+         "the time allotted to me"
         ]
        }
       },
@@ -4071,7 +4071,7 @@
         "follows": "Each day takes away some part of our life.",
         "context": "Letter 24, on despising death: Seneca takes up a commonplace Lucilius once argued, that we die every day. Here “life” is each person’s span, lessened day by day.",
         "gives": [
-         "My life is being used up day by day"
+         "how much of it each day uses up"
         ]
        }
       },
@@ -4105,7 +4105,7 @@
         "follows": "If we lay hands on today, we depend less on tomorrow.",
         "context": "Letter 1, on saving time: Seneca urges Lucilius to take hold of every hour and lay hands on today. To “depend less on tomorrow” is to leave less hanging on the day to come.",
         "gives": [
-         "putting things off"
+         "relying on a later chance while letting the present one slip away"
         ]
        }
       },
@@ -4114,7 +4114,7 @@
        "key": "w1",
        "label": "action",
        "role": "Complete, then free from care",
-       "t": "I hurry to make my life complete before death, and then I wait free from care for the rest of my time: a happy life does not become happier if it is longer.",
+       "t": "I hurry to bring my life to a point where the years still to come can be received without anxiety. More years cannot add happiness to a life that is already happy.",
        "why": "Marcus says that the length of a life does not matter and that I must hurry, and leaves the two side by side. Seneca joins them: the hurry is to make my life complete, and once it is complete, more time would not make it happier.",
        "support": [
         {
@@ -4127,7 +4127,7 @@
          "follows": "Lucilius is to hurry on.",
          "context": "Letter 32, on progress: life is short and others hold Lucilius back, so Seneca urges him to hurry, as if an enemy were bearing down on him from behind.",
          "gives": [
-          "I hurry"
+          "I hurry to bring my life to a point where the years still to come can be received without anxiety"
          ]
         },
         {
@@ -4140,8 +4140,7 @@
          "follows": "It is a fine thing to complete one’s life before death and then wait free from care for the time that remains.",
          "context": "Letter 32, on progress: Seneca urges Lucilius to hurry as if an enemy were bearing down on him from behind. To “complete one’s life” is to reach the happy life before death.",
          "gives": [
-          "make my life complete before death",
-          "I wait free from care for the rest of my time"
+          "I hurry to bring my life to a point where the years still to come can be received without anxiety"
          ]
         },
         {
@@ -4154,7 +4153,7 @@
          "follows": "A life that is already happy does not become happier by lasting longer.",
          "context": "Letter 32, on progress, end of Seneca’s plea to hurry: “the happy life” is held by one who has completed his life before death.",
          "gives": [
-          "a happy life does not become happier if it is longer"
+          "More years cannot add happiness to a life that is already happy"
          ]
         }
        ]
@@ -4164,7 +4163,7 @@
        "key": "w2",
        "label": "practice",
        "role": "Each day a whole life",
-       "t": "I hurry to live and count each day as a single life. If I put the finishing touch to my life every day, I am not in need of time.",
+       "t": "I can ask of the day before me what I would ask of a whole life. If I can finish it on those terms, I need not borrow another day to complete this one.",
        "why": "Marcus’s practice in this section looks at other people, the long-lived dead. Seneca gives one for each of my own days: complete my life daily, so that time is not lacking.",
        "support": [
         {
@@ -4177,7 +4176,7 @@
          "follows": "One should hurry to live and treat each day as a whole life of its own.",
          "context": "Letter 101, on the futility of planning ahead, after a friend’s sudden death: Seneca’s conclusion, set against those who live looking towards hope.",
          "gives": [
-          "I hurry to live and count each day as a single life"
+          "I can ask of the day before me what I would ask of a whole life. If I can finish it on those terms, I need not borrow another day to complete this one"
          ]
         },
         {
@@ -4190,7 +4189,7 @@
          "follows": "Whoever completes his life each day is not in need of time.",
          "context": "Letter 101, on the futility of planning ahead: the fault Seneca names is a life always left unfinished, with part of it put off. “His life” is one’s own.",
          "gives": [
-          "If I put the finishing touch to my life every day, I am not in need of time"
+          "I can ask of the day before me what I would ask of a whole life. If I can finish it on those terms, I need not borrow another day to complete this one"
          ]
         }
        ]
@@ -4200,7 +4199,7 @@
        "key": "w3",
        "label": "doubt",
        "role": "Not knowing where the boundary is",
-       "t": "I do not know how near I am to the boundary, so I shape my mind as though I had reached the end, and I put nothing off.",
+       "t": "I cannot use the thought that there is still time as a reason for postponing my work. How much remains is precisely what I do not know.",
        "why": "Claim 5 asks what holds if my life turns out longer. Seneca answers from the other side: I cannot know how long it will be, and that alone is reason to act as if I were at the end.",
        "support": [
         {
@@ -4213,9 +4212,7 @@
          "follows": "No one knows how near the end is, so one should think as if at the end and put nothing off.",
          "context": "Letter 101, on the futility of planning ahead, after Senecio died suddenly with his plans unfinished. Here “the boundary” is the end of life that the necessity of the fates has fixed.",
          "gives": [
-          "I do not know how near I am to the boundary",
-          "I shape my mind as though I had reached the end",
-          "I put nothing off"
+          "I cannot use the thought that there is still time as a reason for postponing my work. How much remains is precisely what I do not know"
          ]
         }
        ]
@@ -4668,8 +4665,8 @@
      "id": "c1",
      "number": 1,
      "role": "Length makes no difference",
-     "t": "How long I live does not matter. The longest life comes to the same thing as the shortest, and dying many years from now rather than tomorrow is no great gain.",
-     "shared": "Three passages set a long life beside a short one and find no difference that counts. 2.12 says it “makes no difference” how long one sees the same things, 4.42 asks “what difference is there” between a child of three days and a Nestor, and 4.38 counts it “nothing great” that death should come many years from now rather than tomorrow.",
+     "t": "A longer life gives me more time to watch the same world. How much difference does the extra time make if what I am comparing is death tomorrow with death many years from now?",
+     "shared": "The comparison shifts from counting years to asking what more there would be to see. The child and Nestor bring the question of extreme differences in age into focus.",
      "changed": "2.12 and 4.42 speak of anyone’s life, 4.38 of the day I die; the claim says “I” throughout. It keeps the conclusion and drops the grounds: 2.12’s two (that one loses only the present moment, which returns in claim 5, and that all things are of one kind and come round again) and 4.42’s endless time on either side.",
      "passages": [
       "2.12",
@@ -4689,7 +4686,7 @@
        "in": "c1",
        "follows": "All things are of one kind and come round again, and it makes no difference whether one sees them for a hundred years, for two hundred, or without end.",
        "gives": [
-        "How long I live does not matter"
+        "A longer life gives me more time to watch the same world"
        ]
       },
       {
@@ -4702,7 +4699,7 @@
        "in": "c1",
        "follows": "The longest life and the shortest come to the same thing.",
        "gives": [
-        "The longest life comes to the same thing as the shortest"
+        "How much difference does the extra time make"
        ]
       },
       {
@@ -4715,8 +4712,7 @@
        "in": "c1",
        "follows": "Set against endless time, a child three days old and a man who lived three generations do not differ.",
        "gives": [
-        "How long I live does not matter",
-        "The longest life comes to the same thing as the shortest"
+        "How much difference does the extra time make"
        ]
       },
       {
@@ -4729,8 +4725,8 @@
        "in": "c1",
        "follows": "That my death should come many years from now rather than tomorrow is to be counted nothing great.",
        "gives": [
-        "How long I live does not matter",
-        "dying many years from now rather than tomorrow is no great gain"
+        "How much difference does the extra time make",
+        "if what I am comparing is death tomorrow with death many years from now"
        ]
       }
      ]
@@ -4739,8 +4735,8 @@
      "id": "c2",
      "number": 2,
      "role": "The time is limited and running out",
-     "t": "A limit of time is marked out for me, just as my body has been given a fixed weight, and I am content with my time as I am with the size of body I was given. My life is being used up day by day, and death is coming.",
-     "shared": "2.1 and 6.44 both say that time has been “marked out” or “marked off” for me, as a limit or as an amount. 3.1 and 4.14 both say that death is on its way: one “comes nearer to death at every moment” (3.1), and “what must come hangs over you” (4.14).",
+     "t": "I can accept the time allotted to me while taking seriously how much of it each day uses up.",
+     "shared": "Acceptance concerns the size of the allotment. The daily decrease is a separate fact about that same span of life.",
      "changed": "2.1 draws from the limit that I must use the time; 6.44 that I should be content with it, as I am with the weight of the body I was given. The claim keeps the contentment here and leaves the use to claim 3. 4.14 does not name death; the claim reads “what must come” as death, as the translators’ note does.",
      "passages": [
       "2.1",
@@ -4761,7 +4757,7 @@
        "in": "c2",
        "follows": "A limit has been set to my time, and I must come to see that it has.",
        "gives": [
-        "A limit of time is marked out for me"
+        "the time allotted to me"
        ]
       },
       {
@@ -4774,9 +4770,7 @@
        "in": "c2",
        "follows": "As I am content with the body marked off for me, so I am to be content with the time marked off for me.",
        "gives": [
-        "A limit of time is marked out for me",
-        "my body has been given a fixed weight",
-        "I am content with my time as I am with the size of body I was given"
+        "I can accept the time allotted to me"
        ]
       },
       {
@@ -4788,9 +4782,7 @@
        "end": 80,
        "in": "c2",
        "follows": "I am not upset that I weigh so many pounds and not three hundred.",
-       "gives": [
-        "my body has been given a fixed weight"
-       ]
+       "note": "I am not upset that I weigh so many pounds and not three hundred."
       },
       {
        "id": "3.1a",
@@ -4802,7 +4794,7 @@
        "in": "c2",
        "follows": "Each day uses up some of my life and leaves less of it.",
        "gives": [
-        "My life is being used up day by day"
+        "while taking seriously how much of it each day uses up"
        ]
       },
       {
@@ -4815,7 +4807,7 @@
        "in": "c2",
        "follows": "Every moment brings a person nearer to death.",
        "gives": [
-        "death is coming"
+        "how much of it each day uses up"
        ]
       },
       {
@@ -4827,9 +4819,7 @@
        "end": 87,
        "in": "c2",
        "follows": "What must happen to me already hangs over me.",
-       "gives": [
-        "death is coming"
-       ]
+       "note": "What must happen to me already hangs over me."
       }
      ]
     },
@@ -4922,8 +4912,8 @@
      "id": "c4",
      "number": 4,
      "role": "Putting things off",
-     "t": "I fail by putting things off: I am given time again and again and make no use of it, and I store up reading for old age that I will never read. To find my way back, I stop wandering and let go of empty hopes.",
-     "shared": "2.1 and 3.15 both find the failure in deferring: 2.1 in “putting these things off”, 3.15 in what “you were putting away for your own old age”.",
+     "t": "I have been relying on a later chance while letting the present one slip away. The notebooks I saved for old age are one such promise to myself. I can stop living on that promise.",
+     "shared": "The stock of reading saved up for later gives a concrete form to the habit of postponement. The regret concerns the opportunities already given and unused.",
      "changed": "The claim counts 3.15’s storing up reading for old age as a way of putting things off. The way back is said only by 3.15.",
      "passages": [
       "2.1",
@@ -4942,8 +4932,7 @@
        "in": "c4",
        "follows": "Marcus has long put these things off, and has again and again been given time and not used it.",
        "gives": [
-        "putting things off",
-        "I am given time again and again and make no use of it"
+        "I have been relying on a later chance while letting the present one slip away"
        ]
       },
       {
@@ -4956,8 +4945,8 @@
        "in": "c4",
        "follows": "Marcus will not read the notes, histories and extracts he was saving for his old age.",
        "gives": [
-        "putting things off",
-        "I store up reading for old age that I will never read"
+        "I have been relying on a later chance while letting the present one slip away",
+        "The notebooks I saved for old age are one such promise to myself"
        ]
       },
       {
@@ -4970,7 +4959,7 @@
        "in": "c4",
        "follows": "Marcus tells himself to stop wandering.",
        "gives": [
-        "I stop wandering"
+        "I can stop living on that promise"
        ]
       },
       {
@@ -4983,7 +4972,7 @@
        "in": "c4",
        "follows": "Marcus is to let go of empty hopes.",
        "gives": [
-        "let go of empty hopes"
+        "I can stop living on that promise"
        ]
       }
      ]
@@ -5108,7 +5097,7 @@
      "end": 211,
      "in": "single",
      "label": "Recalling the long-lived dead",
-     "t": "To help myself think little of death, I call to mind those who clung on to life a long time, and I ask what more they have than those who died young.",
+     "t": "When a longer life seems the answer to my fear of death, I compare those who gained the extra years with those who never had them. What did length of life finally secure?",
      "why": "Only 4.42 gives this exercise: recalling the long-lived dead. Its last sentence, on the child and Nestor, feeds claim 1; this part is the practice.",
      "follows": "Recalling people who held on to life a long time is a plain but effective help towards thinking little of death."
     }
@@ -5527,8 +5516,8 @@
       "id": "c1",
       "number": 1,
       "role": "Length makes no difference",
-      "t": "The longest life comes to the same thing as the shortest. It makes no difference whether I see the same things for a hundred years or for time without limit. I ask what difference there is between a child three days old and a Nestor of three generations. I think it nothing great to die many years from now rather than tomorrow.",
-      "shared": "Drops the unanchored ‘does not matter’. The equality of longest and shortest is joint between 2.12 and 4.42. The Nestor image is 4.42 alone and stays a question as Marcus framed it. ’Nothing great’ is 4.38 alone and is not strengthened to ‘no difference’. No urgency is drawn from these passages.",
+      "t": "A longer life gives me more time to watch the same world. How much difference does the extra time make if what I am comparing is death tomorrow with death many years from now?",
+      "shared": "The comparison shifts from counting years to asking what more there would be to see. The child and Nestor bring the question of extreme differences in age into focus.",
       "passages": [
        "2.12",
        "4.42",
@@ -5547,7 +5536,7 @@
         "in": "c1",
         "follows": "All things are of one kind and come round again, and it makes no difference whether one sees them for a hundred years, for two hundred, or without end.",
         "gives": [
-         "It makes no difference whether I see the same things for a hundred years or for time without limit"
+         "A longer life gives me more time to watch the same world"
         ]
        },
        {
@@ -5560,7 +5549,7 @@
         "in": "c1",
         "follows": "The longest life and the shortest come to the same thing.",
         "gives": [
-         "The longest life comes to the same thing as the shortest"
+         "How much difference does the extra time make"
         ]
        },
        {
@@ -5573,8 +5562,7 @@
         "in": "c1",
         "follows": "Set against endless time, a child three days old and a man who lived three generations do not differ.",
         "gives": [
-         "The longest life comes to the same thing as the shortest",
-         "what difference there is between a child three days old and a Nestor of three generations"
+         "How much difference does the extra time make"
         ]
        },
        {
@@ -5587,7 +5575,8 @@
         "in": "c1",
         "follows": "That my death should come many years from now rather than tomorrow is to be counted nothing great.",
         "gives": [
-         "nothing great to die many years from now rather than tomorrow"
+         "How much difference does the extra time make",
+         "if what I am comparing is death tomorrow with death many years from now"
         ]
        }
       ]
@@ -5596,8 +5585,8 @@
       "id": "c2",
       "number": 2,
       "role": "The time is limited and running out",
-      "t": "A limit of time has been marked out for me. I am not upset that I weigh so many pounds and not three hundred, and I am just as content with my share of time. My life is being used up day by day. I come nearer to death at every moment, and what must come hangs over me.",
-      "shared": "The marked limit is joint between 2.1 and 6.44. The body-weight image and the contentment are 6.44 alone, and 6.44 says nothing about hurrying. Daily using up is 3.1 alone. ‘What must come’ is 4.14 alone and is left unnamed as in the source.",
+      "t": "I can accept the time allotted to me while taking seriously how much of it each day uses up.",
+      "shared": "Acceptance concerns the size of the allotment. The daily decrease is a separate fact about that same span of life.",
       "passages": [
        "2.1",
        "6.44",
@@ -5617,7 +5606,7 @@
         "in": "c2",
         "follows": "A limit has been set to my time, and I must come to see that it has.",
         "gives": [
-         "A limit of time has been marked out for me"
+         "the time allotted to me"
         ]
        },
        {
@@ -5630,8 +5619,7 @@
         "in": "c2",
         "follows": "As I am content with the body marked off for me, so I am to be content with the time marked off for me.",
         "gives": [
-         "A limit of time has been marked out for me",
-         "just as content with my share of time"
+         "I can accept the time allotted to me"
         ]
        },
        {
@@ -5643,9 +5631,7 @@
         "end": 80,
         "in": "c2",
         "follows": "I am not upset that I weigh so many pounds and not three hundred.",
-        "gives": [
-         "I am not upset that I weigh so many pounds and not three hundred"
-        ]
+        "note": "I am not upset that I weigh so many pounds and not three hundred."
        },
        {
         "id": "3.1a",
@@ -5657,7 +5643,7 @@
         "in": "c2",
         "follows": "Each day uses up some of my life and leaves less of it.",
         "gives": [
-         "My life is being used up day by day"
+         "while taking seriously how much of it each day uses up"
         ]
        },
        {
@@ -5670,7 +5656,7 @@
         "in": "c2",
         "follows": "Every moment brings a person nearer to death.",
         "gives": [
-         "I come nearer to death at every moment"
+         "how much of it each day uses up"
         ]
        },
        {
@@ -5682,9 +5668,7 @@
         "end": 87,
         "in": "c2",
         "follows": "What must happen to me already hangs over me.",
-        "gives": [
-         "what must come hangs over me"
-        ]
+        "note": "What must happen to me already hangs over me."
        }
       ]
      },
@@ -5692,8 +5676,8 @@
       "id": "c3",
       "number": 3,
       "role": "Hurrying while it is possible",
-      "t": "I hurry. While I live, while it is possible, I become good. If I care at all about myself, I help myself. If I do not use my time to clear away the clouds, that time will be gone, I will be gone, and the clearing will not be possible again.",
-      "shared": "Semicolon removed and the pronouns given referents. Hurry is joint between 3.1 and 3.15, and ‘while it is possible’ between 4.14 and 3.15. Becoming good is 4.14 alone, the conditional self-rescue is 3.15 alone, and the clouds and the warning are 2.1 alone. The warning stays a conditional and is not made a vow.",
+      "t": "The chance to become a better person is a reason to hurry now. The help I can give myself today may be beyond my reach once this time is gone.",
+      "shared": "The practical urgency shared by 3.1 and 3.15 takes a definite object from 4.14. The warning about lost time in 2.1 explains why postponement matters.",
       "passages": [
        "3.1",
        "3.15",
@@ -5713,7 +5697,7 @@
         "in": "c3",
         "follows": "Because death comes nearer and the mind may give out first, one must hurry.",
         "gives": [
-         "I hurry"
+         "a reason to hurry now"
         ]
        },
        {
@@ -5726,7 +5710,7 @@
         "in": "c3",
         "follows": "Since he will not read what he saved for old age, Marcus must hurry on to the end.",
         "gives": [
-         "I hurry"
+         "a reason to hurry now"
         ]
        },
        {
@@ -5739,9 +5723,7 @@
         "in": "c3",
         "follows": "While I am alive and still able to, I am to become good.",
         "gives": [
-         "While I live",
-         "while it is possible",
-         "I become good"
+         "The chance to become a better person"
         ]
        },
        {
@@ -5754,8 +5736,7 @@
         "in": "c3",
         "follows": "If I care about myself at all, I am to come to my own aid while I still can.",
         "gives": [
-         "while it is possible",
-         "If I care at all about myself, I help myself"
+         "The help I can give myself today"
         ]
        },
        {
@@ -5768,8 +5749,7 @@
         "in": "c3",
         "follows": "If I do not use my time to clear away the clouds, my time will be gone, and so will I, with no second chance.",
         "gives": [
-         "If I do not use my time to clear away the clouds",
-         "that time will be gone, I will be gone, and the clearing will not be possible again"
+         "The help I can give myself today may be beyond my reach once this time is gone"
         ]
        }
       ]
@@ -5778,8 +5758,8 @@
       "id": "c4",
       "number": 4,
       "role": "Putting things off",
-      "t": "I remember how long I have been putting things off. Time and again I have had a chance and let it go by. I accept that I am not going to read the notebooks and extracts I was putting away for my own old age. I stop wandering and let go of empty hopes.",
-      "shared": "Deferral is joint between 2.1 and 3.15. The unused set times are 2.1 alone, with the gods as givers kept for the margin. The unread notebooks are 3.15 alone and are framed as acceptance, so the prediction is not read as a vow against reading.",
+      "t": "I have been relying on a later chance while letting the present one slip away. The notebooks I saved for old age are one such promise to myself. I can stop living on that promise.",
+      "shared": "The stock of reading saved up for later gives a concrete form to the habit of postponement. The regret concerns the opportunities already given and unused.",
       "passages": [
        "2.1",
        "3.15"
@@ -5797,9 +5777,7 @@
         "in": "c4",
         "follows": "Marcus has long put these things off, and has again and again been given time and not used it.",
         "gives": [
-         "I remember how long I have been",
-         "putting things off",
-         "Time and again I have had a chance and let it go by"
+         "I have been relying on a later chance while letting the present one slip away"
         ]
        },
        {
@@ -5812,8 +5790,8 @@
         "in": "c4",
         "follows": "Marcus will not read the notes, histories and extracts he was saving for his old age.",
         "gives": [
-         "putting things off",
-         "I am not going to read the notebooks and extracts I was putting away for my own old age"
+         "I have been relying on a later chance while letting the present one slip away",
+         "The notebooks I saved for old age are one such promise to myself"
         ]
        },
        {
@@ -5826,7 +5804,7 @@
         "in": "c4",
         "follows": "Marcus tells himself to stop wandering.",
         "gives": [
-         "I stop wandering"
+         "I can stop living on that promise"
         ]
        },
        {
@@ -5839,7 +5817,7 @@
         "in": "c4",
         "follows": "Marcus is to let go of empty hopes.",
         "gives": [
-         "let go of empty hopes"
+         "I can stop living on that promise"
         ]
        }
       ]
@@ -5848,8 +5826,8 @@
       "id": "c5",
       "number": 5,
       "role": "Even if I live long",
-      "t": "Even if I were to live three thousand years, I would lose only the present, for no one could lose either the past or the future. The one who lives longest and the one who dies soonest lose an equal amount. And if I live longer, it is at least unclear whether my mind will remain able to understand things. The grasp of things and the power to follow them can give out first, while breathing and taking nourishment go on.",
-      "shared": "Semicolon removed and the long sentence split. Only the supposition of a longer life is joint. The equal loss of the present is 2.12 alone, and 2.12 makes it conditional in the source. The failing mind is 3.1 alone and keeps its hedge ‘at least unclear’.",
+      "t": "Even if I lived for many more years, the only time death could take from me would still be the present. Nor does a longer life promise me that I shall keep my understanding as long as I keep my breath.",
+      "shared": "More years guarantee neither a larger share of time at the moment of loss nor a longer exercise of understanding. In the second case Marcus stresses uncertainty rather than inevitable decline.",
       "passages": [
        "2.12",
        "3.1"
@@ -5867,8 +5845,7 @@
         "in": "c5",
         "follows": "Marcus supposes a life of three thousand years, or even thirty thousand.",
         "gives": [
-         "Even if I were to live three thousand years",
-         "if I live longer"
+         "Even if I lived for many more years"
         ]
        },
        {
@@ -5881,7 +5858,7 @@
         "in": "c5",
         "follows": "Whoever lives longest loses no more than whoever dies soonest.",
         "gives": [
-         "The one who lives longest and the one who dies soonest lose an equal amount"
+         "the only time death could take from me would still be the present"
         ]
        },
        {
@@ -5894,7 +5871,7 @@
         "in": "c5",
         "follows": "The only thing anyone is going to be deprived of is the present.",
         "gives": [
-         "I would lose only the present"
+         "the only time death could take from me would still be the present"
         ]
        },
        {
@@ -5907,7 +5884,7 @@
         "in": "c5",
         "follows": "No one can lose the past or the future, since no one has them.",
         "gives": [
-         "no one could lose either the past or the future"
+         "the only time death could take from me would still be the present"
         ]
        },
        {
@@ -5920,8 +5897,8 @@
         "in": "c5",
         "follows": "If I live longer, it is not certain that my mind will still be fit to understand things.",
         "gives": [
-         "if I live longer",
-         "it is at least unclear whether my mind will remain able to understand things"
+         "Even if I lived for many more years",
+         "Nor does a longer life promise me that I shall keep my understanding as long as I keep my breath"
         ]
        },
        {
@@ -5934,7 +5911,7 @@
         "in": "c5",
         "follows": "The grasp of things and the power to follow them give out before the rest of a person does.",
         "gives": [
-         "The grasp of things and the power to follow them can give out first"
+         "keep my understanding"
         ]
        },
        {
@@ -5947,7 +5924,7 @@
         "in": "c5",
         "follows": "A person who begins to lose their wits still goes on breathing and taking food.",
         "gives": [
-         "breathing and taking nourishment go on"
+         "as long as I keep my breath"
         ]
        }
       ]
@@ -5963,8 +5940,8 @@
       "end": 211,
       "in": "single",
       "label": "Recalling the long-lived dead",
-      "t": "One simple way to lose my fear of death is to remember those who clung to life and lived on. I ask what more they have than those who died before their time.",
-      "why": "Single-source practice from 4.42, kept in the speaker’s own framing as a layman’s help. It supports thinking little of death and gives no instruction to hurry.",
+      "t": "When a longer life seems the answer to my fear of death, I compare those who gained the extra years with those who never had them. What did length of life finally secure?",
+      "why": "Marcus uses the comparison between long and short lives as a plain exercise for someone who fears death. He asks what additional years finally gave to people who held on to them.",
       "follows": "Recalling people who held on to life a long time is a plain but effective help towards thinking little of death."
      }
     ],
@@ -5972,7 +5949,7 @@
      "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. In modern editions 2.12 is 2.14, 4.42 is 4.50, 2.1 is 2.4, 4.14 is 4.17, 3.15 is 3.14, 4.38 is 4.47 and 6.44 is 6.49; 3.1 is the same.",
      "Replaces ‘does not matter’ with ’no great thing’, because 4.38 calls the difference not great rather than nil and 3.1 values time with reason intact. Semicolon removed. The hurry is anchored only in 3.1 and 3.15. ‘Become good’ is 4.14 alone and is paired with the self-rescue of 3.15 through the shared ’while it is possible’."
     ],
-    "limit": "The sources form two groups, and the claims set them side by side. 2.12, 4.42, 4.38 and 6.44 argue that length of life is not worth distress and never say to hurry. 3.1, 2.1, 3.15 and 4.14 urge present use, and 3.1 alone assumes that time with reason intact matters. The four grounds for indifference are distinct, and 4.38 says the difference is not great, which is weaker than saying it is nil. The aims of haste also differ: understanding in 2.1, trained reasoning and duty in 3.1, self-rescue in 3.15 and goodness in 4.14. Joining the two groups in the opening is our editorial interpretation, and so is attaching the hurry of 3.1 and 3.15 to the becoming good of 4.14. In c3, “the clearing” is our gloss on an unspecified “it” in 2.1, and “hurry” drops the unglossed “to the end” of 3.15. In c5, “can give out first” reads the flat statement in 3.1 in the light of its earlier hedge, and the only joint element is the supposition of a longer life. Nothing here states that death is no evil, speaks of an afterlife, urges pleasure, endorses suicide or rejects learning."
+    "limit": "The sources form two groups, and the claims set them side by side. 2.12, 4.42, 4.38 and 6.44 argue that length of life is not worth distress and never say to hurry. 3.1, 2.1, 3.15 and 4.14 urge present use, and 3.1 alone assumes that time with reason intact matters. The four grounds for indifference are distinct, and 4.38 says the difference is not great, which is weaker than saying it is nil. The aims of haste also differ: understanding in 2.1, trained reasoning and duty in 3.1, self-rescue in 3.15 and goodness in 4.14. Joining the two groups in the opening is our editorial interpretation, and so is attaching the hurry of 3.1 and 3.15 to the becoming good of 4.14. In the third claim the lost opportunity comes from 2.1. The fifth brings together two limitations of a longer life. Only the present can be lost, and more years do not guarantee continued understanding. Nothing here states that death is no evil, speaks of an afterlife, urges pleasure, endorses suicide or rejects learning."
    }
   },
   {
@@ -6357,7 +6334,7 @@
        "key": "w1",
        "label": "practice",
        "role": "Practising every day",
-       "t": "Leaving with an even mind when the hour that cannot be avoided comes has to be learned over a long time. I practise every day so that I can leave life with an even mind, instead of clasping life as people swept away by rushing water clasp thorns and jagged edges.",
+       "t": "The composure I hope for at the end has to be learned while there is still time to practise. I can practise now instead of waiting until fear makes me grasp at anything within reach.",
        "why": "Marcus’s practice here is to look at the people I am leaving when the hour comes. Seneca adds that the even mind has to be learned long before, by practising it every day.",
        "support": [
         {
@@ -6370,7 +6347,7 @@
          "follows": "To leave life with an even mind when the hour comes is a great thing, and it has to be learned over a long time.",
          "context": "Letter 30: Seneca admires his old friend Bassus, who faces his own death with a calm face. Here “that hour which cannot be avoided” is the hour of death.",
          "gives": [
-          "Leaving with an even mind when the hour that cannot be avoided comes has to be learned over a long time"
+          "The composure I hope for at the end has to be learned while there is still time to practise"
          ]
         },
         {
@@ -6383,8 +6360,8 @@
          "follows": "Practising this every day lets one leave life with an even mind instead of holding on to it.",
          "context": "Letter 4, on the terrors of death. “Practise this” points to the thought just before it: no one lives in peace who thinks too much about making life longer.",
          "gives": [
-          "I practise every day so that I can leave life with an even mind",
-          "instead of clasping life as people swept away by rushing water clasp thorns and jagged edges"
+          "The composure I hope for at the end has to be learned while there is still time to practise",
+          "I can practise now instead of waiting until fear makes me grasp at anything within reach"
          ]
         }
        ]
@@ -6430,7 +6407,7 @@
        "key": "w3",
        "label": "doubt",
        "role": "What remains for me",
-       "t": "Death either consumes me or strips me bare. If it lets me out, better things remain for me, with the burden taken off; if it consumes me, nothing remains, neither good nor bad, and that is no different from never having begun.",
+       "t": "If death releases me, it may lift a burden. If it brings an end, then neither pain nor pleasure remains for me. In the latter case I can compare ceasing to being yet unborn.",
        "why": "8.55 argues from sensation: none, or a different kind. Seneca’s two cases are about what remains for me, better things or nothing, and he likens nothing to the time before I was born.",
        "support": [
         {
@@ -6443,9 +6420,7 @@
          "follows": "If death lets us out, better things remain, with the burden taken off; if it consumes us, nothing remains, good or bad.",
          "context": "Letter 24, on despising death, after dismissing the fears of the underworld as fit only for children. “The burden” is the body.",
          "gives": [
-          "Death either consumes me or strips me bare",
-          "If it lets me out, better things remain for me, with the burden taken off",
-          "if it consumes me, nothing remains, neither good nor bad"
+          "If death releases me, it may lift a burden. If it brings an end, then neither pain nor pleasure remains for me"
          ]
         },
         {
@@ -6458,7 +6433,7 @@
          "follows": "Not beginning and ceasing have the same result, not to be, so it does not matter which.",
          "context": "Letter 54, written after an attack of asthma: we are lit and put out like a lamp. By “both” he means the time before birth and the time after death.",
          "gives": [
-          "that is no different from never having begun"
+          "In the latter case I can compare ceasing to being yet unborn"
          ]
         }
        ]
@@ -7155,8 +7130,8 @@
      "id": "c3",
      "number": 3,
      "role": "Nature sets the time",
-     "t": "It is nature, not a tyrant or an unjust judge, that sends me away, and nature, not I, fixes the right time and the limit. My death is not a bad thing, so long as it is outside my choice and not against the community; and when it comes at the right time for the whole, benefits the whole and is carried along with the whole, it is a good one.",
-     "shared": "12.17 and 12.27 both say that the end of a life is fixed by another and not by me: “The right time and the limit are given by nature”; “what is complete is fixed by the one who … ; you are responsible for neither”.",
+     "t": "My life has its term from the same nature that brought me into it. If its end lies outside my choice and does no wrong to the community, it is no evil for me. I can call it good if it comes in season for the whole, serves the whole and takes its course with it.",
+     "shared": "Nature determines the term. The separate questions whether death is harmless for me and whether it is positively good have different conditions in 12.17.",
      "changed": "12.27 names nature as the one who sends me away, then says what is complete is fixed by “the one” responsible for the putting together and the dissolving, a masculine word in the Greek (god, or the magistrate in the image of the play); the claim calls it nature, as 12.17 does. 12.27 does not say whose putting together and dissolving is meant; the claim reads them as mine, from “you are responsible for neither”, and keeps only that the limit is not my doing. The claim keeps both of 12.17’s conditions for calling death not bad (“outside one’s choice and not unsocial”, with “not against the community” for “not unsocial”) and all three of its conditions for calling it good.",
      "passages": [
       "12.27",
@@ -7175,7 +7150,7 @@
        "in": "c3",
        "follows": "It is nature, which brought me into life, that sends me out of it, not a tyrant or an unjust judge.",
        "gives": [
-        "It is nature, not a tyrant or an unjust judge, that sends me away"
+        "the same nature that brought me into it"
        ]
       },
       {
@@ -7188,7 +7163,7 @@
        "in": "c3",
        "follows": "What is complete is fixed by the one responsible for the putting together and the dissolving, and neither is my doing.",
        "gives": [
-        "nature, not I, fixes the right time and the limit"
+        "My life has its term from the same nature that brought me into it"
        ]
       },
       {
@@ -7201,7 +7176,8 @@
        "in": "c3",
        "follows": "It is nature that gives the right time and the limit of a life.",
        "gives": [
-        "nature, not I, fixes the right time and the limit"
+        "My life has its term",
+        "if it comes in season for the whole"
        ]
       },
       {
@@ -7214,8 +7190,9 @@
        "in": "c3",
        "follows": "An end of life outside one’s choice and not against the community is not shameful, so not bad; it is good if timely for the whole, useful to it and carried with it.",
        "gives": [
-        "My death is not a bad thing, so long as it is outside my choice and not against the community",
-        "when it comes at the right time for the whole, benefits the whole and is carried along with the whole, it is a good one"
+        "If its end lies outside my choice and does no wrong to the community, it is no evil for me",
+        "I can call it good if it comes in season for the whole",
+        "serves the whole and takes its course with it"
        ]
       }
      ]
@@ -7383,7 +7360,7 @@
      "end": 170,
      "in": "single",
      "label": "A rest",
-     "t": "Death is a rest: from the impacts on my senses, from being pulled by impulse like a puppet on strings, from working through thoughts step by step, and from serving the body.",
+     "t": "When I count what dying takes from me, I also count what it releases me from: the body's demands and the continual movement of sensation, impulse and thought.",
      "why": "Only this passage says what death gives: rest from what has worked on me all my life.",
      "follows": "Death ends the blows on the senses, the pull of impulse, the step-by-step working of thought and the service of the body."
     },
@@ -7396,7 +7373,7 @@
      "end": 397,
      "in": "single",
      "label": "When I am afraid",
-     "t": "If I am afraid of death, I am like a child afraid of a work of nature. The way back is to look at dying by itself and take apart what I have imagined into it, until I judge it to be nothing but a work of nature.",
+     "t": "To find what I fear in dying, I take away what my imagination has supplied. What remains is something nature does.",
      "why": "Only this passage says how to take the fear apart: look at dying by itself and remove what is imagined into it. 8.55 also speaks of fear, but argues by cases.",
      "follows": "Looked at by itself, with what was imagined into it taken away, dying is only a work of nature, and fearing it is childish."
     },
@@ -7409,9 +7386,9 @@
      "end": 308,
      "in": "single",
      "label": "Either way",
-     "t": "If I fear death, I fear either having no sensation or having a different kind. With none, I will sense nothing bad; with a different kind, I will be a different living thing and will not have stopped living.",
+     "t": "My fear of death cannot take the same form whichever thing I expect. If sensation ceases, who will feel anything bad? If a different sensation remains, in what sense has my life ended?",
      "why": "Only this passage argues by cases. Its argument holds whatever death turns out to be, even if it is not the natural change the other passages describe, so it stands under “If I doubt it”.",
-     "follows": "Whatever death is, it brings either nothing to feel, so nothing bad, or a new kind of feeling and a life that goes on."
+     "follows": "Without sensation nothing bad could be felt, and a different kind of sensation would still be a form of life."
     }
    ],
    "members": [
@@ -7975,8 +7952,8 @@
       "id": "c3",
       "number": 3,
       "role": "Nature sets the time",
-      "t": "Nature sends me away, not a tyrant or an unjust judge. Nature, not I, fixes the right time and the limit. My death is not a bad thing if it is outside my choice and not against the community. My death is a good thing if it comes at the right time for the whole, benefits the whole and is carried along with the whole.",
-      "shared": "The semicolon is removed and the sentences shortened. The tyrant and judge are 12.27 only. Both conditional judgements are 12.17 only, and their ‘if’ conditions are kept, including ‘outside my choice’.",
+      "t": "My life has its term from the same nature that brought me into it. If its end lies outside my choice and does no wrong to the community, it is no evil for me. I can call it good if it comes in season for the whole, serves the whole and takes its course with it.",
+      "shared": "Nature determines the term. The separate questions whether death is harmless for me and whether it is positively good have different conditions in 12.17.",
       "passages": [
        "12.27",
        "12.17"
@@ -7994,7 +7971,7 @@
         "in": "c3",
         "follows": "It is nature, which brought me into life, that sends me out of it, not a tyrant or an unjust judge.",
         "gives": [
-         "Nature sends me away, not a tyrant or an unjust judge"
+         "the same nature that brought me into it"
         ]
        },
        {
@@ -8007,7 +7984,7 @@
         "in": "c3",
         "follows": "What is complete is fixed by the one responsible for the putting together and the dissolving, and neither is my doing.",
         "gives": [
-         "Nature, not I, fixes the right time and the limit"
+         "My life has its term from the same nature that brought me into it"
         ]
        },
        {
@@ -8020,7 +7997,8 @@
         "in": "c3",
         "follows": "It is nature that gives the right time and the limit of a life.",
         "gives": [
-         "Nature, not I, fixes the right time and the limit"
+         "My life has its term",
+         "if it comes in season for the whole"
         ]
        },
        {
@@ -8033,8 +8011,9 @@
         "in": "c3",
         "follows": "An end of life outside one’s choice and not against the community is not shameful, so not bad; it is good if timely for the whole, useful to it and carried with it.",
         "gives": [
-         "not a bad thing if it is outside my choice and not against the community",
-         "a good thing if it comes at the right time for the whole, benefits the whole and is carried along with the whole"
+         "If its end lies outside my choice and does no wrong to the community, it is no evil for me",
+         "I can call it good if it comes in season for the whole",
+         "serves the whole and takes its course with it"
         ]
        }
       ]
@@ -8202,7 +8181,7 @@
       "end": 170,
       "in": "single",
       "label": "A rest",
-      "t": "Death is a rest from the blows to my senses, from impulse tugging the puppet strings, from the step-by-step course of thought, and from service to the flesh.",
+      "t": "When I count what dying takes from me, I also count what it releases me from: the body's demands and the continual movement of sensation, impulse and thought.",
       "why": "Single source, 6.26, kept close to its wording and its puppet image. Thought is among the things that stop, so the rest is not a promise of felt relief.",
       "follows": "Death ends the blows on the senses, the pull of impulse, the step-by-step working of thought and the service of the body."
      },
@@ -8215,8 +8194,8 @@
       "end": 397,
       "in": "single",
       "label": "When I am afraid",
-      "t": "I look at dying by itself and separate it from the things I have imagined about it, until I judge it to be nothing but a work of nature. Whoever fears a work of nature is a child.",
-      "why": "Single source, 2.10. The practice comes first, and the saying about the child stays a third-person warning as the speaker framed it, not a vow.",
+      "t": "To find what I fear in dying, I take away what my imagination has supplied. What remains is something nature does.",
+      "why": "The exercise is to separate death itself from what we imagine when we think of it. Marcus asks what remains once those additions are removed.",
       "follows": "Looked at by itself, with what was imagined into it taken away, dying is only a work of nature, and fearing it is childish."
      },
      {
@@ -8228,9 +8207,9 @@
       "end": 308,
       "in": "single",
       "label": "Either way",
-      "t": "If I fear death, I fear either having no sensation or having sensation of another kind. With no sensation, I will sense nothing bad. With sensation of a different kind, I will be a different kind of living thing and will not have stopped living.",
-      "why": "Single source, 8.55. The dilemma leaves open which alternative is true and asserts no survival. The semicolon is removed.",
-      "follows": "Whatever death is, it brings either nothing to feel, so nothing bad, or a new kind of feeling and a life that goes on."
+      "t": "My fear of death cannot take the same form whichever thing I expect. If sensation ceases, who will feel anything bad? If a different sensation remains, in what sense has my life ended?",
+      "why": "Marcus asks what becomes of the fear in either of two possibilities: sensation ceases, or it continues in a different form.",
+      "follows": "Without sensation nothing bad could be felt, and a different kind of sensation would still be a form of life."
      }
     ],
     "decisions": [

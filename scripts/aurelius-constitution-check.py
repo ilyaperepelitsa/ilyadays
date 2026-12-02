@@ -225,6 +225,29 @@ def case_edition_selection(page, base, port):
     return problems
 
 
+def case_independent_sayings(page, base, port):
+    """Article 29 credits four independent sources and keeps each reading with its own excerpt."""
+    problems = []
+    for lang in ('en', 'ru'):
+        for voice_query in ('', '&with=seneca'):
+            page.goto(base + '?lang=' + lang + voice_query + '#article-29')
+            article = page.locator('#article-29')
+            notes = article.locator('.source-note')
+            notes.first.wait_for()
+            if notes.count() != 4:
+                problems.append(f'{lang}{voice_query}: expected four attributed sayings, found {notes.count()}')
+                continue
+            for note in notes.all():
+                words = note.locator('blockquote .sg')
+                ref = words.get_attribute('data-refs')
+                if ref not in note.locator('.fused').inner_text() or not note.locator('.reading-note').inner_text().strip():
+                    problems.append(f'{lang}{voice_query}: the reading or attribution for {ref} is missing')
+                words.click()
+                if note.locator('.trace .pair').get_attribute('data-ref') != ref:
+                    problems.append(f'{lang}{voice_query}: {ref} opens the wrong source')
+    return problems
+
+
 def case_reading_position(page, base, port):
     """Refresh a cold chapter at the reader's claim, even with an earlier article in the link."""
     def refresh():
@@ -1359,6 +1382,7 @@ def case_n1(page, base, port):
 CASES = {
     'P1': ('selection stays on its words across a voice switch', case_p1, (1440, 1000)),
     'ED1': ('Article 1 keeps separate quote links and valid picks across editions', case_edition_selection, (1440, 1000), 'real'),
+    'ED2': ('independent sayings keep their exact quotations, readings and sources', case_independent_sayings, (390, 844), 'real'),
     'S1': ('refresh keeps the reading position and fresh links still jump', case_reading_position, (390, 844), 'real'),
     'P2': ('counts and strikes after removing passages', case_p2, (1440, 1000)),
     'P3': ('a verdict the browser refuses to save', case_p3, (390, 844)),
