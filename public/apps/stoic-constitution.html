@@ -96,8 +96,9 @@ section{padding-block:28px;border-top:1px solid var(--line)}
 .sg.join{cursor:help}
 #tip{position:absolute;z-index:20;width:min(380px,calc(100vw - 16px));padding:10px 12px;background:var(--card);border:1px solid var(--ink);border-radius:6px;box-shadow:0 6px 22px rgba(0,0,0,.22);pointer-events:none;font-size:14px}
 .tip-head{font:650 12.5px/1.4 var(--sans);color:var(--ink);margin-bottom:4px}
-.tip-q{font:15px/1.45 var(--serif);margin-top:5px}
-.quote-grid{display:grid;gap:4px}
+#tip:has(.tip-q){width:min(420px,calc(100vw - 16px))}
+.tip-q{font:17px/1.45 var(--serif);margin-top:5px}
+.quote-grid{display:grid;align-items:start;gap:4px}
 .quote-grid .tip-q{grid-column:1;margin:0}
 .tip-variants{display:grid}
 .tip-variants>*{grid-area:1 / 1}
@@ -105,7 +106,7 @@ section{padding-block:28px;border-top:1px solid var(--line)}
 #tip.study{pointer-events:auto;max-height:50vh;overflow:auto;overscroll-behavior:contain}
 .hybrid .sg{border-radius:0}
 .sg.source-lit{background-color:color-mix(in srgb,var(--source) 22%,transparent)}
-.tip-q b{font:650 13px var(--sans);margin-right:6px;font-variant-numeric:tabular-nums}
+.tip-q b{font:650 14px var(--sans);margin-right:6px;font-variant-numeric:tabular-nums}
 .tip-note{margin-top:6px;font-size:13px;color:var(--muted)}
 .link.hit{box-shadow:inset 0 0 0 2px var(--ink)}
 .sg:hover,.sg[aria-pressed=true]{background-color:var(--hl)}
@@ -1174,10 +1175,9 @@ async function copyText(text) {
 function holdPlace(fallback) {
   const anchor = anchorNow(), was = fallback ? fallback.getBoundingClientRect().top : null;
   return () => {
-    const now = new Map([...document.querySelectorAll('[data-anchor]')].map(node => [node.dataset.anchor, node]));
-    const held = anchor.find(mark => now.has(mark.key) && now.get(mark.key).getClientRects().length);
-    if (held) scrollBy({top: now.get(held.key).getBoundingClientRect().top - held.top, behavior: 'instant'});
-    else if (was != null && fallback.getClientRects().length) scrollBy({top: fallback.getBoundingClientRect().top - was, behavior: 'instant'});
+    if (!restoreAnchors(anchor) && was != null && fallback.getClientRects().length) {
+      scrollBy({top: fallback.getBoundingClientRect().top - was, behavior: 'instant'});
+    }
   };
 }
 function setFilter(on, fallback, quiet) {
@@ -1380,16 +1380,12 @@ function refChip(article, ref, out, pieces) {
   return chip;
 }
 // Coloured lines under words: one line for each passage that says them.
-// Marcus's passages draw solid lines in their colours; what only one passage says is dashed; an added author's lines are black, in that author's own pattern.
 function lines(span, specs, depth = specs.length) {
   if (!specs.length) return;
-  const colours = specs, layer = spec => spec.kind === 'dash' ? 'repeating-linear-gradient(90deg,' + spec.c + ' 0 7px,transparent 7px 11px)'
-    : spec.kind === 'dot' ? 'repeating-linear-gradient(90deg,' + spec.c + ' 0 2px,transparent 2px 5px)'
-    : spec.kind === 'dashdot' ? 'repeating-linear-gradient(90deg,' + spec.c + ' 0 8px,transparent 8px 11px,' + spec.c + ' 11px 13px,transparent 13px 16px)' : 'linear-gradient(' + spec.c + ',' + spec.c + ')';
-  span.style.backgroundImage = colours.map(layer).join(',');
+  span.style.backgroundImage = specs.map(({c}) => 'linear-gradient(' + c + ',' + c + ')').join(',');
   span.style.backgroundSize = '100% 1px';
   span.style.backgroundRepeat = 'no-repeat';
-  span.style.backgroundPosition = colours.map((spec, index) => '0 calc(100% - ' + (depth - 1 - (spec.slot ?? index)) * 3 + 'px)').join(',');   // first source on top
+  span.style.backgroundPosition = specs.map((spec, index) => '0 calc(100% - ' + (depth - 1 - (spec.slot ?? index)) * 3 + 'px)').join(',');   // first source on top
   span.style.paddingBottom = (2 + (depth - 1) * 3) + 'px';   // the top line still clears the descenders by 2 px
 }
 // Which passages the map should pick out when nothing is under the pointer: those of the open sentence or picked words.
@@ -1956,8 +1952,7 @@ function sentenceNode(article, o) {
     const before = run?.bridges.get(run.indices[pos - 1]) || [];
     const after = run?.bridges.get(index) || [];
     const draw = (node, refs) => lines(node, refs.map(ref => ({
-      slot: run.lanes.get(ref), c: hue(article, ref),
-      kind: authorOfRef(ref)?.line || 'solid'
+      slot: run.lanes.get(ref), c: hue(article, ref)
     })), Math.max(0, ...run.lanes.values()) + 1);
     const appendGap = (text, refs) => {
       if (!text) return;
@@ -1988,7 +1983,7 @@ function sentenceNode(article, o) {
     if (refs.length) {
       span.dataset.refs = refs.join('|');
       if (run) draw(span, refs.filter(ref => !gone.has(ref)));
-      else lines(span, refs.filter(ref => !gone.has(ref)).map(ref => ({c: hue(article, ref), kind: authorOfRef(ref) ? authorOfRef(ref).line : 'solid'})));
+      else lines(span, refs.filter(ref => !gone.has(ref)).map(ref => ({c: hue(article, ref)})));
       span.addEventListener('mouseenter', () => onMap(article, refs));
       span.addEventListener('mouseleave', () => onMap(article, null));
     }
@@ -2021,9 +2016,8 @@ function pickedBlock(article, key, segs) {
     for (const ref of [...refs.filter(r => !authorOfRef(r)), ...refs.filter(r => authorOfRef(r))]) {
       const row = el('li'), sample = el('span', 'sample');
       row.dataset.ref = ref;
-      // The dot carries the colour (a 1 px line is too thin to tell two colours apart); the sample beside it shows the line's pattern, drawn at 2 px.
       if (!gone.has(ref)) {
-        lines(sample, [{c: hue(article, ref), kind: authorOfRef(ref) ? authorOfRef(ref).line : 'solid'}]);
+        lines(sample, [{c: hue(article, ref)}]);
         sample.style.backgroundSize = '100% 2px';
         sample.style.backgroundPosition = '0 50%';
       }
@@ -2076,12 +2070,17 @@ function passageRow(article, piece, hit, mode) {
   const gone = removedOf(article).has(piece.ref);
   const row = el('div', 'link pair' + (gone ? ' removed' : '') + (hit ? ' hit' : ''));
   row.dataset.ref = piece.ref;
+  row.dataset.anchor = 'p' + article.number + ':' + piece.id;
   row.style.setProperty('--c', hue(article, piece.ref));
   const said = el('div', 'said'), then = el('div', 'then');
   const source = piece.author ? addedPassage(article, piece.ref) : null;
   if (RU) said.append(el('b', '', (source ? cite(piece.ref) + ' · ' + source.title : '«Размышления» ' + piece.ref + (modern(article, piece.ref) ? ' (в современных изданиях ' + modern(article, piece.ref) + ')' : '')) + (gone ? ' · убран' : '') + (hit ? ' · подкрепляет выбранные вами слова' : '')), context(article, piece));
   else said.append(el('b', '', (source ? cite(piece.ref) + ' · ' + source.title : 'Meditations ' + piece.ref + (modern(article, piece.ref) ? ' (' + modern(article, piece.ref) + ' in modern editions)' : '')) + (gone ? ' · removed' : '') + (hit ? ' · backs the words you picked' : '')), context(article, piece));
-  if (!piece.author && memberOf(article, piece.ref).english) said.append(versions(article, memberOf(article, piece.ref)));
+  if (!piece.author && memberOf(article, piece.ref).english) {
+    const other = versions(article, memberOf(article, piece.ref));
+    other.dataset.keep += '-' + piece.id;
+    said.append(other);
+  }
   // An added author's quote carries a sentence on what the passage around it is about and what its key words refer to.
   if (piece.author && piece.context) said.append(el('p', 'in-context', (RU ? 'В контексте: ' : 'In context: ') + piece.context));
   // The owner judges each quote's conclusion here; a said-once item is judged on its card.
@@ -2303,8 +2302,8 @@ function voiceStrip(article, voice) {
   const tag = el('span', 'who added');
   tag.append(el('i', 'dot ' + author.mark), document.createTextNode(RU ? (on ? 'С ' + inCase(author.name, 'ins') : 'Если добавить ' + inCase(author.name, 'acc')) : on ? 'With ' + author.name : 'If you add ' + author.name));
   box.append(tag, el('p', 'becomes', on ? voice.statement : voice.becomes));
-  if (!RU && (article.marcus_revision || MARCUS_REVISIONS.has(article))) {
-    box.append(el('p', 'fused', 'The Seneca view uses the earlier English wording of Marcus.'));
+  if (article.marcus_revision || MARCUS_REVISIONS.has(article)) {
+    box.append(el('p', 'fused', RU ? 'В режиме с Сенекой используется прежняя редакция текста Марка.' : 'The Seneca view uses the earlier English wording of Marcus.'));
   }
   const row = el('p', 'fused');
   for (const effect of D.effects) {
@@ -2341,7 +2340,7 @@ function reveal(article, key, effect) {
   announce(RU ? pl(found.length, 'место', 'места', 'мест') + ' в статье ' + article.number + '.' : found.length + ' places in Article ' + article.number + '.');
 }
 
-// Switch an added author on or off everywhere, keeping the reader's place on the page.
+// Capture the reader's place before the article changes or the document reloads.
 function anchorNow() {
   // Look at a few points across the upper part of the screen and hold on to the most specific thing found there.
   let best = [];
@@ -2356,6 +2355,13 @@ function anchorNow() {
   }
   return best;
 }
+function restoreAnchors(marks) {
+  const nodes = new Map([...document.querySelectorAll('[data-anchor]')].map(node => [node.dataset.anchor, node]));
+  const held = marks.find(mark => nodes.get(mark.key)?.getClientRects().length);
+  if (!held) return false;
+  scrollBy({top: nodes.get(held.key).getBoundingClientRect().top - held.top, behavior: 'instant'});
+  return true;
+}
 function setVoice(key, on, focusKey) {
   const anchor = anchorNow(), author = authorByKey(key);
   if (on) state.voices.add(key); else state.voices.delete(key);
@@ -2369,9 +2375,7 @@ function setVoice(key, on, focusKey) {
   state.fresh = on ? key : null;
   for (const article of D.articles) renderArticle(article.number);
   state.fresh = null;
-  const now = new Map([...document.querySelectorAll('[data-anchor]')].map(node => [node.dataset.anchor, node]));
-  const held = anchor.find(mark => now.has(mark.key));
-  if (held) window.scrollBy({top: now.get(held.key).getBoundingClientRect().top - held.top, behavior: 'instant'});
+  restoreAnchors(anchor);
   renderDock();
   if (focusKey) document.querySelector('[data-k="' + focusKey + '"]')?.focus({preventScroll: true});
   const total = effect => D.all.reduce((sum, article) => sum + (article.voices[key] ? article.voices[key].counts[effect] : 0), 0);
@@ -2414,7 +2418,7 @@ function singleBlock(article, item) {
   const sentence = el('p', 'sent small');
   const span = el('span', 'sg' + (lost ? ' gone' : ''), item.t);
   span.dataset.refs = item.ref;
-  if (!lost) lines(span, [{c: hue(article, item.ref), kind: 'dash'}]);
+  if (!lost) lines(span, [{c: hue(article, item.ref)}]);
   span.addEventListener('mouseenter', () => onMap(article, [item.ref]));
   span.addEventListener('mouseleave', () => onMap(article, null));
   span.dataset.k = ['single', article.number, item.id].join('-');
@@ -2961,7 +2965,7 @@ function skeleton() {
   return [said, card(), card()];
 }
 // Open a chapter: draw its heading and bar at once, its articles when they have arrived.
-function openChapter(id, {initial = false, to = null, push = false} = {}) {
+function openChapter(id, {initial = false, to = null, push = false, position = null} = {}) {
   hideTip();
   if (!initial) state.sel = null;
   state.chapter = id;
@@ -2973,15 +2977,23 @@ function openChapter(id, {initial = false, to = null, push = false} = {}) {
   markRail(0);   // the chapter highlighted in the rail at once; its article is marked when the articles are in
   for (const box of document.querySelectorAll('#tree details[data-chapter]')) box.open = box.dataset.chapter === id;
   if (!CHAPTERS.has(id)) list.replaceChildren(...skeleton());
-  return loadChapter(id).then(articles => {
+  return loadChapter(id).then(async articles => {
     if (state.chapter !== id) return;
+    const saved = position?.chapter === id ? position : null;
     D.articles = chapterEdition(articles);
     if (initial) readSelection();
+    if (state.sel && saved?.selection?.a === state.sel.a && saved.selection.k === state.sel.k) state.sel = saved.selection;
     applyPending();
     const waited = !!list.querySelector('.skel');
     list.replaceChildren(...D.articles.map(drawCard));
+    if (saved) {
+      const open = new Set(saved.details);
+      for (const node of list.querySelectorAll('details[data-keep]')) {
+        if (open.has(node.dataset.keep)) node.open = true;
+      }
+    }
     // The articles rise in over the placeholders; once, then the class goes so nothing redrawn later animates.
-    if (waited) {
+    if (waited && !saved) {
       list.classList.add('arrive');
       setTimeout(() => list.classList.remove('arrive'), 700);
     }
@@ -2994,7 +3006,11 @@ function openChapter(id, {initial = false, to = null, push = false} = {}) {
       : to ? document.getElementById('article-' + to)
       : location.hash ? document.getElementById(location.hash.slice(1))
       : state.sel ? document.getElementById('article-' + state.sel.a) : null;
-    if (target) target.scrollIntoView({behavior: initial ? 'instant' : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    if (saved) {
+      await document.fonts.ready;
+      if (document.readyState !== 'complete') await new Promise(resolve => addEventListener('load', resolve, {once: true}));
+      if (state.chapter === id && !restoreAnchors(saved.anchors)) scrollTo({top: saved.y, behavior: 'instant'});
+    } else if (target) target.scrollIntoView({behavior: initial ? 'instant' : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     if (!initial) announce(RU ? 'Глава ' + chapter.order + ', ' + pl(articles.length, 'статья', 'статьи', 'статей') + '.' : 'Chapter ' + chapter.order + ', ' + plural(articles.length, 'article') + '.');
   }).catch(error => {
     if (state.chapter !== id) return;
@@ -3002,7 +3018,7 @@ function openChapter(id, {initial = false, to = null, push = false} = {}) {
       : 'Главу не удалось загрузить (' + error.message + ').') : error.stale ? 'This page is out of date: the constitution has changed since it was opened (' + error.message + '). Reload to see it. '
       : 'This chapter could not be loaded (' + error.message + ').'), retry = el('button', 'act', T(error.stale ? 'Reload the page' : 'Try again'));
     retry.type = 'button';
-    retry.addEventListener('click', () => error.stale ? location.reload() : openChapter(id, {initial, to, push}));
+    retry.addEventListener('click', () => error.stale ? location.reload() : openChapter(id, {initial, to, push, position}));
     line.append(retry);
     list.replaceChildren(line);
   });
@@ -3084,6 +3100,25 @@ document.getElementById('show-all').addEventListener('click', () => setFilter(fa
 loadReview();
 try { if (OWNER && localStorage.getItem(FILTER) === 'on') setFilter(true, null, true); } catch { /* starts with everything shown */ }
 
+// Browser scroll restoration can run while the chapter is still a pair of placeholders.
+// Keep the reading position in this tab, scoped to a refresh of the same URL.
+const POSITION_KEY = 'stoic-constitution:reading-position';
+const reloadPosition = (() => {
+  if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') return null;
+  try {
+    const position = JSON.parse(sessionStorage.getItem(POSITION_KEY));
+    return position?.url === location.href ? position : null;
+  } catch { return null; }
+})();
+const previousScrollRestoration = history.scrollRestoration;
+if (reloadPosition) history.scrollRestoration = 'manual';
+addEventListener('pagehide', () => {
+  if (!document.querySelector('#list > article.article')) return;
+  const details = [...document.querySelectorAll('#list details[open][data-keep]')].map(node => node.dataset.keep);
+  const position = {url: location.href, chapter: state.chapter, y: scrollY, anchors: anchorNow(), selection: state.sel, details};
+  try { sessionStorage.setItem(POSITION_KEY, JSON.stringify(position)); } catch { /* storage may be unavailable */ }
+});
+
 early(RU ? 'stoic-constitution.ru.json' : 'stoic-constitution.json').then(response => {
   if (!response.ok) throw new Error(RU ? 'русская версия не загрузилась (' + response.status + ')' : 'the record could not be loaded (' + response.status + ')');
   return response.json();
@@ -3095,7 +3130,7 @@ early(RU ? 'stoic-constitution.ru.json' : 'stoic-constitution.json').then(respon
   renderTopics();
   renderVerdicts();
   renderDock();
-  return openChapter(readChapter(), {initial: true}).then(() => {
+  return openChapter(readChapter(), {initial: true, position: reloadPosition}).then(() => {
     // Judged articles of other chapters are read in too, so that the copied review carries their sentences.
     const wanted = new Set([...keysByArticle().keys()].map(number => (D.all.find(article => article.number === number) || {}).chapter).filter(Boolean));
     for (const id of wanted) if (!CHAPTERS.has(id)) loadChapter(id).then(renderVerdicts, () => { /* the review lists their keys instead */ });
@@ -3109,6 +3144,8 @@ early(RU ? 'stoic-constitution.ru.json' : 'stoic-constitution.json').then(respon
     box.append(back);
   }
   document.getElementById('main').prepend(box);
+}).finally(() => {
+  if (reloadPosition) history.scrollRestoration = previousScrollRestoration;
 });
 </script>
 </body>

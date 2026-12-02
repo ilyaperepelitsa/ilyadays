@@ -202,7 +202,70 @@ def case_edition_selection(page, base, port):
     voice(page)
     if new_saying.count() or page.evaluate('state.sel !== null'):
         problems.append('switching editions left the selection on a saying absent from that edition')
+
+    page.goto(base + '?lang=ru#article-1')
+    page.wait_for_selector('#article-1 .statement')
+    civic = card.locator('.claim[data-anchor="1:c1"]')
+    if 'солнц' in civic.inner_text().lower():
+        problems.append('the Russian Marcus revision still uses the sun in the civic claim')
+    phrase = span(page, 1, 'мы граждане, а мироздание подобно городу')
+    if phrase.count() != 1:
+        problems.append('the Russian Marcus revision is missing the civic phrase')
+    else:
+        phrase.click()
+        if '4.4' not in (phrase.get_attribute('data-refs') or '').split('|'):
+            problems.append('the Russian civic phrase does not trace to 4.4')
+        problems.extend(agree(page, 1))
+    voice(page)
+    if 'солнц' not in civic.inner_text().lower():
+        problems.append('the Russian Seneca view did not restore the earlier Marcus claim')
+    voice(page)
+    if phrase.count() != 1:
+        problems.append('disabling Seneca did not restore the revised Russian civic claim')
     return problems
+
+
+def case_reading_position(page, base, port):
+    """Refresh a cold chapter at the reader's claim, even with an earlier article in the link."""
+    def refresh():
+        with page.expect_navigation():
+            page.evaluate('setTimeout(() => location.reload(), 0)')
+
+    page.goto(base + '?lang=ru#article-1')
+    claim = page.locator('[data-anchor="3:c1"]')
+    page.wait_for_selector('#list:not(.arrive) [data-anchor="3:c1"]')
+    claim.evaluate("node => scrollBy({top: node.getBoundingClientRect().top - 160, behavior: 'instant'})")
+    before = claim.bounding_box()['y']
+    refresh()
+    page.wait_for_selector('#list:not(.arrive) [data-anchor="3:c1"]')
+    page.wait_for_timeout(200)
+    after = claim.bounding_box()['y']
+    if abs(after - before) > 12:
+        return [f'refresh moved Article 3’s first claim from {before:.0f}px to {after:.0f}px']
+    page.goto(base + '?lang=ru&c=c6#article-2')
+    page.wait_for_selector('#list:not(.arrive) #article-2 .statement')
+    head = page.locator('#article-2').bounding_box()['y']
+    if not 0 <= head < 240:
+        return [f'a fresh link to Article 2 landed with its heading at {head:.0f}px']
+
+    page.set_viewport_size({'width': 1440, 'height': 1000})
+    page.goto(base + '?lang=en#article-1')
+    civic = page.locator('[data-anchor="1:c1"]')
+    civic.locator('.sg').first.click()
+    civic.get_by_role('button', name='Show the quotes').click()
+    quote = civic.locator('.pair').first
+    details = quote.locator('.versions')
+    details.locator('summary').click()
+    quote.evaluate("node => scrollBy({top: node.getBoundingClientRect().top - 200, behavior: 'instant'})")
+    before = quote.bounding_box()['y']
+    selected = picked(page, 1)
+    refresh()
+    quote.wait_for()
+    page.wait_for_timeout(200)
+    after = quote.bounding_box()['y']
+    if abs(after - before) > 12 or not details.evaluate('node => node.open') or picked(page, 1) != selected:
+        return [f'refresh moved the open quotation from {before:.0f}px to {after:.0f}px or closed its context']
+    return []
 
 
 def case_p2(page, base, port):
@@ -1296,6 +1359,7 @@ def case_n1(page, base, port):
 CASES = {
     'P1': ('selection stays on its words across a voice switch', case_p1, (1440, 1000)),
     'ED1': ('Article 1 keeps separate quote links and valid picks across editions', case_edition_selection, (1440, 1000), 'real'),
+    'S1': ('refresh keeps the reading position and fresh links still jump', case_reading_position, (390, 844), 'real'),
     'P2': ('counts and strikes after removing passages', case_p2, (1440, 1000)),
     'P3': ('a verdict the browser refuses to save', case_p3, (390, 844)),
     'P4': ('Back and Forward across chapters', case_p4, (390, 844)),

@@ -385,7 +385,7 @@ const russianOf = new Map(ruSkip ? [] : read('content/aurelius/translation/ru-v1
 const inRussian = (article) => ruRecord.overlay.articles.includes(article.number);
 // The paths of an authored article that carry words the page shows (the same rule as the build's overlay_paths).
 const RU_TEXT_KEYS = new Set(['title', 't', 'kind', 'form', 'why', 'role', 'shared', 'changed', 'follows', 'note', 'label', 'limit', 'context',
-  'becomes', 'statement', 'words', 'doubt', 'action', 'practice', 'breaks']);
+  'becomes', 'statement', 'words', 'doubt', 'action', 'practice', 'breaks', 'reason']);
 const RU_ID = /^(?:[a-z]?\d+(?:\.\d+)*[a-z]?|c\d+|w\d+|S[\d.]+[a-z])$/;
 const overlayPaths = (article) => {
   const out = new Set();
@@ -496,6 +496,7 @@ test('Russian: the shown strings carry no English beyond names and references', 
     const at = `article ${article.number}`;
     for (const value of [article.title, article.statement.t, article.statement.kind, article.statement.form, article.limit, ...article.decisions]) look(at, value);
     for (const part of article.statement.parts) look(at, part.words);
+    look(at, article.unfused?.reason);
     for (const group of article.groups) { look(at, group.name); look(at, group.asks); look(at, group.empty); }
     for (const claim of article.claims) {
       for (const value of [claim.role, claim.t, claim.shared, claim.changed, ...(claim.inferences ?? []).map((item) => item.why)]) look(`${at} ${claim.id}`, value);
@@ -530,6 +531,39 @@ test('Russian: each article keeps the English one’s structure: numbers, ids, c
   }
   // The English record says nothing of a language; only the Russian one does.
   assert.equal(record.language, undefined);
+});
+
+test('Russian: the full Marcus revision is localized and keeps the revised English evidence', {skip: ruSkip}, () => {
+  const authored = read('content/aurelius/constitution-marcus-revised.json').articles;
+  const overlay = read('content/aurelius/translation/articles-marcus-revised-ru.json');
+  const numbers = authored.map((article) => article.number);
+  for (const entries of [overlay.articles, overlay.english]) {
+    assert.deepEqual(Object.keys(entries).map(Number).sort((a, b) => a - b), numbers);
+  }
+  assert.deepEqual(ruRecord.overlay.marcus_revised, numbers);
+  for (const [index, original] of authored.entries()) {
+    const number = original.number, localized = overlay.articles[number];
+    const en = record.articles[index], ru = ruRecord.articles[index];
+    assert.ok(en.marcus_revision && ru.marcus_revision, `article ${number} has both revised editions`);
+    const revisedEn = {...en, ...en.marcus_revision};
+    const revisedRu = {...ru, ...ru.marcus_revision};
+    assert.deepEqual(new Set(Object.keys(localized)), overlayPaths(original), `article ${number}: localized paths`);
+    for (const [path, value] of Object.entries(localized)) {
+      assert.ok(typeof value === 'string' && value.trim() && !english(value), `article ${number}: Russian text at ${path}`);
+    }
+    assert.equal(revisedRu.statement.t, localized['statement/t']);
+    assert.deepEqual(revisedRu.claims.map((claim) => claim.t), original.claims.map((_, i) => localized[`claims/${i}/t`]));
+    assert.deepEqual(revisedRu.single.map((item) => item.t), original.single.map((_, i) => localized[`single/${i}/t`]));
+    if (original.unfused) assert.equal(revisedRu.unfused.reason, localized['unfused/reason']);
+    assert.deepEqual(revisedRu.groups.map(({key, items}) => [key, items]), revisedEn.groups.map(({key, items}) => [key, items]));
+    assert.deepEqual(revisedRu.statement.parts.map((part) => part.ids), revisedEn.statement.parts.map((part) => part.ids));
+    const pieces = piecesOf(revisedRu);
+    assert.deepEqual(pieces.map(({id, ref}) => [id, ref]), piecesOf(revisedEn).map(({id, ref}) => [id, ref]));
+    const texts = new Map(revisedRu.members.map((member) => [member.ref, Array.from(member.text)]));
+    for (const piece of pieces) {
+      assert.equal(texts.get(piece.ref).slice(piece.start, piece.end).join(''), piece.quote, `article ${number} ${piece.id}`);
+    }
+  }
 });
 
 // The English build is untouched by the Russian one: a fresh English build matches the published files byte for byte.

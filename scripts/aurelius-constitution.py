@@ -46,6 +46,7 @@ TRANSLATION_VECTORS = ROOT / '.aurelius/corpora/project-v1/vectors.npz'   # the 
 TRANSLATION = ROOT / 'content/aurelius/translation/project-v1.json'   # the project's own English from the Greek (pilot)
 RUSSIAN = ROOT / 'content/aurelius/translation/ru-v1.json'    # the Russian of every passage, made from the project's English
 OVERLAY = ROOT / 'content/aurelius/translation/articles-ru-v1.json'   # the Russian of the articles' own words (written by the translators' merge)
+MARCUS_RU_OVERLAY = ROOT / 'content/aurelius/translation/articles-marcus-revised-ru.json'
 RU_NAME = 'stoic-constitution.ru.json'                      # the Russian index; its chapters go to CHAPTER_DIR / 'ru'
 # Strings of the record that are not the articles' own words and not in the overlay: the English each was translated from,
 # and its Russian. A changed English fails the Russian build until its Russian is written again.
@@ -90,7 +91,7 @@ def load_seneca_translation(path: Path) -> dict:
 # ---------- Russian ----------
 # Keys whose string values the page shows (the same rule as the translators' tool, which cut the overlay into units).
 RU_TEXT_KEYS = {'title', 't', 'kind', 'form', 'why', 'role', 'shared', 'changed', 'follows', 'note', 'label', 'limit', 'context',
-                'becomes', 'statement', 'words', 'doubt', 'action', 'practice', 'breaks'}
+                'becomes', 'statement', 'words', 'doubt', 'action', 'practice', 'breaks', 'reason'}
 RU_ID = re.compile(r'[a-z]?\d+(\.\d+)*[a-z]?|c\d+|w\d+|S[\d.]+[a-z]')
 
 
@@ -343,13 +344,27 @@ def scalar(text: str, index: int) -> int:
     return len(text[:index].encode('utf-32-le')) // 4
 
 
-def compiled_marcus_revision():
-    """Compile the Marcus-only text separately from claims with Seneca annotations."""
+def compiled_marcus_revision(base_overlay=None):
+    """Compile revised Marcus separately from the edition with Seneca."""
     with tempfile.TemporaryDirectory() as folder:
+        options = []
+        chapter_dir = Path(folder) / CHAPTER_DIR.name
+        if base_overlay is not None:
+            overlay = json.loads(MARCUS_RU_OVERLAY.read_text())
+            assert overlay['language'] == 'ru', f'{MARCUS_RU_OVERLAY.name}: expected Russian'
+            translations, digests = overlay['articles'], overlay['english']
+            revised = json.loads(MARCUS_REVISION.read_text())
+            expected = {str(a['number']) for a in revised['articles']}
+            assert set(translations) == set(digests) == expected, 'the Russian Marcus revision needs a current translation for every article'
+            overlay_path = Path(folder) / 'overlay.json'
+            overlay_path.write_text(json.dumps({**base_overlay, 'articles': translations,
+                                                'english': {'global': base_overlay['english']['global'], **digests}}, ensure_ascii=False))
+            options = ['--lang', 'ru', '--overlay', str(overlay_path)]
+            chapter_dir /= 'ru'
         subprocess.run([sys.executable, str(Path(__file__).resolve()), '--authored', str(MARCUS_REVISION),
-                        '--out-dir', folder], check=True, stdout=subprocess.DEVNULL)
+                        '--out-dir', folder, *options], check=True, stdout=subprocess.DEVNULL)
         return {article['number']: article
-                for file in (Path(folder) / CHAPTER_DIR.name).glob('*.json')
+                for file in chapter_dir.glob('*.json')
                 for article in json.loads(file.read_text())['articles']}
 
 
@@ -850,8 +865,13 @@ def main() -> None:
         'counts': {'claims': len(a['claims']), 'single': len(a['single']), 'sources': len(a['sources']), 'section_size': a['section_size']},
         'voices': {key: {'becomes': voice['becomes'], 'counts': voice['counts']} for key, voice in a['voices'].items()},
     } for a in articles]
-    if not ru and args.authored.resolve() == AUTHORED and MARCUS_REVISION.is_file():
-        attach_marcus_revision(articles, compiled_marcus_revision())
+    if args.authored.resolve() == AUTHORED and MARCUS_REVISION.is_file():
+        if not ru:
+            attach_marcus_revision(articles, compiled_marcus_revision())
+        elif not args.partial and args.overlay.resolve() == OVERLAY:
+            revised = compiled_marcus_revision(overlay)
+            attach_marcus_revision(articles, revised)
+            record['overlay']['marcus_revised'] = sorted(revised)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, ensure_ascii=False, indent=1) + '\n')
     print('wrote', out, f'{out.stat().st_size // 1024} KB')
