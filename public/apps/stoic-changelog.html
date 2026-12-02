@@ -144,6 +144,16 @@ h1{font:400 clamp(34px,8vw,52px)/1.05 var(--serif);letter-spacing:-.025em;margin
 .entry a.more:hover{text-decoration:underline}
 .nw{white-space:nowrap}
 
+.revision-example{margin-top:8px;border-top:1px solid var(--line)}
+.revision-example summary{padding:11px 0;color:var(--accent);font:600 15px/1.5 var(--sans);cursor:pointer}
+.revision-example:not([open]) .collapse-label,.revision-example[open] .expand-label{display:none}
+.revision-example dl{margin:0}
+.revision-example dt{font:650 13px/1.5 var(--sans);color:var(--muted)}
+.revision-example dd{margin:3px 0 14px;font:18px/1.5 var(--serif)}
+.example-note{font:16px/1.5 var(--serif)}
+.example-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0}
+.example-links a{padding-block:5px;font:600 15px/1.5 var(--sans)}
+
 /* pictures beside a change */
 .vis{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;box-shadow:var(--shadow)}
 .vis figcaption{padding:10px 14px 12px;border-top:1px solid var(--line);font:13.5px/1.5 var(--sans);color:var(--muted)}
@@ -378,11 +388,43 @@ footer a{display:inline-block;padding-block:6px}
 <p class="day-sum">The revised Marcus in Russian, new readings for quotation cards and a reader that remembers your place.</p>
 <ul class="entries">
 <li class="entry" id="russian-article-revision" data-kind="articles translations"><h3><a class="self" href="#russian-article-revision">All 38 Russian articles follow the revised English Marcus</a></h3><span class="kinds"><span class="k-articles"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-articles"/></svg>Articles</span><span class="k-translations"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-translations"/></svg>Translations</span></span>
-<p>All 38 Russian articles now follow the revised English text of Marcus. In the <a href="stoic-constitution.html?lang=ru&amp;at=1.c1#article-1">first claim of Article 1</a>, shared reason leads to common law and the image of the universe as a city. Switching on Seneca brings back the earlier wording, including the image of the sun, that his annotations refer to.</p></li>
+<p>All 38 Russian articles now follow the revised English text of Marcus.</p>
+<details class="revision-example"><summary><span class="expand-label">Expand example</span><span class="collapse-label">Collapse example</span> · Citizens of one city</summary>
+<dl>
+<dt>Earlier Russian</dt><dd lang="ru">Всё, что рассуждает, причастно одному разуму, как части — одному телу, граждане — одному городу, а всякое освещённое место — одному солнцу.</dd>
+<dt>Revised Russian</dt><dd lang="ru">Мы живём порознь, а ум у нас общий. Если нашими поступками руководит общий разум и закон у нас тоже общий, то мы граждане, а мироздание подобно городу.</dd>
+<dt>English wording</dt><dd lang="en">Though we live apart, we share one mind. If we share the reason that guides our actions, and with it a common law, we are citizens, and the universe is like a city.</dd>
+</dl>
+<p class="example-note">Switching on Seneca brings back the earlier wording, including the image of the sun, that his annotations refer to.</p>
+<div class="example-links"><a href="stoic-constitution.html?lang=ru&amp;at=1.c1#article-1">Read the revised Russian claim</a></div>
+</details></li>
 <li class="entry" id="article-wording" data-kind="articles"><h3><a class="self" href="#article-wording">Clearer wording for the individual readings</a></h3><span class="kinds"><span class="k-articles"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-articles"/></svg>Articles</span></span>
-<p>Awkward phrases and readings that repeated their source were revised in both languages, including in Seneca’s additions. In <a href="stoic-constitution.html?lang=en&amp;at=1.c3#article-1">Article 1</a>, “makes me one person” became “Keeping that common purpose in view holds my life together”. Select the underlined words to read the source passage.</p></li>
+<p>Awkward phrases and readings that repeated their source were revised in both languages, including in Seneca’s additions.</p>
+<details class="revision-example"><summary><span class="expand-label">Expand example</span><span class="collapse-label">Collapse example</span> · A common purpose</summary>
+<dl>
+<dt>Earlier wording</dt><dd lang="en">Each thing I do should aim at the common good, directly or at a distance, and holding to that one aim is what makes me one person.</dd>
+<dt>Revised wording</dt><dd lang="en">Everything I do should serve the common good, directly or indirectly. Keeping that common purpose in view holds my life together.</dd>
+</dl>
+<div class="example-links"><a href="stoic-constitution.html?lang=en&amp;at=1.c3#article-1">Read the claim and its sources</a></div>
+</details></li>
 <li class="entry" id="quotation-only-cards" data-kind="articles"><h3><a class="self" href="#quotation-only-cards">Where the 30 quotation-only cards went</a></h3><span class="kinds"><span class="k-articles"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-articles"/></svg>Articles</span></span>
-<p>Of the 30 quotation-only cards, 17 now supply evidence for an existing claim, 7 have a distinct reading of their own, and 6 appear under “Additional source passages”. The <a href="stoic-constitution.html?lang=en&amp;at=1.s:11.7i#article-1">old link to the grafted branch in 11.7</a> now opens “The way back”, where the branch illustrates how a restored bond can differ from an unbroken one. In <a href="stoic-constitution.html?lang=en#article-29">Article 29</a>, three readings stand on their own and the thrown stone from 9.15 is in the sources.</p></li>
+<p>Of the 30 quotation-only cards, 17 now supply evidence for an existing claim, 7 have a distinct reading of their own, and 6 appear under “Additional source passages”.</p>
+<details class="revision-example"><summary><span class="expand-label">Expand example</span><span class="collapse-label">Collapse example</span> · The grafted branch</summary>
+<dl>
+<dt>Former card · Meditations 11.7</dt><dd lang="en">the branch that sprouted together from the beginning and has stayed together, sharing one breath, is not like the one grafted in again after being cut off, whatever it is that the gardeners say</dd>
+<dt>Question on the former card</dt><dd lang="en">What can be lost even when a bond is restored?</dd>
+<dt>Revised paragraph · The way back</dt><dd lang="en">Even after I have cut myself off, god has granted me the power to grow together again and take up my part in the whole. Even after reconciliation, the bond can be different from one that never broke.</dd>
+</dl>
+<div class="example-links"><a href="stoic-constitution.html?lang=en&amp;at=1.s:11.7i#article-1">Read “The way back” in Article 1</a> <a href="stoic-translation.html#p-11-8a">Read the full passage (modern numbering 11.8a)</a></div>
+</details>
+<details class="revision-example"><summary><span class="expand-label">Expand example</span><span class="collapse-label">Collapse example</span> · The hive and the bee</summary>
+<dl>
+<dt>Meditations 6.49</dt><dd lang="en">What is not good for the hive is not good for the bee either.</dd>
+<dt>The standalone reading in Article 29</dt><dd lang="en">Before I count something as my gain, I ask what good it does the community I belong to. If it does the community no good, I have reason to question the gain.</dd>
+</dl>
+<p class="example-note">Article 29 keeps three independent readings. The thrown stone from 9.15 appears in the article’s additional source passages.</p>
+<div class="example-links"><a href="stoic-constitution.html?lang=en&amp;at=29.s:6.49a#article-29">Read the passage with the article</a></div>
+</details></li>
 <li class="entry" id="passage-highlights" data-kind="reading"><h3><a class="self" href="#passage-highlights">Passage highlights end with the quotation</a></h3><span class="kinds"><span class="k-reading"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-reading"/></svg>Reading</span></span>
 <p>Passage previews now use larger type, and solid underlines mark the words each passage supports. In <a href="stoic-constitution.html?lang=en#article-1">Article 1</a>, hover over “a member”, then “of one body”. The card keeps its size while the coloured background of each quotation covers only the lines it occupies.</p>
 <figure class="vis comparison">
@@ -579,11 +621,43 @@ footer a{display:inline-block;padding-block:6px}
 <p class="day-sum">Новая русская редакция статей Марка, переработанные пункты и сохранение места чтения.</p>
 <ul class="entries">
 <li class="entry" id="ru-russian-article-revision" data-kind="articles translations"><h3><a class="self" href="#ru-russian-article-revision">Все 38 статей Марка в новой русской редакции</a></h3><span class="kinds"><span class="k-articles"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-articles"/></svg>Статьи</span><span class="k-translations"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-translations"/></svg>Переводы</span></span>
-<p>Все 38 статей Марка на русском теперь следуют пересмотренному английскому тексту. В <a href="stoic-constitution.html?lang=ru&amp;at=1.c1#article-1">первом утверждении статьи 1</a> общий разум ведёт к общему закону, а мироздание уподобляется городу. Если включить Сенеку, откроется прежняя редакция Марка с образом солнца, к которой относятся примечания Сенеки.</p></li>
+<p>Все 38 статей Марка на русском теперь следуют пересмотренному английскому тексту.</p>
+<details class="revision-example"><summary><span class="expand-label">Раскрыть пример</span><span class="collapse-label">Свернуть пример</span> · Граждане одного города</summary>
+<dl>
+<dt>Прежний русский текст</dt><dd lang="ru">Всё, что рассуждает, причастно одному разуму, как части — одному телу, граждане — одному городу, а всякое освещённое место — одному солнцу.</dd>
+<dt>Новый русский текст</dt><dd lang="ru">Мы живём порознь, а ум у нас общий. Если нашими поступками руководит общий разум и закон у нас тоже общий, то мы граждане, а мироздание подобно городу.</dd>
+<dt>Английский текст</dt><dd lang="en">Though we live apart, we share one mind. If we share the reason that guides our actions, and with it a common law, we are citizens, and the universe is like a city.</dd>
+</dl>
+<p class="example-note">Если включить Сенеку, откроется прежняя редакция Марка с образом солнца, к которой относятся примечания Сенеки.</p>
+<div class="example-links"><a href="stoic-constitution.html?lang=ru&amp;at=1.c1#article-1">Открыть утверждение в новой редакции</a></div>
+</details></li>
 <li class="entry" id="ru-article-wording" data-kind="articles"><h3><a class="self" href="#ru-article-wording">Более ясные формулировки в статьях</a></h3><span class="kinds"><span class="k-articles"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-articles"/></svg>Статьи</span></span>
-<p>В обоих языках переработаны формулировки, которые трудно понять без пояснений или которые повторяли цитату, в том числе в дополнениях Сенеки. В <a href="stoic-constitution.html?lang=ru&amp;at=1.c3#article-1">статье 1</a> Марк говорит о том, как общая цель придаёт жизни цельность. Нажмите на подчёркнутые слова, чтобы прочитать сам фрагмент.</p></li>
+<p>В обоих языках переработаны формулировки, которые трудно понять без пояснений или которые повторяли цитату, в том числе в дополнениях Сенеки.</p>
+<details class="revision-example"><summary><span class="expand-label">Раскрыть пример</span><span class="collapse-label">Свернуть пример</span> · Общая цель</summary>
+<dl>
+<dt>Прежний текст</dt><dd lang="ru">Поэтому всё, что я делаю, должно быть нацелено на общее благо — прямо или издалека, и верность этой одной цели делает меня единым.</dd>
+<dt>Новая редакция</dt><dd lang="ru">Всё, что я делаю, должно служить общему благу, прямо или косвенно. Эта общая цель помогает мне сохранять цельность жизни.</dd>
+</dl>
+<div class="example-links"><a href="stoic-constitution.html?lang=ru&amp;at=1.c3#article-1">Открыть утверждение и его источники</a></div>
+</details></li>
 <li class="entry" id="ru-quotation-only-cards" data-kind="articles"><h3><a class="self" href="#ru-quotation-only-cards">Что стало с 30 пунктами, состоявшими из цитат</a></h3><span class="kinds"><span class="k-articles"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-articles"/></svg>Статьи</span></span>
-<p>Из 30 пунктов, состоявших из цитат, 17 теперь подкрепляют утверждения, для 7 написаны самостоятельные пояснения, а ещё 6 перенесены в «Дополнительные источники». <a href="stoic-constitution.html?lang=ru&amp;at=1.s:11.7i#article-1">Прежняя ссылка на привитую ветвь из 11.7</a> теперь открывает пункт «Путь обратно», где этот образ поясняет, чем восстановленная связь может отличаться от той, которая не прерывалась. В <a href="stoic-constitution.html?lang=ru#article-29">статье 29</a> осталось три самостоятельных пункта, а образ брошенного камня из 9.15 можно найти в источниках.</p></li>
+<p>Из 30 пунктов, состоявших из цитат, 17 теперь подкрепляют утверждения, для 7 написаны самостоятельные пояснения, а ещё 6 перенесены в «Дополнительные источники».</p>
+<details class="revision-example"><summary><span class="expand-label">Раскрыть пример</span><span class="collapse-label">Свернуть пример</span> · Привитая ветвь</summary>
+<dl>
+<dt>Прежняя карточка · «Размышления» 11.7</dt><dd lang="ru">ветвь, которая с самого начала проросла вместе и вместе осталась, разделяя одно дыхание, не похожа на ту, что привита заново после отсечения, что бы там ни говорили садовники</dd>
+<dt>Вопрос на прежней карточке</dt><dd lang="ru">Что можно потерять даже тогда, когда связь удаётся восстановить?</dd>
+<dt>Новая редакция · Путь обратно</dt><dd lang="ru">Даже если я отсёк себя от целого, бог дал мне возможность снова срастись с ним и занять в нём своё место. Даже после примирения связь между нами может отличаться от той, которая никогда не прерывалась.</dd>
+</dl>
+<div class="example-links"><a href="stoic-constitution.html?lang=ru&amp;at=1.s:11.7i#article-1">Открыть «Путь обратно» в статье 1</a> <a href="stoic-translation.html#p-11-8a">Прочитать фрагмент целиком (современный номер 11.8a)</a></div>
+</details>
+<details class="revision-example"><summary><span class="expand-label">Раскрыть пример</span><span class="collapse-label">Свернуть пример</span> · Улей и пчела</summary>
+<dl>
+<dt>«Размышления» 6.49</dt><dd lang="ru">Что не на пользу улью, то не на пользу и пчеле.</dd>
+<dt>Самостоятельный пункт в статье 29</dt><dd lang="ru">Прежде чем счесть что-то своей выгодой, я спрашиваю, какую пользу это приносит сообществу, к которому я принадлежу. Если пользы для него нет, стоит пересмотреть и свою оценку.</dd>
+</dl>
+<p class="example-note">В статье 29 осталось три самостоятельных пункта. Образ брошенного камня из 9.15 приведён в дополнительных источниках статьи.</p>
+<div class="example-links"><a href="stoic-constitution.html?lang=ru&amp;at=29.s:6.49a#article-29">Прочитать фрагмент в статье</a></div>
+</details></li>
 <li class="entry" id="ru-passage-highlights" data-kind="reading"><h3><a class="self" href="#ru-passage-highlights">Подсветка заканчивается там, где кончается цитата</a></h3><span class="kinds"><span class="k-reading"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-reading"/></svg>Чтение</span></span>
 <p>Всплывающие цитаты теперь набраны крупнее, а на источники в тексте указывают сплошные линии. Наведите указатель на слова «Я часть» в <a href="stoic-constitution.html?lang=ru#article-1">статье 1</a>, а затем на «единого тела». Карточка сохраняет размер, а фон каждой цитаты занимает ровно столько строк, сколько нужно для её текста.</p>
 <figure class="vis comparison">
