@@ -241,7 +241,7 @@ def russian_problems(article: dict, marcus_text, seneca_text) -> list[str]:
             for g in item.get('gives', []):
                 inside(g, c['t'], item['id'], f"claim {c['id']}")
         inferences(c['t'], [g for s in c['support'] for g in s.get('gives', [])], c.get('inferences', []), c['id'])
-    for item in article['single']:
+    for item in [*article['single'], *article.get('references', [])]:
         once(marcus_text(item['id'].rstrip('abcdefghijklmnopqrstuvwxyz')), item['quote'], item['id'])
     st = article['statement']
     for part in st['parts']:
@@ -622,8 +622,8 @@ def main() -> None:
                            **({'changed': claim['changed']} if 'changed' in claim else {}), **({'inferences': claim['inferences']} if claim.get('inferences') else {}), 'passages': refs,
                            'closeness': closeness([by_ref[r]['revision_id'] for r in refs]),
                            **({'closeness_new': closeness_new([by_ref[r]['revision_id'] for r in refs])} if anchored else {}), 'support': support})
-        single = [{**piece(item, 'single'), 'label': item['label'], 't': item['t'], 'why': item['why'], 'follows': item['follows'],
-                   **({'source_note': True} if item.get('source_note') else {})} for item in article['single']]
+        single = [{**piece(item, 'single'), 'label': item['label'], 't': item['t'], 'why': item['why'], 'follows': item['follows']} for item in article['single']]
+        references = [{**piece(item, 'reference'), 'follows': item['follows']} for item in article.get('references', [])]
         # A section whose passages share no claim gets an article of said-once items only, and says so (plan 32, Article 29).
         unfused = article.get('unfused')
         assert bool(claims) != bool(unfused), f"{where}: an article fuses at least one claim, or carries `unfused` with the reason it cannot, not both"
@@ -819,7 +819,7 @@ def main() -> None:
                          **({'in_translation': {'closeness': closeness_new([m['revision_id'] for m in section['members']]),
                                                 'stayed': sum(1 for m in section['members'] if max(centres, key=lambda sid: float(centres[sid] @ new_vectors[m['revision_id']])) == article['section']),
                                                 'of': len(section['members']), 'sections': len(centres)}} if anchored else {}),
-                         'sources': [m['ref'] for m in members if m['used']], 'claims': claims, 'single': single, **({'unfused': unfused} if unfused else {}), 'members': members,
+                         'sources': [m['ref'] for m in members if m['used']], 'claims': claims, 'single': single, **({'references': references} if references else {}), **({'unfused': unfused} if unfused else {}), 'members': members,
                          'decisions': article['decisions'], 'limit': article['limit']})
 
     record = {

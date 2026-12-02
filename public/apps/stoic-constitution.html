@@ -139,9 +139,10 @@ sup.src{font:600 12px/0 var(--sans);color:var(--muted);margin-left:3px;white-spa
 /* Every bit is one card with one border: grey for Marcus, black for an added author. The corner names whose it is. */
 .claim{border:1px solid var(--line);border-radius:8px;padding:9px 12px 11px;background:var(--card);min-width:0}
 .claim.sen{border:1.5px solid var(--ink)}
-.claim.source-note{border:0;border-inline-start:2px solid var(--line);border-radius:0}
-.source-note blockquote{margin:4px 0}
-.source-note .reading-note{font-size:15px;line-height:1.5;margin-top:6px}
+.article-references{margin-top:1rem;max-width:70ch}
+.article-references summary{cursor:pointer;color:var(--accent)}
+.article-references figcaption{color:var(--muted);font-weight:600}
+.article-references figure{margin:1rem 0}
 .card-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
 .whos{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 8px}
 .who{display:inline-flex;align-items:center;gap:4px;font:650 12px/1.5 var(--sans);letter-spacing:.03em;color:var(--muted);white-space:nowrap}
@@ -1351,7 +1352,7 @@ const supportOf = (article, claim) => {
   return list;
 };
 const widerParts = item => item.support.flatMap(piece => (piece.gives || [item.t]).map(words => ({words, ids: [piece.id]})));
-const piecesOf = article => [...article.claims.flatMap(claim => claim.support), ...article.single, ...addedPieces(article)];
+const piecesOf = article => [...article.claims.flatMap(claim => claim.support), ...article.single, ...(article.references || []), ...addedPieces(article)];
 const pieceOf = (article, id) => piecesOf(article).find(piece => piece.id === id);
 const claimOf = (article, id) => article.claims.find(claim => claim.id === id);
 const refsOf = (article, ids) => [...new Set(ids.map(id => pieceOf(article, id).ref))];
@@ -1621,17 +1622,17 @@ function mapBlock(article) {
     labels.push({point, text: name, at, ref: member.ref, rank: member.similarity, added: false});
     point.addEventListener('mouseleave', leaveStudy);
     studyTip(point, point, () => {
-      const card = el('div'), excerpts = passagePreview(article, member.ref, piecesOf(article)), claims = member.feeds.filter(key => key !== 'single').map(key => claimOf(article, key).number).sort((x, y) => x - y);
+      const card = el('div'), excerpts = passagePreview(article, member.ref, piecesOf(article));
       if (RU) {
         card.append(el('p', 'tip-head', '«Размышления» ' + member.ref + ' · ' + pl(member.words, 'слово', 'слова', 'слов')));
         card.append(el('p', 'tip-row', 'Сходство с центром раздела: ' + fx(member.similarity)));
-        card.append(el('p', 'tip-note', member.used ? feedsRu(claims, member.feeds.includes('single')) + (gone.has(member.ref) ? ' Пока убран.' : '') : 'Отложен. ' + member.why));
+        card.append(el('p', 'tip-note', member.used ? memberRole(article, member) + (gone.has(member.ref) ? ' Пока убран.' : '') : 'Отложен. ' + member.why));
         card.append(excerpts);
         return card;
       }
       card.append(el('p', 'tip-head', 'Meditations ' + member.ref + ' · ' + member.words + ' words'));
       card.append(el('p', 'tip-row', 'Similarity to the centre of the section: ' + member.similarity.toFixed(2)));
-      card.append(el('p', 'tip-note', member.used ? (claims.length ? 'Feeds claim' + (claims.length > 1 ? 's ' : ' ') + claims.join(', ') + (member.feeds.includes('single') ? ', and is quoted alone' : '') + '.' : 'Quoted alone, under “said once”.') + (gone.has(member.ref) ? ' Removed for now.' : '') : 'Set aside. ' + member.why));
+      card.append(el('p', 'tip-note', member.used ? memberRole(article, member) + (gone.has(member.ref) ? ' Removed for now.' : '') : 'Set aside. ' + member.why));
       card.append(excerpts);
       return card;
     });
@@ -1704,7 +1705,8 @@ function mapBlock(article) {
   box.append(map, key, live, aroundBlock(article), mapNotes(article));
 
   // The exact numbers the map approximates.
-  const order = [...article.sources].sort((a, b) => Math.min(...memberOf(article, a).feeds.map(key => key === 'single' ? 99 : claimOf(article, key).number)) - Math.min(...memberOf(article, b).feeds.map(key => key === 'single' ? 99 : claimOf(article, key).number)))
+  const firstClaim = ref => Math.min(...memberOf(article, ref).feeds.map(key => claimOf(article, key)?.number ?? Infinity));
+  const order = [...article.sources].sort((a, b) => firstClaim(a) - firstClaim(b))
     .concat(article.members.filter(member => !member.used).map(member => member.ref));
   const cell = 24, pad = 46, size = pad + order.length * cell + 2, pairs = fusedPairs(article), span = article.map.highest - article.map.lowest;
   const grid = svg('svg', {width: size, height: size, viewBox: '0 0 ' + size + ' ' + size, role: 'group', 'aria-label': T('Cosine similarity between every two passages of the section')});
@@ -2097,7 +2099,7 @@ function passageRow(article, piece, hit, mode) {
   }
   if (mode === 'statement' && !piece.author) {
     const claim = piece.in === 'single' ? null : claimOf(article, piece.in);
-    then.append(el('p', 'gives', claim ? (RU ? 'Также стоит за ' + claimCase(claim.number, 'ins') : 'Also behind claim ' + claim.number) + ' · ' + claim.role : T('Said once')));
+    then.append(el('p', 'gives', claim ? (RU ? 'Также стоит за ' + claimCase(claim.number, 'ins') : 'Also behind claim ' + claim.number) + ' · ' + claim.role : piece.in === 'reference' ? T('Sources') : T('Said once')));
   }
   if (mode === 'claim' && piece.note) then.append(el('p', 'gives ed', piece.note));   // the editor's note on this quote
   if (source) {
@@ -2417,11 +2419,11 @@ function renderDock() {
 
 function singleBlock(article, item) {
   const key = 's:' + item.id, open = openKey(article) === key, lost = removedOf(article).has(item.ref);
-  const block = judged(el('li', 'claim once' + (item.source_note ? ' source-note' : '') + (lost ? ' lost' : '')), 'a' + article.number + ':s:' + item.id);
-  const label = item.source_note ? (RU ? 'Марк Аврелий · «Размышления»' : 'Marcus Aurelius · Meditations') : item.label + ' · ' + T('said once');
+  const block = judged(el('li', 'claim once' + (lost ? ' lost' : '')), 'a' + article.number + ':s:' + item.id);
+  const label = item.label + ' · ' + T('said once');
   block.append(...cardHead(article, label, true, [], block.dataset.review));
-  const sentence = el(item.source_note ? 'blockquote' : 'p', 'sent small');
-  const wording = item.source_note ? quoted(flat(item.quote)) : item.t;
+  const sentence = el('p', 'sent small');
+  const wording = item.t;
   const span = el('span', 'sg' + (lost ? ' gone' : ''), wording);
   span.dataset.refs = item.ref;
   if (!lost) lines(span, [{c: hue(article, item.ref)}]);
@@ -2439,7 +2441,6 @@ function singleBlock(article, item) {
   const from = el('p', 'fused');
   from.append(el('b', '', T('One passage')), refChip(article, item.ref, lost, [item]));
   block.append(sentence, from);
-  if (item.source_note) block.append(el('p', 'reading-note', item.t));
   if (open) {
     const panel = el('div', 'trace S');
     panel.append(columns(), passageRow(article, item, false, 'single'));
@@ -2473,7 +2474,9 @@ function sourcesBlock(article) {
     chip.addEventListener('mouseleave', leaveStudy);
     chip.addEventListener('mouseenter', () => spotlight(article, [ref]));
     chip.addEventListener('mouseleave', () => spotlight(article, null));
-    chip.append(name, el('small', '', RU ? (feeds.length ? (feeds.length > 1 ? 'утверждения ' : 'утверждение ') + feeds.join(', ') : T('said once')) : feeds.length ? 'claim' + (feeds.length > 1 ? 's ' : ' ') + feeds.join(', ') : 'said once'));
+    const role = article.single.some(item => item.ref === ref) ? T('said once') : T('Sources');
+    const claimLabel = RU ? (feeds.length > 1 ? 'утверждения ' : 'утверждение ') : (feeds.length > 1 ? 'claims ' : 'claim ');
+    chip.append(name, el('small', '', feeds.length ? claimLabel + feeds.join(', ') : role));
     chip.addEventListener('click', () => {
       const next = new Set(gone);
       if (next.has(ref)) next.delete(ref); else next.add(ref);
@@ -2510,6 +2513,16 @@ function sourcesBlock(article) {
   return box;
 }
 
+function memberRole(article, member) {
+  if (!member.used) return member.why;
+  const claims = article.claims.filter(claim => member.feeds.includes(claim.id)).map(claim => claim.number).sort((a, b) => a - b);
+  const alone = member.feeds.includes('single');
+  if (!claims.length && !alone) return RU ? 'Приведён в источниках статьи.' : 'Included in the article’s sources.';
+  if (RU) return feedsRu(claims, alone);
+  if (!claims.length) return 'Quoted alone, under “said once”.';
+  return 'Feeds claim' + (claims.length > 1 ? 's ' : ' ') + claims.join(', ') + (alone ? ', and is quoted alone' : '') + '.';
+}
+
 function membersBlock(article) {
   const box = el('div', 'members');
   const used = article.sources.length;
@@ -2524,20 +2537,17 @@ function membersBlock(article) {
     const sim = el('span', 'sim'), bar = el('i');
     bar.style.width = Math.round((member.similarity - 0.6) / 0.3 * 70) + 'px';
     sim.append(bar, document.createTextNode(RU ? fx(member.similarity) + ' · ' + pl(member.russian || !(article.edition && member.english) ? member.words : member.english.trim().split(/\s+/).length, 'слово', 'слова', 'слов') : member.similarity.toFixed(2) + ' · ' + (article.edition && member.english ? member.english.trim().split(/\s+/).length : member.words) + ' words'));
-    const claims = member.feeds.filter(key => key !== 'single').map(key => claimOf(article, key).number).sort((x, y) => x - y);
-    const role = RU ? (member.used ? feedsRu(claims, member.feeds.includes('single')) : member.why) : member.used
-      ? (claims.length ? 'Feeds claim' + (claims.length > 1 ? 's ' : ' ') + claims.join(', ') + (member.feeds.includes('single') ? ', and is quoted alone' : '') + '.' : 'Quoted alone, under “said once”.')
-      : member.why;
+    const role = memberRole(article, member);
     head.append(el('span', 'ref', member.ref), sim, el('span', 'state', T(member.used ? 'Used' : 'Set aside')), el('span', 'why', role));
     const quote = el('blockquote', 'M');
-    const pieces = [...article.claims.flatMap(claim => claim.support), ...article.single].filter(piece => piece.ref === member.ref).sort((x, y) => x.at - y.at);
+    const pieces = [...article.claims.flatMap(claim => claim.support), ...article.single, ...(article.references || [])].filter(piece => piece.ref === member.ref).sort((x, y) => x.at - y.at);
     let cursor = 0;
     for (const piece of pieces) {
       if (piece.at < cursor) continue;
       quote.append(flat(anchorText(article, member).slice(cursor, piece.at)));
       const mark = el('mark', '', flat(piece.quote));
       mark.style.setProperty('--c', hue(article, member.ref));
-      mark.append(el('sup', '', piece.in === 'single' ? T('once') : String(claimOf(article, piece.in).number)));
+      if (piece.in !== 'reference') mark.append(el('sup', '', piece.in === 'single' ? T('once') : String(claimOf(article, piece.in).number)));
       quote.append(mark);
       cursor = piece.at + piece.quote.length;
     }
@@ -2615,6 +2625,21 @@ function articleCard(article) {
     sides.append(part);
   }
   top.append(sides);
+  if (article.references?.length) {
+    const sources = el('details', 'article-references');
+    sources.dataset.keep = 'references-' + article.number;
+    sources.dataset.anchor = sources.dataset.keep;
+    const oldSelection = new URLSearchParams(location.search).get('at');
+    sources.open = article.references.some(piece => oldSelection === article.number + '.s:' + piece.id);
+    sources.append(el('summary', '', RU ? 'Дополнительные источники' : 'Additional source passages'));
+    for (const piece of article.references) {
+      const figure = el('figure');
+      figure.dataset.anchor = 'reference-' + article.number + '-' + piece.id;
+      figure.append(el('figcaption', '', (RU ? '«Размышления» ' : 'Meditations ') + piece.ref), context(article, piece));
+      sources.append(figure);
+    }
+    leaf.append(sources);
+  }
   wrap.append(leaf);
 
   const hand = el('div', 'hand');
@@ -2763,6 +2788,10 @@ function readSelection() {
   const query = new URLSearchParams(location.search);
   const at = query.get('at') || '', a = Number(at.split('.')[0]), k = at.slice(at.indexOf('.') + 1), target = articleOf(a);
   if (target && (k === 'statement' || addedItems(target, 'wider').some(item => widerKey(item) === k) || target.claims.some(claim => claim.id === k) || target.single.some(item => 's:' + item.id === k))) state.sel = {a, k};
+  else if (target && k.startsWith('s:')) {
+    const owner = target.claims.find(claim => claim.support.some(piece => 's:' + piece.id === k));
+    if (owner) state.sel = {a, k: owner.id};
+  }
   for (const part of (query.get('without') || '').split(';')) {
     const [number, refs] = part.split(':');
     const article = articleOf(Number(number));

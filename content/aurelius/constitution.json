@@ -330,7 +330,7 @@
     {
      "id": "c5",
      "role": "The way back",
-     "t": "Having cut myself off, I can grow back into the whole, because nature is stronger than my leaving.",
+     "t": "Having cut myself off, I can grow back into the whole, because nature is stronger than my leaving. Even after reconciliation, the bond can be different from one that never broke.",
      "shared": "Two passages say the return is possible in almost the same words. 9.7 says something else: those who run away are overtaken all the same, because nature prevails. Joining the two with “because” is the editor’s step.",
      "support": [
       {
@@ -356,6 +356,14 @@
         "nature is stronger than my leaving"
        ],
        "follows": "Those who run away are overtaken all the same, because nature prevails."
+      },
+      {
+       "id": "11.7i",
+       "quote": "the branch that sprouted together from the beginning and has stayed together, sharing one breath, is not like the one grafted in again after being cut off, whatever it is that the gardeners say",
+       "follows": "The graft takes, but the branch has not shared the life of the plant from the beginning.",
+       "gives": [
+        "Even after reconciliation, the bond can be different from one that never broke."
+       ]
       }
      ],
      "changed": "11.7 credits the return to Zeus and 8.32 to god. The claim credits nature, following 9.7.",
@@ -933,15 +941,6 @@
    ],
    "single": [
     {
-     "id": "8.25e",
-     "label": "Only in one list",
-     "t": "One use I can make of reason is to ask how the world itself works.",
-     "quote": "contemplating the nature of the whole",
-     "why": "Neither of the other two lists has it, so it stays outside the claims. Article 4 takes it up.",
-     "follows": "Contemplating the nature of the whole is also proper to a human being.",
-     "source_note": true
-    },
-    {
      "id": "8.6d",
      "label": "Only in one list",
      "t": "What comes to me without my choosing still leaves me a choice in how I receive it.",
@@ -956,15 +955,6 @@
      "quote": "So let the ruling part hold to these and carry its straight road through",
      "why": "Only 7.30 turns the list into an instruction.",
      "follows": "The ruling part should hold to these three things and go straight on to the end."
-    },
-    {
-     "id": "7.30f",
-     "label": "What I then have",
-     "t": "What does the mind already possess while it keeps to its course?",
-     "quote": "and it has what is its own",
-     "why": "The Greek says that the ruling part “has what is its own”. Casaubon takes the next step in English and calls this its happiness.",
-     "follows": "A ruling part that holds to these three things has what is its own.",
-     "source_note": true
     }
    ],
    "decisions": [
@@ -973,9 +963,9 @@
     "Names the three areas “other people, my body, my judgments”, and sums them up as “letting reason lead”. The names and the summary are the editor’s: 7.30 says the movement of mind “wants to hold first place” over the movements of the senses and of impulse, and 7.8 that the same action is in accordance with nature and with reason; neither says it of other people or of judging.",
     "Joins the passages that place the work in the act itself with those about obstacles in claim 5, as two sides of one point.",
     "Follows the Greek where Casaubon said more, or something else. He wrote “the common good” where 7.30 says “being social” and 8.6 “social acts”; “lusts” and “appetites” where 7.30 speaks of “what the body undergoes” and 8.25 of “the movements of the senses”; “ordained to command all in the body” where 7.30 says “fitted to make use of all of those”; and “passion” where 9.14 says “what it undergoes”. The claims now say what the Greek says.",
-    "Withdraws three things the article said on Casaubon’s wording alone. That the work is not its result rested on his “final ends and consummations of actions” in 5.14; the Greek there speaks of things that do not fall to a human being as a human being, and says nothing of results. That proper work cannot harm me rested on his “labour” in 6.31; the translation from the Greek has “pain”, and claim 4 now says what Marcus says of pain. That the mind then has “her happiness” in 7.30 is his addition; the Greek says it “has what is its own”, and that line now stands alone under “said once”."
+    "Withdraws three things the article said on Casaubon’s wording alone. That the work is not its result rested on his “final ends and consummations of actions” in 5.14; the Greek there speaks of things that do not fall to a human being as a human being, and says nothing of results. That proper work cannot harm me rested on his “labour” in 6.31; the translation from the Greek has “pain”, and claim 4 now says what Marcus says of pain. That the mind then has “her happiness” in 7.30 is his addition; the Greek says it “has what is its own”, and that line is included in the article’s sources."
    ],
-   "limit": "The alignment is clean for two of the three items. The item about the body is missing from 8.6, and each list has something the others lack. Those leftovers are shown under “said once”. Inside the claims, six things rest on one passage each: that being social comes first (7.30), that reason should hold first place over the senses and impulses (7.30), that I take care in judging (8.25), that this work is living according to my own nature (7.8), that pain met in it is not bad for me (6.31), and that the work is not what happens to me (9.14).",
+   "limit": "The alignment is clean for two of the three items. The item about the body is missing from 8.6, and each list has something the others lack. Welcoming what is allotted has its own reading. The source list preserves the lines about contemplation and the mind having what belongs to it. Inside the claims, six things rest on one passage each: that being social comes first (7.30), that reason should hold first place over the senses and impulses (7.30), that I take care in judging (8.25), that this work is living according to my own nature (7.8), that pain met in it is not bad for me (6.31), and that the work is not what happens to me (9.14).",
    "aside": {
     "11.18": "The elements keep their place; the mind that resents does not. An argument for submission, nearer to Article 3.",
     "9.1": "A long passage that calls injustice, lying and pleasure-seeking impious. It argues for the same three works from piety, a ground the article does not use.",
@@ -1020,14 +1010,12 @@
    },
    "groups": {
     "why": [
-     "c4",
-     "7.30f"
+     "c4"
     ],
     "action": [
      "c1",
      "c2",
      "c3",
-     "8.25e",
      "8.6d"
     ],
     "practice": [
@@ -1256,7 +1244,19 @@
       ]
      }
     }
-   }
+   },
+   "references": [
+    {
+     "id": "8.25e",
+     "quote": "contemplating the nature of the whole",
+     "follows": "Contemplating the nature of the whole is also proper to a human being."
+    },
+    {
+     "id": "7.30f",
+     "quote": "and it has what is its own",
+     "follows": "A ruling part that holds to these three things has what is its own."
+    }
+   ]
   },
   {
    "number": 3,
@@ -2007,6 +2007,18 @@
         "That something harmful comes about need not mean that harm was intended"
        ],
        "follows": "Every kind of harm is a by-product of revered and beautiful things."
+      },
+      {
+       "id": "6.1b",
+       "quote": "nothing is harmed by it",
+       "follows": "Nothing is harmed by the reason that governs the world.",
+       "note": "Marcus denies that the governing reason itself harms anything. That leaves open how harm can follow from something it brings about."
+      },
+      {
+       "id": "7.44a",
+       "quote": "or even the most important things, the ones at which the ruling part of the universe directs a particular impulse, are irrational",
+       "follows": "Marcus asks whether even events at which the world’s ruling part directly aims could lack a rational purpose.",
+       "note": "Marcus tests his distinction by asking whether even the events at which the ruling part directly aims could be irrational."
       }
      ]
     },
@@ -2149,6 +2161,12 @@
         "I can stand firm and trust what governs it"
        ],
        "follows": "If the world is unity, order and providence, I feel reverence, I stand firm and I take heart, relying on what governs it."
+      },
+      {
+       "id": "6.8b",
+       "quote": "Now if it is the first, why do I even want to spend my time in a random compound and a jumble of that kind?",
+       "follows": "If the world were mere confusion, there would be no reason to want to remain in it.",
+       "note": "The calm described here depends on seeing an order in the world. Marcus also asks what would make him want to stay in a world ruled by chance."
       }
      ]
     }
@@ -2161,33 +2179,6 @@
      "quote": "Of the things in the universe, honour what is supreme: this is what uses all things and directs all things. In the same way, of the things in you too, honour what is supreme",
      "why": "Only 5.18 says “honour”. It is the one place where the likeness becomes an instruction.",
      "follows": "I should honour what is supreme in the world, and likewise what is supreme in me."
-    },
-    {
-     "id": "6.1b",
-     "label": "A strong claim",
-     "t": "How far does Marcus’s confidence in the reason governing the world extend?",
-     "quote": "nothing is harmed by it",
-     "why": "Only 6.1 goes this far. It is kept apart so that the claim on what governs the world does not rest on it.",
-     "follows": "Nothing is harmed by the reason that governs the world.",
-     "source_note": true
-    },
-    {
-     "id": "7.44a",
-     "label": "The second of two cases",
-     "t": "Could even the events at which the world’s ruling part directly aims be irrational? Marcus asks what accepting that possibility would mean.",
-     "quote": "or even the most important things, the ones at which the ruling part of the universe directs a particular impulse, are irrational",
-     "why": "Only 7.44 speaks of a particular impulse of the world’s ruling part, and only as the second of two cases. It backs no words of the claim on what governs the world, so it stands apart.",
-     "follows": "Marcus asks whether even events at which the world’s ruling part directly aims could lack a rational purpose.",
-     "source_note": true
-    },
-    {
-     "id": "6.8b",
-     "label": "The other case",
-     "t": "Marcus lets the possibility of a world governed by chance become a personal question.",
-     "quote": "Now if it is the first, why do I even want to spend my time in a random compound and a jumble of that kind?",
-     "why": "Only here does Marcus say how the ungoverned case would feel. Article 3 carries his calmer answer.",
-     "follows": "If the world were mere confusion, there would be no reason to want to remain in it.",
-     "source_note": true
     }
    ],
    "decisions": [
@@ -2234,9 +2225,7 @@
     "why": [
      "c1",
      "c2",
-     "c3",
-     "6.1b",
-     "7.44a"
+     "c3"
     ],
     "action": [
      "c5",
@@ -2246,12 +2235,11 @@
      "c4"
     ],
     "breaks": [],
-    "doubt": [
-     "6.8b"
-    ]
+    "doubt": []
    },
    "empty": {
-    "breaks": "No passage in this section describes losing sight of this, or recovering it."
+    "breaks": "No passage in this section describes losing sight of this, or recovering it.",
+    "doubt": "The alternative of a world governed by chance is considered with the claim about trust."
    },
    "voices": {
     "seneca": {
@@ -3158,6 +3146,12 @@
         "what suits the whole suits me too"
        ],
        "follows": "Whatever fits the universe well fits Marcus well."
+      },
+      {
+       "id": "4.19d",
+       "quote": "All things from you, all things in you, all things into you.",
+       "follows": "All things come from nature, are in nature and go into nature.",
+       "note": "Marcus addresses the nature whose workings he welcomes. He pictures everything coming from it, existing in it and returning to it."
       }
      ],
      "inferences": [
@@ -3178,22 +3172,12 @@
      "follows": "Each power keeps to its own part; the parts differ and work together towards the same thing."
     },
     {
-     "id": "4.19d",
-     "label": "One source",
-     "t": "In his address to nature, Marcus follows a thing from its origin to its return.",
-     "quote": "All things from you, all things in you, all things into you.",
-     "why": "Only this passage says it. It names a source, a place and a destination; it does not say that things work towards an end.",
-     "follows": "All things come from nature, are in nature and go into nature.",
-     "source_note": true
-    },
-    {
      "id": "4.19e",
      "label": "Words for the world",
-     "t": "Could I speak of the whole world with the affection I feel for my own city?",
+     "t": "I know what it is to love my own city. I can try addressing the world with that same affection.",
      "quote": "One man says, “Dear city of Cecrops.” But you, will you not say, “Dear city of Zeus”?",
      "why": "Only this passage gives words to say. They are kept as the article’s practice.",
-     "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”.",
-     "source_note": true
+     "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”."
     },
     {
      "id": "5.7a",
@@ -3215,7 +3199,7 @@
    "decisions": [
     "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. In modern editions 10.21 is 10.20, 10.22 is 10.21, 4.19 is 4.23, 6.38 is 6.43 and 8.54 is 8.57; 5.7 is the same.",
     "Reads “the nature of the whole” (10.21), the universe and nature addressed in 4.19, and the universe of 10.22 as one whole.",
-    "Keeps to two claims, each resting on two passages. In claim 2 the words the two share, “I take the universe’s side”, are the editor’s summary of two sentences spoken to the universe. The parts of the world working together (6.38) and all things from, in and into nature (4.19) are each said by one passage and stand alone.",
+    "Claim 2 draws on two passages that address the universe. In 4.19 Marcus pictures everything coming from nature and returning to it. The cooperation of the parts of the world in 6.38 has its own reading.",
     "Withdraws the earlier claim that I pray “for everyone, not for myself alone”. It rested on a clause Casaubon added to 5.7; the Greek ends at “simply and like a free person”.",
     "Reads “Dear city of Zeus” (4.19) as said of the world. The Greek does not say what the city of Zeus is.",
     "Leaves out two parts of 10.22: the poet’s line at its start, and its last sentence, a remark on a Greek turn of phrase."
@@ -3259,8 +3243,7 @@
    "groups": {
     "why": [
      "c1",
-     "6.38a",
-     "4.19d"
+     "6.38a"
     ],
     "action": [
      "c2"
@@ -3825,7 +3808,7 @@
     {
      "id": "c4",
      "role": "Reason and the body",
-     "t": "I can let the part of me that suffers say what it feels. My reason need not make that distress its own.",
+     "t": "I can let the part of me that suffers say what it feels. My reason need not make that distress its own. It is my reason that can remain safe. The rest of me can still feel pain.",
      "shared": "7.13 gives the body the right to speak of its suffering. 8.38 extends this to whatever part of me is in distress. Both ask reason to keep from adding distress of its own.",
      "changed": "Two voices are distinguished: suffering can be reported by the part that feels it, while reason can refrain from adding its own distress.",
      "support": [
@@ -3857,7 +3840,8 @@
        "id": "7.13b",
        "quote": "Let the little body itself take care that it suffers nothing, if it can, and let it say so if it suffers anything.",
        "gives": [
-        "I can let the part of me that suffers say what it feels"
+        "I can let the part of me that suffers say what it feels",
+        "The rest of me can still feel pain."
        ],
        "follows": "It is for the body to take care that it suffers nothing, and to say so if it does suffer."
       },
@@ -3868,6 +3852,14 @@
         "I can let the part of me that suffers say what it feels"
        ],
        "follows": "If some other part of me is in a bad way, that part may form its own judgment about itself."
+      },
+      {
+       "id": "8.38d",
+       "quote": "“Who is ‘yourself’?” Reason. “But I am not reason.” Granted.",
+       "follows": "The “yourself” that stands safe is reason. To the objection that he is not reason, Marcus answers: granted.",
+       "gives": [
+        "It is my reason that can remain safe"
+       ]
       }
      ]
     },
@@ -3953,15 +3945,6 @@
      "quote": "For what is said in answer to Monimus the Cynic is plain; but plain too is the usefulness of the saying, if one takes what is nourishing in it so far as it is true.",
      "why": "Only this passage admits that the saying has plain answers and limits it to what is true in it.",
      "follows": "Marcus finds an obvious reply to Monimus and also finds his saying useful insofar as it is true."
-    },
-    {
-     "id": "8.38d",
-     "label": "“I am not reason”",
-     "t": "When Marcus speaks of safety, which part of himself does he have in mind?",
-     "quote": "“Who is ‘yourself’?” Reason. “But I am not reason.” Granted.",
-     "why": "Only this passage raises the objection that I am more than my reason, and it grants it. What still holds comes in the passage’s next sentence, quoted in the claim on reason and the body: reason is not to be the one that distresses itself.",
-     "follows": "The “yourself” that stands safe is reason. To the objection that he is not reason, Marcus answers: granted.",
-     "source_note": true
     }
    ],
    "decisions": [
@@ -4023,8 +4006,7 @@
      "7.2a"
     ],
     "doubt": [
-     "2.13b",
-     "8.38d"
+     "2.13b"
     ]
    },
    "empty": {},
@@ -4891,11 +4873,10 @@
     {
      "id": "8.45e",
      "label": "If I am blocked",
-     "t": "Can I stay kindly disposed when something outside my power defeats a sound intention?",
+     "t": "When something beyond my power stops a sound action, goodwill is still mine to offer, even towards what stopped me.",
      "quote": "“But something stronger stands in the way.” Then do not be distressed, for the cause of its not being done does not lie with you. “But life is not worth living if this is not done.” Then leave life kindly disposed, just as the one who is doing it dies too, and at the same time gracious towards the things that stand in the way.",
      "why": "Only this passage follows the objection to its end: an obstacle that cannot be removed, and a life judged not worth living without the thing. 10.33 also speaks of not going on living, but as the price of not being good, not as the answer to an obstacle.",
-     "follows": "If something stronger blocks the act, the cause is not mine and I need not be distressed; if life is not worth living without it, I may leave life kindly.",
-     "source_note": true
+     "follows": "If something stronger blocks the act, the cause is not mine and I need not be distressed; if life is not worth living without it, I may leave life kindly."
     }
    ],
    "decisions": [
@@ -9403,7 +9384,7 @@
     {
      "id": "c1",
      "role": "With the gods at every moment",
-     "t": "I know the gods' power through what I experience. I answer them by the way I live: by accepting my lot and doing what the spirit within me asks. That guide within me is itself a portion of the divine.",
+     "t": "I know the gods' power through what I experience. I answer them by the way I live: by accepting my lot and doing what the spirit within me asks. That guide within me is itself a portion of the divine. The guide I consult within is my own mind and reason.",
      "shared": "12.21 approaches the gods through experience of their power. 5.21 describes how a person lives in their company. Calling the second a response to the first connects recognition with conduct.",
      "changed": "Experiencing divine power and showing the gods one's soul come from separate passages. The inner guide in 5.21 is given by Zeus.",
      "support": [
@@ -9423,6 +9404,14 @@
         "I know the gods' power through what I experience"
        ],
        "follows": "Marcus experiences the power of the gods on every occasion."
+      },
+      {
+       "id": "5.21b",
+       "quote": "this spirit is each person’s mind and reason",
+       "follows": "The spirit Zeus gives each person as protector and leader is that person’s own mind and reason.",
+       "gives": [
+        "The guide I consult within is my own mind and reason."
+       ]
       }
      ],
      "inferences": [
@@ -9463,6 +9452,12 @@
         "My own soul is a familiar instance"
        ],
        "follows": "Marcus has never seen his own soul, and he honours it all the same."
+      },
+      {
+       "id": "12.21a",
+       "quote": "they are visible even to the eye",
+       "follows": "Marcus’s first answer to those who ask where he has seen the gods is that they can be seen with the eye.",
+       "note": "Marcus also says the gods are visible. His example of the unseen soul explains why seeing need not be a condition of reverence."
       }
      ]
     },
@@ -9496,24 +9491,6 @@
    ],
    "single": [
     {
-     "id": "5.21b",
-     "label": "What the spirit is",
-     "t": "What does Marcus mean by the spirit within him?",
-     "quote": "this spirit is each person’s mind and reason",
-     "why": "Only this passage says what the spirit is. 4.13 names reason and does not connect it with a spirit or with Zeus.",
-     "follows": "The spirit Zeus gives each person as protector and leader is that person’s own mind and reason.",
-     "source_note": true
-    },
-    {
-     "id": "12.21a",
-     "label": "Seen with the eye",
-     "t": "Marcus includes sight among his answers to the question of how he knows the gods.",
-     "quote": "they are visible even to the eye",
-     "why": "Only this passage says that the gods are visible, and it does not say which gods. 11.25 looks at the sky but does not call what is seen there gods.",
-     "follows": "Marcus’s first answer to those who ask where he has seen the gods is that they can be seen with the eye.",
-     "source_note": true
-    },
-    {
      "id": "12.21d",
      "label": "Known by their power",
      "t": "The power I experience gives me reason both to believe in the gods and to stand in awe of them.",
@@ -9528,22 +9505,13 @@
      "quote": "and of their order, their purity and their nakedness. For a star has no veil.",
      "why": "Only this passage names order, purity and nakedness. 5.21 speaks of showing the gods my soul, but it does not say that the soul is shown uncovered.",
      "follows": "Those in the sky are also a reminder of order, purity and nakedness, since a star has nothing hung in front of it."
-    },
-    {
-     "id": "4.13b",
-     "label": "From beast to god",
-     "t": "How much can a return to one’s principles change the way others see a person?",
-     "quote": "Within ten days you will seem a god to the very people to whom you now seem a beast and an ape, if you turn back to the principles",
-     "why": "Only this passage says what it looks like to have left the principles, and that there is a way back. It speaks of how I seem to people, not of living with the gods. Its last words, “reverence for reason”, are quoted in claim 2.",
-     "follows": "Whoever turns back to the principles will soon seem a god to the same people who now take him for a beast and an ape.",
-     "source_note": true
     }
    ],
    "decisions": [
     "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. In modern editions 12.21 is 12.28, 5.21 is 5.27, 4.13 is 4.16, 11.25 is 11.27 and 11.24 is 11.26.",
     "Sets living with the gods (5.21) and experiencing their power (12.21) side by side, in claim 1 and in the first part of the statement, joined only by what both say: that it goes on all the time. The claim, its heading and the statement do not say that the experience is part of living with them.",
     "Takes “I revere the gods” from words that 12.21 gives to Marcus’s questioners (“that you revere them as you do”), because they share a Greek root with “reverence for reason” in 4.13. Marcus’s own verbs in 12.21 are “honour”, of his soul, and “stand in awe”, of the gods.",
-    "Does not say that the reason I revere is the reason that leads me. 4.13 says “reverence for reason”, and its Greek leaves open whether a person’s own reason or the reason of the whole is meant; 5.21 says that the spirit leads and is mind and reason, but not that it is revered. The two stand side by side: the reverence in claim 2 and in the statement, the leading spirit in claim 1 and in the said-once item from 5.21.",
+    "Does not say that the reason I revere is the reason that leads me. 4.13 says “reverence for reason”, and its Greek leaves open whether a person’s own reason or the reason of the whole is meant; 5.21 says that the spirit leads and is mind and reason, but not that it is revered. The two stand side by side: the reverence in claim 2 and in the statement, the leading spirit in claim 1, where 5.21 identifies it as mind and reason.",
     "Reads “those that always complete their own work” (11.25) as the stars, as the passage’s last sentence suggests, but writes “those in the sky” in the claim and does not name them. Does not join them to the gods who are “visible even to the eye” in 12.21: neither passage says that the stars are gods.",
     "Says in claim 3 that both rules come from schools of philosophy. For 11.24 this follows the edition’s text, “Epicureans”; the translators’ note says, from memory and unchecked, that the manuscripts read “Ephesians” and that “Epicureans” is an editor’s correction."
    ],
@@ -9580,8 +9548,6 @@
    },
    "groups": {
     "why": [
-     "5.21b",
-     "12.21a",
      "12.21d"
     ],
     "action": [
@@ -9592,13 +9558,12 @@
      "c3",
      "11.25b"
     ],
-    "breaks": [
-     "4.13b"
-    ],
+    "breaks": [],
     "doubt": []
    },
    "empty": {
-    "doubt": "No passage in this section asks what still holds if there are no gods; 12.21 answers those who ask where Marcus has seen them by giving his grounds for holding that they exist, and those grounds stand under “Why”."
+    "doubt": "No passage in this section asks what still holds if there are no gods; 12.21 answers those who ask where Marcus has seen them by giving his grounds for holding that they exist, and those grounds stand under “Why”.",
+    "breaks": "The passages describe reverence and examples to follow. They give no separate account of a lapse."
    },
    "voices": {
     "seneca": {
@@ -9960,7 +9925,14 @@
       ]
      }
     }
-   }
+   },
+   "references": [
+    {
+     "id": "4.13b",
+     "quote": "Within ten days you will seem a god to the very people to whom you now seem a beast and an ape, if you turn back to the principles",
+     "follows": "Whoever turns back to the principles will soon seem a god to the same people who now take him for a beast and an ape."
+    }
+   ]
   },
   {
    "number": 15,
@@ -10058,6 +10030,12 @@
        "quote": "For one must not be angry with things, for they do not care at all.",
        "follows": "One must not be angry with things, because they do not care at all.",
        "note": "One must not be angry with things, because they do not care at all."
+      },
+      {
+       "id": "7.25d",
+       "quote": "No joining in the wailing, no racing pulse.",
+       "follows": "I should not join others in lamenting, and I should not let myself grow agitated.",
+       "note": "Marcus cautions against joining in a lament or letting agitation carry me away. I can notice agitation or a rising complaint before turning either into blame."
       }
      ]
     },
@@ -10214,15 +10192,6 @@
      "follows": "When something troubles me, I should look at its cause and at what it is made of, since there is nothing more to it."
     },
     {
-     "id": "7.25d",
-     "label": "Not joining in",
-     "t": "Marcus names two ways a disturbance around him might become his own.",
-     "quote": "No joining in the wailing, no racing pulse.",
-     "why": "Only this passage speaks of others’ lamenting and of my own agitation. Its two instructions are kept as a practice.",
-     "follows": "I should not join others in lamenting, and I should not let myself grow agitated.",
-     "source_note": true
-    },
-    {
      "id": "7.41a",
      "label": "Giving up on bad people",
      "t": "When my patience with someone runs out, I remember how long the gods have cared for people who do wrong. I too depend on such forbearance.",
@@ -10293,8 +10262,7 @@
     ],
     "practice": [
      "9.40b",
-     "9.35b",
-     "7.25d"
+     "9.35b"
     ],
     "breaks": [
      "c5",
@@ -10595,6 +10563,12 @@
         "it matters more to attend to what moves me than to keep track of what moves anyone else"
        ],
        "follows": "Hardly anyone has been seen to be unhappy because they did not attend to what goes on in another person’s soul."
+      },
+      {
+       "id": "4.24b",
+       "quote": "Blind is whoever shuts the eye of the mind.",
+       "follows": "To be blind, in the sense meant here, is to shut the eye of the mind.",
+       "note": "The picture of closing my own mind’s eye makes inattention something I can take responsibility for."
       }
      ]
     },
@@ -10701,24 +10675,6 @@
      "quote": "An exile is whoever exiles themselves from the reason that belongs to citizens.",
      "why": "Only this passage speaks of exile. “The reason that belongs to citizens” is, by the translators’ note, the reason of those who live together as citizens of the one city that all rational beings share. The passage does not say that the exile is against what happens, so the exile is not joined to claim 3.",
      "follows": "A person becomes an exile by exiling themselves from the reason that belongs to citizens."
-    },
-    {
-     "id": "4.24b",
-     "label": "Blind by my own act",
-     "t": "Marcus gives an image of the blindness a person can bring upon themselves.",
-     "quote": "Blind is whoever shuts the eye of the mind.",
-     "why": "Only this passage speaks of sight. It does not say what the eye of the mind should be looking at, so it is not joined to 2.5 on keeping track of my own soul.",
-     "follows": "To be blind, in the sense meant here, is to shut the eye of the mind.",
-     "source_note": true
-    },
-    {
-     "id": "9.24b",
-     "label": "Breaking off",
-     "t": "What might Marcus be telling himself to stop here?",
-     "quote": "But enough.",
-     "why": "The words follow Marcus’s recollection of all he has endured. The Greek leaves open whether he means to stop dwelling on it or to stop enduring it.",
-     "follows": "Marcus breaks off with two words: but enough.",
-     "source_note": true
     }
    ],
    "decisions": [
@@ -10780,9 +10736,7 @@
     ],
     "breaks": [
      "c3",
-     "4.24a",
-     "4.24b",
-     "9.24b"
+     "4.24a"
     ],
     "doubt": []
    },
@@ -11121,7 +11075,14 @@
       ]
      }
     }
-   }
+   },
+   "references": [
+    {
+     "id": "9.24b",
+     "quote": "But enough.",
+     "follows": "Marcus breaks off with two words: but enough."
+    }
+   ]
   },
   {
    "number": 17,
@@ -13922,6 +13883,12 @@
         "I practise finding words to answer a thought as soon as I catch it"
        ],
        "follows": "Four turns of the ruling part are to be watched for and wiped away when caught, with a sentence said over each."
+      },
+      {
+       "id": "7.21b",
+       "quote": "The wrong that person did, leave it there, where the wrong came to be.",
+       "follows": "Marcus tells himself to leave the wrong where it came to be.",
+       "note": "One occasion to answer an impression is the memory of a wrong. Marcus tells himself to leave the wrong where it arose."
       }
      ]
     },
@@ -13981,6 +13948,12 @@
         "Desire itself is something I can let die away"
        ],
        "follows": "One is to keep away from desire entirely."
+      },
+      {
+       "id": "11.31d",
+       "quote": "is not about just anything, but about being mad or not",
+       "follows": "Epictetus says the contest is about being mad or not, not about some ordinary matter.",
+       "note": "In the passage Marcus quotes, Epictetus calls what is at stake in this discipline our very sanity."
       }
      ]
     },
@@ -14073,24 +14046,6 @@
    ],
    "single": [
     {
-     "id": "11.31d",
-     "label": "What is at stake",
-     "t": "What does Epictetus say is at stake here?",
-     "quote": "is not about just anything, but about being mad or not",
-     "why": "Marcus is quoting Epictetus. These words say what is at stake in the contest Epictetus has just named.",
-     "follows": "Epictetus says the contest is about being mad or not, not about some ordinary matter.",
-     "source_note": true
-    },
-    {
-     "id": "7.21b",
-     "label": "Another’s wrong",
-     "t": "Can I leave a wrong where it arose without letting it occupy my mind?",
-     "quote": "The wrong that person did, leave it there, where the wrong came to be.",
-     "why": "Marcus’s instruction is about where to leave a wrong. The image of place leaves open what it would mean to carry the act away in our own thoughts.",
-     "follows": "Marcus tells himself to leave the wrong where it came to be.",
-     "source_note": true
-    },
-    {
      "id": "8.7b",
      "label": "The ungrateful",
      "t": "Letting go of anger is only the first possibility. I can still take an interest in someone who has shown me no gratitude.",
@@ -14120,7 +14075,7 @@
     "Calls the section “Wiping out impressions, checking impulses” instead of “Clearing away opinion and impulse”. No passage speaks of opinion; seven speak of impressions or impulses.",
     "Puts 11.17’s four “turns” of the ruling part beside impressions in claim 3. Only the first turn, an imagining, is a kind of impression; the claim names both.",
     "Explains “with a reservation” as “on condition that nothing prevents it” in the statement and as “if nothing prevents it” in claim 4. That is the Stoic sense the translators give for the word; no passage says it in these words. 6.45 shows it in use: when blocked, I was not desiring what is impossible (claim 6).",
-    "Reads 11.31 as Marcus’s own rule, though he gives it as the words of Epictetus.",
+    "Marcus draws on Epictetus’s advice about choice, impulse and desire in 11.31.",
     "Takes 11.17’s “rough or smooth movements” as the body’s pains and pleasures, as the translators do, and says “pains or pleasures” in the article; the quote keeps Marcus’s words. The wording of the Greek there has been doubted.",
     "Keeps “If you guard yourself at every hour so as to be free” in 8.50 as the translators give it. They note, from memory and unchecked, that the verb has been doubted and “grow” proposed; with that reading, “guard myself at every hour” in claim 2 would lose its backing.",
     "Leaves out, as repeats or as off this section’s topic: most of 7.21’s other commands (the puppet strings, drawing a line around the present time, the last hour, taking a thing apart into cause and matter, which is Article 4’s, and the closing words on simplicity and following god); 11.31’s “art for giving assent” and its rule on aversion; 8.27’s “Remember this power in accordance with nature”; and 8.7’s being above petty reputation."
@@ -14160,14 +14115,12 @@
    "groups": {
     "why": [
      "c1",
-     "c2",
-     "11.31d"
+     "c2"
     ],
     "action": [
      "c4",
      "c5",
      "c6",
-     "7.21b",
      "8.7b"
     ],
     "practice": [
@@ -14520,7 +14473,7 @@
     {
      "id": "c1",
      "role": "Talk does not move me",
-     "t": "What people say about a good act cannot relieve me of doing it. An emerald keeps its colour whatever anyone says about it.",
+     "t": "What people say about a good act cannot relieve me of doing it. An emerald keeps its colour whatever anyone says about it. Following my own nature and following the nature of the whole take me down the same road.",
      "shared": "The emerald gives a likeness for constancy. The other two passages test it in the case of someone who acts well and meets with blame.",
      "changed": "5.3 speaks of a word or deed that accords with nature; the claim calls it acting well, in 7.24’s words. 7.12 names gold, emerald and purple; the claim keeps the emerald, the one named in the saying itself.",
      "support": [
@@ -14549,6 +14502,14 @@
         "What people say about a good act cannot relieve me of doing it"
        ],
        "follows": "When I say or do what accords with nature, the blame and talk that come afterwards from some people should not pull me away from it."
+      },
+      {
+       "id": "5.3b",
+       "quote": "go the straight road right through, following your own nature and the common nature; and the road of these two is one.",
+       "follows": "I should go straight on following my own nature and the common nature, and the two take one road.",
+       "gives": [
+        "Following my own nature and following the nature of the whole take me down the same road."
+       ]
       }
      ]
     },
@@ -14738,15 +14699,6 @@
      "follows": "Other people judge and act from their own minds and impulses, and I need not keep looking at what moves them."
     },
     {
-     "id": "5.3b",
-     "label": "One road",
-     "t": "What would it mean for my path to be the same as that of the whole?",
-     "quote": "go the straight road right through, following your own nature and the common nature; and the road of these two is one.",
-     "why": "Only this passage joins my own nature to the common nature.",
-     "follows": "I should go straight on following my own nature and the common nature, and the two take one road.",
-     "source_note": true
-    },
-    {
      "id": "10.18a",
      "label": "Being, not discussing",
      "t": "When a discussion turns to the good person, I can bring it back to the one person whose conduct I can change now.",
@@ -14793,7 +14745,7 @@
     "Reads 5.3’s “word and deed that accords with nature” as acting well, in 7.24’s words, and “the blame or the talk” that follows as being spoken ill of. 7.24’s first sentence is a saying Marcus quotes; it is taken as a rule he adopts.",
     "Reads 3.6’s “upright, not set upright” as standing by oneself, and pairs it with 4.40’s headland that “stands” and with 7.24’s mind that should order itself “by itself”."
    ],
-   "limit": "The statement joins two halves that the passages do not join: holding firm against talk, and giving way to someone who sets me right. The editor reads them as one rule, that only reasons move me, but no passage says so. The practices of speaking and bearing (8.28, 7.32) and of entering another mind (6.48, 8.58) are loosely tied to the statement. The Why column holds two related demands (my mind must stand by itself; I follow my own and the common nature) and one stated reason, from 5.3: other people have their own ruling part. Article 27’s claim 4 (wanting others’ good opinion goes against myself) is near claim 4 here, and Article 19’s claim 5 (if someone despises me, that is for them to see to) is near claim 1. Article 23 says what claim 1 says, for the case of those I work for speaking ill of me; Article 29 says what claim 2 says, from 7.9 (I am upright on my own, not held upright). Article 12’s claim 2 says I do not spend my life guessing what others say or think unless it serves the common good; claim 5 here, attending to the one who speaks, is that exception at work. What this article adds is being set right: I change my mind for reasons, and only for them.",
+   "limit": "The statement joins two halves that the passages do not join: holding firm against talk, and giving way to someone who sets me right. The editor reads them as one rule, that only reasons move me, but no passage says so. The practices of speaking and bearing (8.28, 7.32) and of entering another mind (6.48, 8.58) are loosely tied to the statement. The Why column asks my mind to stand on its own. In 5.3 other people have their own ruling part, and claim 1 draws on the common path of my nature and the nature of the whole. Article 27’s claim 4 (wanting others’ good opinion goes against myself) is near claim 4 here, and Article 19’s claim 5 (if someone despises me, that is for them to see to) is near claim 1. Article 23 says what claim 1 says, for the case of those I work for speaking ill of me; Article 29 says what claim 2 says, from 7.9 (I am upright on my own, not held upright). Article 12’s claim 2 says I do not spend my life guessing what others say or think unless it serves the common good; claim 5 here, attending to the one who speaks, is that exception at work. What this article adds is being set right: I change my mind for reasons, and only for them.",
    "aside": {
     "8.36": "Obscure: the speaker is not named, and the Greek as given does not settle whether it means judging together with the wisest men or by the wisest standards."
    },
@@ -14832,8 +14784,7 @@
    "groups": {
     "why": [
      "c2",
-     "5.3c",
-     "5.3b"
+     "5.3c"
     ],
     "action": [
      "c1",
@@ -15099,7 +15050,7 @@
     {
      "id": "c1",
      "role": "Attention to the act alone",
-     "t": "I keep my attention on what the work before me requires. If the sailors blamed me while I was steering, their safety would still be my concern.",
+     "t": "I keep my attention on what the work before me requires. If the sailors blamed me while I was steering, their safety would still be my concern. That includes attending to the means I am using to do the work.",
      "shared": "The helmsman and doctor illustrate what it means to attend to the present work: each knows whose safety or health is at stake.",
      "changed": "9.42 is an instruction with no subject and 6.50 a question about an imagined case; the claim states both in the first person. 6.50’s “how I myself might bring about” is read as the act being done now. In 9.42 the word “only” covers the act and the instrument together; the claim takes the act, and the instrument stands as a said-once item. 6.32 is not in the claim: it shares the doctor with 6.50 but says nothing of attention.",
      "support": [
@@ -15119,6 +15070,14 @@
         "If the sailors blamed me while I was steering, their safety would still be my concern"
        ],
        "follows": "If the sailors or the sick spoke ill of me while I steered or treated them, I would still attend only to keeping those on board safe or making the sick well."
+      },
+      {
+       "id": "9.42b",
+       "quote": "and with the instrument through which you act",
+       "follows": "I am to be occupied also with the instrument through which I act.",
+       "gives": [
+        "That includes attending to the means I am using to do the work."
+       ]
       }
      ]
     }
@@ -15139,22 +15098,13 @@
      "quote": "Is it not shocking if the master builder and the doctor are to have more respect for the reason of their own craft than a human being has for their own reason, which a human being shares with the gods?",
      "why": "Only this passage gives a ground. It sets the reason of a craft beside a person’s own reason and uses one word, “reason”, for both; the line adds “the rule their work is done by” only to say what the reason of a craft is. It argues from the smaller thing to the greater and does not call reason a craft.",
      "follows": "A human being’s own reason, shared with the gods, deserves at least the respect a builder or a doctor has for the reason of a craft."
-    },
-    {
-     "id": "9.42b",
-     "label": "The instrument",
-     "t": "A question to keep at hand while working: what am I using to do this?",
-     "quote": "and with the instrument through which you act",
-     "why": "Only this passage names an instrument, and it does not say which one: the body, the mind, or the tool in hand. It is kept as a point of attention I can return to at any moment.",
-     "follows": "I am to be occupied also with the instrument through which I act.",
-     "source_note": true
     }
    ],
    "decisions": [
     "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. 6.32 is 6.35 in modern editions and 6.50 is 6.55; 9.42 is the end of 9.41, the last words of one sentence and the sentence after it.",
     "States in the first person what 6.32 only asks. No passage says “I keep to my own reason”: 6.32 sets the reason of a craft beside a person’s own reason and asks whether the second deserves less respect. It does not call reason a craft, and it does not say that I adapt to others as craftsmen do; the “craft” of the title is a picture, not a claim that reason is one.",
     "Reads 6.50 with “I” as the one who attends. The Greek quoted is Leopold’s edition of 1908 in its Perseus copy, which prints the first-person ἐνεργοίην, “I myself might bring about”. Even so, ἂν προσεῖχον can be third person plural, “would they be attending”, with the sailors and the sick still the subject, and the translators’ notes give both that reading and a third-person form of the second verb. Taking ἂν προσεῖχον as first person is allowed by the printed Greek but not required. On the other reading, 6.50 still supports “speak ill of me” but not “I attend only”, and no claim of the article would rest on two passages.",
-    "Lets two of the three parts of the statement rest on one passage each: the likeness on 6.32, the abuse on 6.50. This breaks the rule that every part of the statement rests on at least two passages, and is left for the owner to approve: of the section’s three passages only two say the same thing, so no more is available. Does not quote the opening words of 9.42, “… is common to every school”, because their subject comes before the point where the passage begins; places the instrument of 9.42 under Practice, although the Greek leaves open which instrument is meant."
+    "Lets two of the three parts of the statement rest on one passage each: the likeness on 6.32, the abuse on 6.50. This breaks the rule that every part of the statement rests on at least two passages, and is left for the owner to approve: of the section’s three passages only two say the same thing, so no more is available. Does not quote the opening words of 9.42, “… is common to every school”, because their subject comes before the point where the passage begins; includes the instrument mentioned in 9.42 in claim 1, although the Greek leaves open which instrument is meant."
    ],
    "limit": "The section’s three passages yield one claim that two of them share, and it depends on reading ἂν προσεῖχον in 6.50 as first person (“would I be attending”), which the printed Greek allows but does not require; on the third-person reading, no claim here rests on two passages. That claim, attending to my work alone when those I work for speak ill of me, is already Article 22’s claim 1 (when I act well and am spoken ill of, I do not let the blame or the talk pull me away), and Article 2 already says that my work is the act itself. What this article adds is only the likeness to a craft from 6.32, that I owe my own reason at least the respect a builder or a doctor gives the reason of the craft, which Article 24’s claim 1 (I treat living as a skill, learned by training) comes near from another side.",
    "aside": {},
@@ -15194,15 +15144,14 @@
     "action": [
      "c1"
     ],
-    "practice": [
-     "9.42b"
-    ],
+    "practice": [],
     "breaks": [],
     "doubt": []
    },
    "empty": {
     "breaks": "No passage in this section describes losing hold of my reason or my attention, or the way back; 6.32 only calls the first shocking.",
-    "doubt": "No passage in this section asks what still holds if my reason deserves no more respect than a craft does."
+    "doubt": "No passage in this section asks what still holds if my reason deserves no more respect than a craft does.",
+    "practice": "Attention to the means of acting belongs with the claim about the work at hand."
    },
    "voices": {
     "seneca": {
@@ -18548,45 +18497,33 @@
    "claims": [],
    "single": [
     {
-     "id": "9.15a",
-     "label": "Up or down",
-     "t": "What changes if I consider rising and falling from the stone’s point of view?",
-     "quote": "For a stone that has been thrown upward, it is nothing bad to be carried down, and nothing good to be carried up.",
-     "why": "Only this passage of the section speaks of what is good or bad in what happens to a thing. It is an image, and Marcus does not say here what the stone stands for. It stands beside the statement, not as its ground.",
-     "follows": "For a thrown stone, falling is not bad and rising is not good.",
-     "source_note": true
-    },
-    {
      "id": "6.49a",
      "label": "Hive and bee",
-     "t": "Can I call something a gain for myself when it does no good to the community I belong to?",
+     "t": "Before I count something as my gain, I ask what good it does the community I belong to. If it does the community no good, I have reason to question the gain.",
      "quote": "What is not good for the hive is not good for the bee either.",
      "why": "Only this passage of the section speaks of a community and its member. Article 3 says that what serves the whole is good for every part; this passage says that what is not good for the whole is not good for the part. It does not contradict Article 3, and it is not the same claim. It stands beside the statement, not as its ground.",
-     "follows": "A bee cannot gain from what does not benefit its hive.",
-     "source_note": true
+     "follows": "A bee cannot gain from what does not benefit its hive."
     },
     {
      "id": "7.9a",
      "label": "Upright on my own",
-     "t": "There is a difference between the posture someone sees and what keeps a person in it.",
+     "t": "To judge my steadiness, I look beyond how upright I seem. What keeps me on my feet when the support falls away?",
      "quote": "Upright, not held upright.",
      "why": "Only this passage of the section says it. The same rule ends modern 3.5 (Casaubon’s 3.6), which Article 22 quotes in its claim 2.",
-     "follows": "Marcus distinguishes keeping one’s own footing from being held in place.",
-     "source_note": true
+     "follows": "Marcus distinguishes keeping one’s own footing from being held in place."
     },
     {
      "id": "6.5a",
      "label": "Fighting back",
-     "t": "When I answer an opponent, what of their conduct am I in danger of adopting?",
+     "t": "When I answer an opponent, I look at what the answer is making of me. If I adopt the conduct I object to, I have chosen a poor way to resist it.",
      "quote": "The best way to fight back is to not become like them.",
      "why": "Only this passage of the section speaks of an opponent. The Greek does not say like whom; “them” stands for whoever is being fought.",
-     "follows": "The best way to fight back against someone is to not become like them.",
-     "source_note": true
+     "follows": "The best way to fight back against someone is to not become like them."
     }
    ],
    "decisions": [
-    "Four sayings are kept separately. The fifth excerpt, 8.40, ends a sentence whose subject is missing here.",
-    "The introduction names each subject and links it to its own passage. The questions beneath the sayings are editorial.",
+    "Three sayings offer separate tests for conduct. The image of the stone in 9.15 stays with the sources. In 8.40 the subject of the sentence is missing.",
+    "The introduction links each subject to its own passage. The three readings apply the sayings to decisions about gain, dependence and opposition.",
     "The distinction between standing and being held in 7.9 follows the project translation. Its note records an editorial correction in the Greek.",
     "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. 9.15 is 9.17 in modern editions, 7.9 is 7.12, 6.49 is 6.54, 6.5 is 6.6, and 8.40 is the end of 8.41."
    ],
@@ -18623,11 +18560,10 @@
      }
     ],
     "kind": "Four independent sayings",
-    "form": "The first pair uses images. The second pair concerns conduct. Each saying has its own question and can be read independently."
+    "form": "The introduction names four subjects in turn. Each link leads to the passage that supplies it."
    },
    "groups": {
     "why": [
-     "9.15a",
      "6.49a"
     ],
     "action": [
@@ -18855,7 +18791,14 @@
       ]
      }
     }
-   }
+   },
+   "references": [
+    {
+     "id": "9.15a",
+     "quote": "For a stone that has been thrown upward, it is nothing bad to be carried down, and nothing good to be carried up.",
+     "follows": "For a thrown stone, falling is not bad and rising is not good."
+    }
+   ]
   },
   {
    "number": 30,
@@ -20993,6 +20936,12 @@
         "and so on without end"
        ],
        "follows": "Each part of me will pass by change into some part of the universe, and that part into another, without end."
+      },
+      {
+       "id": "6.4b",
+       "quote": "either they will go up in vapour, if substance is indeed a unity, or they will be scattered",
+       "follows": "Things will turn to vapour if substance is one, or else they will scatter.",
+       "note": "Marcus allows two accounts of what happens to existing things: they may turn to vapour if substance is one, or they may scatter. The alternatives matter to the mechanism of change."
       }
      ]
     },
@@ -21138,15 +21087,6 @@
      "follows": "I go on through what accords with nature until I fall and rest."
     },
     {
-     "id": "6.4b",
-     "label": "One whole or not",
-     "t": "Marcus keeps both accounts of what becomes of a thing when it ceases to hold together.",
-     "quote": "either they will go up in vapour, if substance is indeed a unity, or they will be scattered",
-     "why": "Only this passage gives two pictures of what the world is made of and says what happens to things under each. 5.13 also allows for another picture, but a different one, so the two are kept apart.",
-     "follows": "Things will turn to vapour if substance is one, or else they will scatter.",
-     "source_note": true
-    },
-    {
      "id": "5.13d",
      "label": "Even in finite cycles",
      "t": "Even a world that repeats its cycles need have no first link in the changes that led to me.",
@@ -21214,7 +21154,6 @@
     "practice": [],
     "breaks": [],
     "doubt": [
-     "6.4b",
      "5.13d"
     ]
    },
@@ -21989,11 +21928,10 @@
     {
      "id": "11.30a",
      "label": "Kissing my child",
-     "t": "Why did Epictetus think that remembering a child’s mortality while kissing them was no ill omen?",
+     "t": "In a moment of affection I can remember how brief the life I love may be. Epictetus reminds me that there is no ill omen in admitting that the child I kiss is mortal.",
      "quote": "A person kissing their small child, Epictetus used to say, should add inwardly: “Tomorrow, perhaps, you will die.” “Those are words of ill omen.” “Nothing is of ill omen,” he said, “that points to some work of nature. Otherwise reaping the ears of grain is of ill omen too.”",
      "why": "Marcus records an exchange attributed to Epictetus. What the objector calls ill-omened are the words said inwardly, while the kiss is an act of affection.",
-     "follows": "Epictetus taught that thinking of a loved child’s death is not ill-omened, since death is nature’s work, like the harvest.",
-     "source_note": true
+     "follows": "Epictetus taught that thinking of a loved child’s death is not ill-omened, since death is nature’s work, like the harvest."
     }
    ],
    "decisions": [
@@ -23712,6 +23650,12 @@
         "I remember my father in particular, taking up his ordinary work again once his headache let him go"
        ],
        "follows": "Marcus’s father, after attacks of headache, went straight back to his usual work, fresh and at full strength."
+      },
+      {
+       "id": "1.5a",
+       "quote": "and looking to nothing other than reason, not even for a little while",
+       "follows": "From Apollonius, Marcus took this: to look to nothing but reason, not even for a short time.",
+       "note": "Apollonius gave Marcus a standard for steadiness through pain: he kept looking to reason whatever he felt."
       }
      ]
     },
@@ -23876,15 +23820,6 @@
    ],
    "single": [
     {
-     "id": "1.5a",
-     "label": "Reason alone",
-     "t": "What kind of constancy does Marcus credit Apollonius with teaching him?",
-     "quote": "and looking to nothing other than reason, not even for a little while",
-     "why": "This is one of Marcus’s lessons from Apollonius, whom he credits in the opening words of the passage.",
-     "follows": "From Apollonius, Marcus took this: to look to nothing but reason, not even for a short time.",
-     "source_note": true
-    },
-    {
      "id": "1.13d",
      "label": "The mark of a sound soul",
      "t": "I can test self-command both in scarcity and in plenty. Can I go without a thing, and can I enjoy having it without losing command of myself?",
@@ -23959,8 +23894,7 @@
      "c2",
      "c3",
      "c4",
-     "c6",
-     "1.5a"
+     "c6"
     ],
     "practice": [
      "c5"
@@ -24364,6 +24298,12 @@
         "which of two people was the better"
        ],
        "follows": "We do not know that Telauges was not the better man in his inner disposition."
+      },
+      {
+       "id": "1.8a",
+       "quote": "to have taken note of what a tyrant’s envy, shiftiness and play-acting are like, and that on the whole these people we call patricians are somehow rather lacking in affection",
+       "follows": "From Fronto: to have noticed what a tyrant’s envy, shiftiness and play-acting are like, and that patricians are on the whole rather lacking in affection.",
+       "note": "Fronto taught Marcus to notice the jealousy and pretence that can accompany power. Those traits give him something more telling to examine than a person’s rank."
       }
      ]
     },
@@ -24504,15 +24444,6 @@
      "follows": "The mind is not so mixed with the compound it lives in that it cannot mark itself off and take charge of what is its own."
     },
     {
-     "id": "11.21a",
-     "label": "Bogeys",
-     "t": "Why did Socrates liken popular beliefs to the bogeys used to frighten children?",
-     "quote": "Socrates used to call the principles of the many, too, “Lamias”, things to frighten children.",
-     "why": "Marcus attributes the comparison to Socrates. Lamias are bogeys used to frighten children, and the passage leaves open which popular beliefs Socrates had in view.",
-     "follows": "Socrates compared commonly held principles to bogeys used to frighten children.",
-     "source_note": true
-    },
-    {
      "id": "7.26g",
      "label": "The next question",
      "t": "I can leave the length of my life to god and turn to the question still open to me today. How shall I use the time I actually have?",
@@ -24531,11 +24462,10 @@
     {
      "id": "11.23a",
      "label": "A kindness I cannot return",
-     "t": "What did Socrates fear he might owe if he accepted Perdiccas’s invitation?",
+     "t": "Before I accept a favour, I consider what I may owe afterwards. Socrates declined an invitation because he feared he could not return the kindness.",
      "quote": "Socrates to Perdiccas, on not going to him: “So that I may not die the worst of deaths,” he said, that is, so that I may not, after receiving a kindness, be unable to do one in return.",
      "why": "Marcus reports Socrates’ reply to Perdiccas. Socrates declines the invitation because he fears he might receive a kindness he could not return.",
-     "follows": "Socrates would not go to Perdiccas, so as not to receive a kindness he could not return, which he called the worst of deaths.",
-     "source_note": true
+     "follows": "Socrates would not go to Perdiccas, so as not to receive a kindness he could not return, which he called the worst of deaths."
     },
     {
      "id": "1.7b",
@@ -24544,15 +24474,6 @@
      "quote": "deftly to come out with just the very thing that should have been said, by way of an answer, or of backing them up, or of a joint discussion about the matter itself, not about the expression",
      "why": "Only this passage says how to correct someone. The first half of 1.7 goes into the claim about other people’s faults; this half is the exercise.",
      "follows": "From Alexander the grammarian: to correct a slip by deftly using the right form oneself, in an answer or in discussing the matter."
-    },
-    {
-     "id": "1.8a",
-     "label": "What a tyrant is like",
-     "t": "The conduct of people in power had something to teach Marcus too.",
-     "quote": "to have taken note of what a tyrant’s envy, shiftiness and play-acting are like, and that on the whole these people we call patricians are somehow rather lacking in affection",
-     "why": "Marcus credits Fronto with these observations about a tyrant’s conduct and the want of affection he noticed among the patricians.",
-     "follows": "From Fronto: to have noticed what a tyrant’s envy, shiftiness and play-acting are like, and that patricians are on the whole rather lacking in affection.",
-     "source_note": true
     },
     {
      "id": "6.22a",
@@ -24570,7 +24491,7 @@
     "Uses two words of its own, “fame” and “power”, for the measures it rejects, in claim 2 and in the statement. “Power” is the larger step: 8.3 names Alexander, Gaius and Pompey and speaks of their slavery, not of their power.",
     "Turns two descriptions into resolves: 8.3’s exclamation over the conquerors’ slavery into “I shall not be a slave”, and 7.23’s portrait of a mind with a view of all time into something I practise. Each is marked under the claim as the editor’s turn.",
     "Places 6.22 under “If I doubt it”, as what holds whether the world is governed by reason or is only atoms. It does not say what holds if a person is not to be measured by the soul.",
-    "Sets aside three anecdotes that give neither a saying nor a reason: Socrates in the sheepskin (11.26), Crates on Xenocrates (6.12) and the Spartans’ benches (11.22). Socrates and Perdiccas (11.23) is kept because Socrates gives his reason in his own words, and Fronto’s lesson (1.8) because Marcus names it as one."
+    "Sets aside three anecdotes that give neither a saying nor a reason: Socrates in the sheepskin (11.26), Crates on Xenocrates (6.12) and the Spartans’ benches (11.22). Socrates and Perdiccas (11.23) is kept because Marcus quotes Socrates’s answer and explains why he declined the invitation, and Fronto’s lesson (1.8) because Marcus names it as one."
    ],
    "limit": "The section is a collection of sayings and examples, not one argument, and the article leans on two passages: 7.26 feeds three claims and 7.37 four, and claims 1 and 5 rest on the same pair, 7.26 and 7.23, both copied from Plato. Much of it is said in other articles: that I accept what the whole allots (Article 3), that the body’s feelings do not rule me (Article 2), that dying is nothing much and how long I live does not matter (Articles 17 and 35), that my one fear is of living against nature, not of ceasing to live (Article 10, claim 6, near claim 1 here), that being just is the one thing worth my effort (Articles 10 and 34), that I keep free of anger (Article 37), that I take the wide view, looking down on human affairs from high above and keeping all of eternity and all that exists in mind (Article 10, claim 5, and Article 32, claim 4, the same as claim 5 here; also Article 31), that I look into people’s ruling parts to see what they are (Article 27, claim 1, the same act as claim 2 here), that fame is nothing to me (Article 27), and that the dead are taken back or scattered alike (Articles 32 and 33). What this article adds is the measure of a person, the soul and not fame or power, with the judgment that dying is not the worst thing set beside it.",
    "aside": {
@@ -24634,12 +24555,10 @@
     "practice": [
      "c5",
      "1.7b",
-     "11.23a",
-     "11.21a"
+     "11.23a"
     ],
     "breaks": [
-     "c6",
-     "1.8a"
+     "c6"
     ],
     "doubt": [
      "6.22a"
@@ -25153,7 +25072,14 @@
       ]
      }
     }
-   }
+   },
+   "references": [
+    {
+     "id": "11.21a",
+     "quote": "Socrates used to call the principles of the many, too, “Lamias”, things to frighten children.",
+     "follows": "Socrates compared commonly held principles to bogeys used to frighten children."
+    }
+   ]
   }
  ],
  "labels": [

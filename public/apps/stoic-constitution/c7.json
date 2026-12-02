@@ -4332,7 +4332,7 @@
      }
     ],
     "kind": "Four independent sayings",
-    "form": "The first pair uses images. The second pair concerns conduct. Each saying has its own question and can be read independently."
+    "form": "The introduction names four subjects in turn. Each link leads to the passage that supplies it."
    },
    "groups": [
     {
@@ -4340,12 +4340,10 @@
      "name": "Why",
      "asks": "The ground for the statement.",
      "items": [
-      "9.15a",
       "6.49a"
      ],
      "claims": [],
      "single": [
-      "9.15a",
       "6.49a"
      ]
     },
@@ -4392,10 +4390,10 @@
     }
    ],
    "colors": {
-    "9.15": 1,
-    "6.49": 2,
-    "7.9": 3,
-    "6.5": 4
+    "6.49": 1,
+    "7.9": 2,
+    "6.5": 3,
+    "9.15": 4
    },
    "map": {
     "points": [
@@ -4881,20 +4879,6 @@
    "claims": [],
    "single": [
     {
-     "id": "9.15a",
-     "ref": "9.15",
-     "quote": "For a stone that has been thrown upward, it is nothing bad to be carried down, and nothing good to be carried up.",
-     "at": 0,
-     "start": 0,
-     "end": 113,
-     "in": "single",
-     "label": "Up or down",
-     "t": "What changes if I consider rising and falling from the stone’s point of view?",
-     "why": "Only this passage of the section speaks of what is good or bad in what happens to a thing. It is an image, and Marcus does not say here what the stone stands for. It stands beside the statement, not as its ground.",
-     "follows": "For a thrown stone, falling is not bad and rising is not good.",
-     "source_note": true
-    },
-    {
      "id": "6.49a",
      "ref": "6.49",
      "quote": "What is not good for the hive is not good for the bee either.",
@@ -4903,10 +4887,9 @@
      "end": 61,
      "in": "single",
      "label": "Hive and bee",
-     "t": "Can I call something a gain for myself when it does no good to the community I belong to?",
+     "t": "Before I count something as my gain, I ask what good it does the community I belong to. If it does the community no good, I have reason to question the gain.",
      "why": "Only this passage of the section speaks of a community and its member. Article 3 says that what serves the whole is good for every part; this passage says that what is not good for the whole is not good for the part. It does not contradict Article 3, and it is not the same claim. It stands beside the statement, not as its ground.",
-     "follows": "A bee cannot gain from what does not benefit its hive.",
-     "source_note": true
+     "follows": "A bee cannot gain from what does not benefit its hive."
     },
     {
      "id": "7.9a",
@@ -4917,10 +4900,9 @@
      "end": 26,
      "in": "single",
      "label": "Upright on my own",
-     "t": "There is a difference between the posture someone sees and what keeps a person in it.",
+     "t": "To judge my steadiness, I look beyond how upright I seem. What keeps me on my feet when the support falls away?",
      "why": "Only this passage of the section says it. The same rule ends modern 3.5 (Casaubon’s 3.6), which Article 22 quotes in its claim 2.",
-     "follows": "Marcus distinguishes keeping one’s own footing from being held in place.",
-     "source_note": true
+     "follows": "Marcus distinguishes keeping one’s own footing from being held in place."
     },
     {
      "id": "6.5a",
@@ -4931,10 +4913,21 @@
      "end": 54,
      "in": "single",
      "label": "Fighting back",
-     "t": "When I answer an opponent, what of their conduct am I in danger of adopting?",
+     "t": "When I answer an opponent, I look at what the answer is making of me. If I adopt the conduct I object to, I have chosen a poor way to resist it.",
      "why": "Only this passage of the section speaks of an opponent. The Greek does not say like whom; “them” stands for whoever is being fought.",
-     "follows": "The best way to fight back against someone is to not become like them.",
-     "source_note": true
+     "follows": "The best way to fight back against someone is to not become like them."
+    }
+   ],
+   "references": [
+    {
+     "id": "9.15a",
+     "ref": "9.15",
+     "quote": "For a stone that has been thrown upward, it is nothing bad to be carried down, and nothing good to be carried up.",
+     "at": 0,
+     "start": 0,
+     "end": 113,
+     "in": "reference",
+     "follows": "For a thrown stone, falling is not bad and rising is not good."
     }
    ],
    "unfused": {
@@ -4949,7 +4942,7 @@
      "words": 24,
      "used": true,
      "feeds": [
-      "single"
+      "reference"
      ],
      "why": null,
      "text": "To the stone that is cast up, when it comes down it is no hurt unto\r\nit; as neither benefit, when it doth ascend.",
@@ -5026,28 +5019,14 @@
     }
    ],
    "decisions": [
-    "Four sayings are kept separately. The fifth excerpt, 8.40, ends a sentence whose subject is missing here.",
-    "The introduction names each subject and links it to its own passage. The questions beneath the sayings are editorial.",
+    "Three sayings offer separate tests for conduct. The image of the stone in 9.15 stays with the sources. In 8.40 the subject of the sentence is missing.",
+    "The introduction links each subject to its own passage. The three readings apply the sayings to decisions about gain, dependence and opposition.",
     "The distinction between standing and being held in 7.9 follows the project translation. Its note records an editorial correction in the Greek.",
     "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. 9.15 is 9.17 in modern editions, 7.9 is 7.12, 6.49 is 6.54, 6.5 is 6.6, and 8.40 is the end of 8.41."
    ],
    "limit": "The stone has no stated human counterpart. The hive saying asks what can benefit a member of a community. The remaining sayings concern uprightness and the way a person responds to an opponent. None makes another its conclusion.",
    "marcus_revision": {
     "single": [
-     {
-      "id": "9.15a",
-      "ref": "9.15",
-      "quote": "For a stone that has been thrown upward, it is nothing bad to be carried down, and nothing good to be carried up.",
-      "at": 0,
-      "start": 0,
-      "end": 113,
-      "in": "single",
-      "label": "Up or down",
-      "t": "What changes if I consider rising and falling from the stone’s point of view?",
-      "why": "Marcus’s image concerns a stone whose movement comes from outside it. He leaves open what we might apply the image to in our own lives.",
-      "follows": "For a thrown stone, falling is not bad and rising is not good.",
-      "source_note": true
-     },
      {
       "id": "6.49a",
       "ref": "6.49",
@@ -5057,10 +5036,9 @@
       "end": 61,
       "in": "single",
       "label": "Hive and bee",
-      "t": "Can I call something a gain for myself when it does no good to the community I belong to?",
+      "t": "Before I count something as my gain, I ask what good it does the community I belong to. If it does the community no good, I have reason to question the gain.",
       "why": "Marcus gives one direction of the test: can something count as a benefit to the bee when it brings no good to the hive?",
-      "follows": "A bee cannot gain from what does not benefit its hive.",
-      "source_note": true
+      "follows": "A bee cannot gain from what does not benefit its hive."
      },
      {
       "id": "7.9a",
@@ -5071,10 +5049,9 @@
       "end": 26,
       "in": "single",
       "label": "Upright on my own",
-      "t": "There is a difference between the posture someone sees and what keeps a person in it.",
+      "t": "To judge my steadiness, I look beyond how upright I seem. What keeps me on my feet when the support falls away?",
       "why": "The two halves distinguish being upright from being kept upright. Marcus leaves open what might hold a person up.",
-      "follows": "Marcus distinguishes keeping one’s own footing from being held in place.",
-      "source_note": true
+      "follows": "Marcus distinguishes keeping one’s own footing from being held in place."
      },
      {
       "id": "6.5a",
@@ -5085,15 +5062,14 @@
       "end": 54,
       "in": "single",
       "label": "Fighting back",
-      "t": "When I answer an opponent, what of their conduct am I in danger of adopting?",
+      "t": "When I answer an opponent, I look at what the answer is making of me. If I adopt the conduct I object to, I have chosen a poor way to resist it.",
       "why": "The response is measured by what it makes of the person fighting back. Marcus leaves the opponent unnamed.",
-      "follows": "The best way to fight back against someone is to not become like them.",
-      "source_note": true
+      "follows": "The best way to fight back against someone is to not become like them."
      }
     ],
     "decisions": [
-     "Four sayings are kept separately. The fifth excerpt, 8.40, ends a sentence whose subject is missing here.",
-     "The introduction names each subject and links it to its own passage. The questions beneath the sayings are editorial."
+     "Three sayings offer separate tests for conduct. The image of the stone in 9.15 stays with the sources. In 8.40 the subject of the sentence is missing.",
+     "The introduction links each subject to its own passage. The three readings apply the sayings to decisions about gain, dependence and opposition."
     ]
    }
   },

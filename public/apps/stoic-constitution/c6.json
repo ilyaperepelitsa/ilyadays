@@ -1072,7 +1072,7 @@
      "id": "c5",
      "number": 5,
      "role": "The way back",
-     "t": "Having cut myself off, I can grow back into the whole, because nature is stronger than my leaving.",
+     "t": "Having cut myself off, I can grow back into the whole, because nature is stronger than my leaving. Even after reconciliation, the bond can be different from one that never broke.",
      "shared": "Two passages say the return is possible in almost the same words. 9.7 says something else: those who run away are overtaken all the same, because nature prevails. Joining the two with “because” is the editor’s step.",
      "changed": "11.7 credits the return to Zeus and 8.32 to god. The claim credits nature, following 9.7.",
      "inferences": [
@@ -1126,6 +1126,19 @@
        "follows": "Those who run away are overtaken all the same, because nature prevails.",
        "gives": [
         "nature is stronger than my leaving"
+       ]
+      },
+      {
+       "id": "11.7i",
+       "ref": "11.7",
+       "quote": "the branch that sprouted together from the beginning and has stayed together, sharing one breath, is not like the one grafted in again after being cut off, whatever it is that the gardeners say",
+       "at": 747,
+       "start": 747,
+       "end": 940,
+       "in": "c5",
+       "follows": "The graft takes, but the branch has not shared the life of the plant from the beginning.",
+       "gives": [
+        "Even after reconciliation, the bond can be different from one that never broke."
        ]
       }
      ]
@@ -1449,16 +1462,14 @@
       "items": [
        "c4",
        "c5",
-       "11.7f",
-       "11.7i"
+       "11.7f"
       ],
       "claims": [
        "c4",
        "c5"
       ],
       "single": [
-       "11.7f",
-       "11.7i"
+       "11.7f"
       ]
      },
      {
@@ -2123,7 +2134,7 @@
       "id": "c5",
       "number": 5,
       "role": "The way back",
-      "t": "Even after I have cut myself off, god has granted me the power to grow together again and take up my part in the whole.",
+      "t": "Even after I have cut myself off, god has granted me the power to grow together again and take up my part in the whole. Even after reconciliation, the bond can be different from one that never broke.",
       "shared": "In 8.32, god allows the part that has broken off to rejoin the whole. In 11.7, Zeus gives neighbours the chance to grow together again, even though the passage goes on to say how hard that can be.",
       "passages": [
        "11.7",
@@ -2220,6 +2231,19 @@
         "gives": [
          "Even after I have cut myself off"
         ]
+       },
+       {
+        "id": "11.7i",
+        "ref": "11.7",
+        "quote": "the branch that sprouted together from the beginning and has stayed together, sharing one breath, is not like the one grafted in again after being cut off, whatever it is that the gardeners say",
+        "at": 747,
+        "start": 747,
+        "end": 940,
+        "in": "c5",
+        "follows": "The graft takes, but the branch has not shared the life of the plant from the beginning.",
+        "gives": [
+         "Even after reconciliation, the bond can be different from one that never broke."
+        ]
        }
       ]
      }
@@ -2250,20 +2274,6 @@
       "t": "If I keep breaking with people, I make it harder to come back.",
       "why": "Marcus warns that repeated breaks can make a bond hard to restore.",
       "follows": "When this division happens many times, what withdraws becomes hard to unite and hard to restore."
-     },
-     {
-      "id": "11.7i",
-      "ref": "11.7",
-      "quote": "the branch that sprouted together from the beginning and has stayed together, sharing one breath, is not like the one grafted in again after being cut off, whatever it is that the gardeners say",
-      "at": 747,
-      "start": 747,
-      "end": 940,
-      "in": "single",
-      "label": "The regrafted branch",
-      "t": "What can be lost even when a bond is restored?",
-      "why": "In 8.32 Marcus says that someone who breaks away can rejoin the whole. Here his example of the grafted branch shows that a restored bond can differ from one that was never broken.",
-      "follows": "The graft takes, but the branch has not shared the life of the plant from the beginning.",
-      "source_note": true
      },
      {
       "id": "5.15d",
@@ -2546,15 +2556,12 @@
      "name": "Why",
      "asks": "The ground for the statement.",
      "items": [
-      "c4",
-      "7.30f"
+      "c4"
      ],
      "claims": [
       "c4"
      ],
-     "single": [
-      "7.30f"
-     ]
+     "single": []
     },
     {
      "key": "action",
@@ -2564,7 +2571,6 @@
       "c1",
       "c2",
       "c3",
-      "8.25e",
       "8.6d"
      ],
      "claims": [
@@ -2573,7 +2579,6 @@
       "c3"
      ],
      "single": [
-      "8.25e",
       "8.6d"
      ]
     },
@@ -3953,20 +3958,6 @@
    ],
    "single": [
     {
-     "id": "8.25e",
-     "ref": "8.25",
-     "quote": "contemplating the nature of the whole",
-     "at": 225,
-     "start": 225,
-     "end": 262,
-     "in": "single",
-     "label": "Only in one list",
-     "t": "One use I can make of reason is to ask how the world itself works.",
-     "why": "Neither of the other two lists has it, so it stays outside the claims. Article 4 takes it up.",
-     "follows": "Contemplating the nature of the whole is also proper to a human being.",
-     "source_note": true
-    },
-    {
      "id": "8.6d",
      "ref": "8.6",
      "quote": "when it welcomes everything allotted by the common nature",
@@ -3991,6 +3982,18 @@
      "t": "To get my bearings again, I look at whom my action serves, whether I let bodily sensations decide for me, and whether I have rushed to judgment.",
      "why": "Only 7.30 turns the list into an instruction.",
      "follows": "The ruling part should hold to these three things and go straight on to the end."
+    }
+   ],
+   "references": [
+    {
+     "id": "8.25e",
+     "ref": "8.25",
+     "quote": "contemplating the nature of the whole",
+     "at": 225,
+     "start": 225,
+     "end": 262,
+     "in": "reference",
+     "follows": "Contemplating the nature of the whole is also proper to a human being."
     },
     {
      "id": "7.30f",
@@ -3999,12 +4002,8 @@
      "at": 1140,
      "start": 1140,
      "end": 1166,
-     "in": "single",
-     "label": "What I then have",
-     "t": "What does the mind already possess while it keeps to its course?",
-     "why": "The Greek says that the ruling part “has what is its own”. Casaubon takes the next step in English and calls this its happiness.",
-     "follows": "A ruling part that holds to these three things has what is its own.",
-     "source_note": true
+     "in": "reference",
+     "follows": "A ruling part that holds to these three things has what is its own."
     }
    ],
    "members": [
@@ -4056,6 +4055,7 @@
       "c1",
       "c2",
       "c3",
+      "reference",
       "single"
      ],
      "why": null,
@@ -4110,7 +4110,7 @@
       "c2",
       "c3",
       "c4",
-      "single"
+      "reference"
      ],
      "why": null,
      "text": "The true joy of a man, is to do that which properly belongs unto a\r\nman. That which is most proper unto a man, is, first, to be kindly\r\naffected towards them that are of the same kind and nature as he is\r\nhimself to contemn all sensual motions and appetites, to discern rightly\r\nall plausible fancies and imaginations, to contemplate the nature of the\r\nuniverse; both it, and things that are done in it. In which kind of\r\ncontemplation three several relations are to be observed The first, to\r\nthe apparent secondary cause. The Second to the first original cause,\r\nGod, from whom originally proceeds whatsoever doth happen in the world.\r\nThe third and last, to them that we live and converse with: what use may\r\nbe made of it, to their use and benefit.",
@@ -4275,9 +4275,9 @@
     "Names the three areas “other people, my body, my judgments”, and sums them up as “letting reason lead”. The names and the summary are the editor’s: 7.30 says the movement of mind “wants to hold first place” over the movements of the senses and of impulse, and 7.8 that the same action is in accordance with nature and with reason; neither says it of other people or of judging.",
     "Joins the passages that place the work in the act itself with those about obstacles in claim 5, as two sides of one point.",
     "Follows the Greek where Casaubon said more, or something else. He wrote “the common good” where 7.30 says “being social” and 8.6 “social acts”; “lusts” and “appetites” where 7.30 speaks of “what the body undergoes” and 8.25 of “the movements of the senses”; “ordained to command all in the body” where 7.30 says “fitted to make use of all of those”; and “passion” where 9.14 says “what it undergoes”. The claims now say what the Greek says.",
-    "Withdraws three things the article said on Casaubon’s wording alone. That the work is not its result rested on his “final ends and consummations of actions” in 5.14; the Greek there speaks of things that do not fall to a human being as a human being, and says nothing of results. That proper work cannot harm me rested on his “labour” in 6.31; the translation from the Greek has “pain”, and claim 4 now says what Marcus says of pain. That the mind then has “her happiness” in 7.30 is his addition; the Greek says it “has what is its own”, and that line now stands alone under “said once”."
+    "Withdraws three things the article said on Casaubon’s wording alone. That the work is not its result rested on his “final ends and consummations of actions” in 5.14; the Greek there speaks of things that do not fall to a human being as a human being, and says nothing of results. That proper work cannot harm me rested on his “labour” in 6.31; the translation from the Greek has “pain”, and claim 4 now says what Marcus says of pain. That the mind then has “her happiness” in 7.30 is his addition; the Greek says it “has what is its own”, and that line is included in the article’s sources."
    ],
-   "limit": "The alignment is clean for two of the three items. The item about the body is missing from 8.6, and each list has something the others lack. Those leftovers are shown under “said once”. Inside the claims, six things rest on one passage each: that being social comes first (7.30), that reason should hold first place over the senses and impulses (7.30), that I take care in judging (8.25), that this work is living according to my own nature (7.8), that pain met in it is not bad for me (6.31), and that the work is not what happens to me (9.14).",
+   "limit": "The alignment is clean for two of the three items. The item about the body is missing from 8.6, and each list has something the others lack. Welcoming what is allotted has its own reading. The source list preserves the lines about contemplation and the mind having what belongs to it. Inside the claims, six things rest on one passage each: that being social comes first (7.30), that reason should hold first place over the senses and impulses (7.30), that I take care in judging (8.25), that this work is living according to my own nature (7.8), that pain met in it is not bad for me (6.31), and that the work is not what happens to me (9.14).",
    "marcus_revision": {
     "statement": {
      "t": "I do a human being’s work when I act with goodwill towards other people, do not let my senses overpower my mind, and judge with care.",
@@ -5141,20 +5141,6 @@
     ],
     "single": [
      {
-      "id": "8.25e",
-      "ref": "8.25",
-      "quote": "contemplating the nature of the whole",
-      "at": 225,
-      "start": 225,
-      "end": 262,
-      "in": "single",
-      "label": "Only in one list",
-      "t": "One use I can make of reason is to ask how the world itself works.",
-      "why": "Marcus includes contemplation alongside more immediately practical uses of reason. Article 4 takes up what it means to contemplate the whole.",
-      "follows": "Contemplating the nature of the whole is also proper to a human being.",
-      "source_note": true
-     },
-     {
       "id": "8.6d",
       "ref": "8.6",
       "quote": "when it welcomes everything allotted by the common nature",
@@ -5179,27 +5165,13 @@
       "t": "To get my bearings again, I look at whom my action serves, whether I let bodily sensations decide for me, and whether I have rushed to judgment.",
       "why": "“These” refers to the three checks Marcus has just set out: act for others, resist being governed by sensation and avoid hasty judgment.",
       "follows": "The ruling part should hold to these three things and go straight on to the end."
-     },
-     {
-      "id": "7.30f",
-      "ref": "7.30",
-      "quote": "and it has what is its own",
-      "at": 1140,
-      "start": 1140,
-      "end": 1166,
-      "in": "single",
-      "label": "What I then have",
-      "t": "What does the mind already possess while it keeps to its course?",
-      "why": "The Greek says that the ruling part “has what is its own”. Casaubon takes the next step in English and calls this its happiness.",
-      "follows": "A ruling part that holds to these three things has what is its own.",
-      "source_note": true
      }
     ],
     "decisions": [
      "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. In modern editions 7.30 is 7.55, 8.25 is 8.26 and 8.27, 8.6 is 8.7, 5.17 is 5.20, 8.37 is 8.39, 11.9 is 11.10, 6.31 is 6.33 and 6.34, 7.8 is 7.11, 9.14 is 9.16 and 8.33 is 8.35; 5.14 is 5.14 and 5.15, and 4.1 is the same. Of the passages set aside, 11.18 is 11.20 and 7.42 is 7.72; 9.1 is the same.",
      "First-person opening of 133 characters. “I am social” is replaced by the act the sources name: goodwill towards one’s own kind in 8.25 and impulses directed to social acts in 8.6, which is what 7.30 calls being social. “Common good” is not used because no cited quote says it. The senses clause now names the mind as the thing not to be overpowered, following 7.30 and 8.25. No ranking is asserted, because only 7.30 ranks."
     ],
-    "limit": "The sources’ lists do not match: 7.30 ranks three works with the social first, while 8.6 and 8.25 each give four unranked. The article therefore fuses only the three shared works and marks the first place as 7.30’s alone. In the opening, “goodwill towards other people” renders the sources’ being social, goodwill towards one’s own kind and impulses directed to social acts. It does not mean enjoying company, and the sources cited for it do not use the phrase “common good”. Contemplation and welcoming what is allotted stay as separate single-source lines, and welcoming is one of four conditions in 8.6, not a sufficient one. The claim about pain holds only for a human being as a human being, and only while that person is doing a human being’s work. It does not say that pain is good or unreal. The opening and c2 name the senses alone, although 7.30 also names impulse, and the mind is to make use of the senses, not suppress them. Turning obstacles into material is a power over impulse and disposition, and the outward activity may still be hindered. People count as indifferent only as obstacles, and the duty to do good to them and bear with them remains. Our first-person wording is editorial interpretation of third-person and second-person texts."
+    "limit": "The sources’ lists do not match: 7.30 ranks three works with the social first, while 8.6 and 8.25 each give four unranked. The article therefore fuses only the three shared works and marks the first place as 7.30’s alone. In the opening, “goodwill towards other people” renders the sources’ being social, goodwill towards one’s own kind and impulses directed to social acts. It does not mean enjoying company, and the sources cited for it do not use the phrase “common good”. The source list preserves the passage on contemplation, while welcoming what is allotted has its own reading, and welcoming is one of four conditions in 8.6, not a sufficient one. The claim about pain holds only for a human being as a human being, and only while that person is doing a human being’s work. It does not say that pain is good or unreal. The opening and c2 name the senses alone, although 7.30 also names impulse, and the mind is to make use of the senses, not suppress them. Turning obstacles into material is a power over impulse and disposition, and the outward activity may still be hindered. People count as indifferent only as obstacles, and the duty to do good to them and bear with them remains. Our first-person wording is editorial interpretation of third-person and second-person texts."
    }
   },
   {
@@ -8164,19 +8136,14 @@
      "items": [
       "c1",
       "c2",
-      "c3",
-      "6.1b",
-      "7.44a"
+      "c3"
      ],
      "claims": [
       "c1",
       "c2",
       "c3"
      ],
-     "single": [
-      "6.1b",
-      "7.44a"
-     ]
+     "single": []
     },
     {
      "key": "action",
@@ -8218,13 +8185,10 @@
      "key": "doubt",
      "name": "If I doubt it",
      "asks": "What still holds if the statement is not true.",
-     "items": [
-      "6.8b"
-     ],
+     "items": [],
      "claims": [],
-     "single": [
-      "6.8b"
-     ]
+     "single": [],
+     "empty": "The alternative of a world governed by chance is considered with the claim about trust."
     }
    ],
    "colors": {
@@ -9249,6 +9213,28 @@
        "gives": [
         "That something harmful comes about need not mean that harm was intended"
        ]
+      },
+      {
+       "id": "6.1b",
+       "ref": "6.1",
+       "quote": "nothing is harmed by it",
+       "at": 184,
+       "start": 184,
+       "end": 207,
+       "in": "c2",
+       "follows": "Nothing is harmed by the reason that governs the world.",
+       "note": "Marcus denies that the governing reason itself harms anything. That leaves open how harm can follow from something it brings about."
+      },
+      {
+       "id": "7.44a",
+       "ref": "7.44",
+       "quote": "or even the most important things, the ones at which the ruling part of the universe directs a particular impulse, are irrational",
+       "at": 138,
+       "start": 138,
+       "end": 267,
+       "in": "c2",
+       "follows": "Marcus asks whether even events at which the world’s ruling part directly aims could lack a rational purpose.",
+       "note": "Marcus tests his distinction by asking whether even the events at which the ruling part directly aims could be irrational."
       }
      ]
     },
@@ -9486,6 +9472,17 @@
         "Thinking of the world as governed makes me calm",
         "I can stand firm and trust what governs it"
        ]
+      },
+      {
+       "id": "6.8b",
+       "ref": "6.8",
+       "quote": "Now if it is the first, why do I even want to spend my time in a random compound and a jumble of that kind?",
+       "at": 337,
+       "start": 337,
+       "end": 444,
+       "in": "c5",
+       "follows": "If the world were mere confusion, there would be no reason to want to remain in it.",
+       "note": "The calm described here depends on seeing an order in the world. Marcus also asks what would make him want to stay in a world ruled by chance."
       }
      ]
     }
@@ -9503,48 +9500,6 @@
      "t": "I can recognise what deserves reverence in myself by asking what it is in me that directs the rest.",
      "why": "Only 5.18 says “honour”. It is the one place where the likeness becomes an instruction.",
      "follows": "I should honour what is supreme in the world, and likewise what is supreme in me."
-    },
-    {
-     "id": "6.1b",
-     "ref": "6.1",
-     "quote": "nothing is harmed by it",
-     "at": 184,
-     "start": 184,
-     "end": 207,
-     "in": "single",
-     "label": "A strong claim",
-     "t": "How far does Marcus’s confidence in the reason governing the world extend?",
-     "why": "Only 6.1 goes this far. It is kept apart so that the claim on what governs the world does not rest on it.",
-     "follows": "Nothing is harmed by the reason that governs the world.",
-     "source_note": true
-    },
-    {
-     "id": "7.44a",
-     "ref": "7.44",
-     "quote": "or even the most important things, the ones at which the ruling part of the universe directs a particular impulse, are irrational",
-     "at": 138,
-     "start": 138,
-     "end": 267,
-     "in": "single",
-     "label": "The second of two cases",
-     "t": "Could even the events at which the world’s ruling part directly aims be irrational? Marcus asks what accepting that possibility would mean.",
-     "why": "Only 7.44 speaks of a particular impulse of the world’s ruling part, and only as the second of two cases. It backs no words of the claim on what governs the world, so it stands apart.",
-     "follows": "Marcus asks whether even events at which the world’s ruling part directly aims could lack a rational purpose.",
-     "source_note": true
-    },
-    {
-     "id": "6.8b",
-     "ref": "6.8",
-     "quote": "Now if it is the first, why do I even want to spend my time in a random compound and a jumble of that kind?",
-     "at": 337,
-     "start": 337,
-     "end": 444,
-     "in": "single",
-     "label": "The other case",
-     "t": "Marcus lets the possibility of a world governed by chance become a personal question.",
-     "why": "Only here does Marcus say how the ungoverned case would feel. Article 3 carries his calmer answer.",
-     "follows": "If the world were mere confusion, there would be no reason to want to remain in it.",
-     "source_note": true
     }
    ],
    "members": [
@@ -9557,8 +9512,7 @@
      "used": true,
      "feeds": [
       "c1",
-      "c5",
-      "single"
+      "c5"
      ],
      "why": null,
      "text": "According to the nature of the universe all things particular are\r\ndetermined, not according to any other nature, either about compassing\r\nand containing; or within, dispersed and contained; or without,\r\ndepending. Either this universe is a mere confused mass, and an\r\nintricate context of things, which shall in time be scattered and\r\ndispersed again: or it is an union consisting of order, and administered\r\nby Providence. If the first, why should I desire to continue any longer\r\nin this fortuit confusion and commixtion? or why should I take care for\r\nanything else, but that as soon as may be I may be earth again? And\r\nwhy should I trouble myself any more whilst I seek to please the Gods?\r\nWhatsoever I do, dispersion is my end, and will come upon me whether I\r\nwill or no. But if the latter be, then am not I religious in vain;\r\nthen will I be quiet and patient, and put my trust in Him, who is the\r\nGovernor of all.",
@@ -9576,8 +9530,7 @@
      "used": true,
      "feeds": [
       "c2",
-      "c5",
-      "single"
+      "c5"
      ],
      "why": null,
      "text": "The nature of the universe did once certainly before it was\r\ncreated, whatsoever it hath done since, deliberate and so resolve upon\r\nthe creation of the world. Now since that time, whatsoever it is, that\r\nis and happens in the world, is either but a consequent of that one and\r\nfirst deliberation: or if so be that this ruling rational part of the\r\nworld, takes any thought and care of things particular, they are surely\r\nhis reasonable and principal creatures, that are the proper object of\r\nhis particular care and providence. This often thought upon, will much\r\nconduce to thy tranquillity.",
@@ -9611,8 +9564,7 @@
      "words": 65,
      "used": true,
      "feeds": [
-      "c2",
-      "single"
+      "c2"
      ],
      "why": null,
      "text": "The matter itself, of which the universe doth consist, is of itself\r\nvery tractable and pliable. That rational essence that doth govern it,\r\nhath in itself no cause to do evil. It hath no evil in itself; neither\r\ncan it do anything that is evil: neither can anything be hurt by it. And\r\nall things are done and determined according to its will and prescript.",
@@ -10332,6 +10284,28 @@
         "gives": [
          "That something harmful comes about need not mean that harm was intended"
         ]
+       },
+       {
+        "id": "6.1b",
+        "ref": "6.1",
+        "quote": "nothing is harmed by it",
+        "at": 184,
+        "start": 184,
+        "end": 207,
+        "in": "c2",
+        "follows": "Nothing is harmed by the reason that governs the world.",
+        "note": "Marcus denies that the governing reason itself harms anything. That leaves open how harm can follow from something it brings about."
+       },
+       {
+        "id": "7.44a",
+        "ref": "7.44",
+        "quote": "or even the most important things, the ones at which the ruling part of the universe directs a particular impulse, are irrational",
+        "at": 138,
+        "start": 138,
+        "end": 267,
+        "in": "c2",
+        "follows": "Marcus asks whether even events at which the world’s ruling part directly aims could lack a rational purpose.",
+        "note": "Marcus tests his distinction by asking whether even the events at which the ruling part directly aims could be irrational."
        }
       ]
      },
@@ -10558,6 +10532,17 @@
          "Remembering how the world is governed steadies me",
          "If the world is an order and not a jumble, I feel reverence, I stand firm and I take heart, trusting the reason that governs it"
         ]
+       },
+       {
+        "id": "6.8b",
+        "ref": "6.8",
+        "quote": "Now if it is the first, why do I even want to spend my time in a random compound and a jumble of that kind?",
+        "at": 337,
+        "start": 337,
+        "end": 444,
+        "in": "c5",
+        "follows": "Marcus asks why he would want to stay if the world were a jumble ruled by chance.",
+        "note": "The calm described here depends on seeing an order in the world. Marcus also asks what would make him want to stay in a world ruled by chance."
        }
       ]
      }
@@ -10575,48 +10560,6 @@
       "t": "I can recognise what deserves reverence in myself by asking what it is in me that directs the rest.",
       "why": "Marcus looks at what directs the whole and asks us to give the same kind of reverence to what directs everything else in us.",
       "follows": "I should honour what is supreme in the world, and likewise what is supreme in me."
-     },
-     {
-      "id": "6.1b",
-      "ref": "6.1",
-      "quote": "nothing is harmed by it",
-      "at": 184,
-      "start": 184,
-      "end": 207,
-      "in": "single",
-      "label": "A strong claim",
-      "t": "How far does Marcus’s confidence in the reason governing the world extend?",
-      "why": "Single source 6.1: “nothing is harmed by it”. This is a judgement about the governing reason. It does not deny that things called harm occur.",
-      "follows": "Nothing is harmed by the reason that governs the world.",
-      "source_note": true
-     },
-     {
-      "id": "7.44a",
-      "ref": "7.44",
-      "quote": "or even the most important things, the ones at which the ruling part of the universe directs a particular impulse, are irrational",
-      "at": 138,
-      "start": 138,
-      "end": 267,
-      "in": "single",
-      "label": "The second of two cases",
-      "t": "Could even the events at which the world’s ruling part directly aims be irrational? Marcus asks what accepting that possibility would mean.",
-      "why": "This is the second side of a dilemma in 7.44. The other side holds that everything now comes about as a consequence of the original impulse that formed the world.",
-      "follows": "Marcus asks whether even events at which the world’s ruling part directly aims could lack a rational purpose.",
-      "source_note": true
-     },
-     {
-      "id": "6.8b",
-      "ref": "6.8",
-      "quote": "Now if it is the first, why do I even want to spend my time in a random compound and a jumble of that kind?",
-      "at": 337,
-      "start": 337,
-      "end": 444,
-      "in": "single",
-      "label": "The other case",
-      "t": "Marcus lets the possibility of a world governed by chance become a personal question.",
-      "why": "This question belongs to the chance side of Marcus’s contrast between disorder and providence. Article 3 gives his more practical response to that possibility.",
-      "follows": "Marcus asks why he would want to stay if the world were a jumble ruled by chance.",
-      "source_note": true
      }
     ],
     "decisions": [
@@ -12655,15 +12598,13 @@
      "asks": "The ground for the statement.",
      "items": [
       "c1",
-      "6.38a",
-      "4.19d"
+      "6.38a"
      ],
      "claims": [
       "c1"
      ],
      "single": [
-      "6.38a",
-      "4.19d"
+      "6.38a"
      ]
     },
     {
@@ -13680,6 +13621,17 @@
        "gives": [
         "what suits the whole suits me too"
        ]
+      },
+      {
+       "id": "4.19d",
+       "ref": "4.19",
+       "quote": "All things from you, all things in you, all things into you.",
+       "at": 181,
+       "start": 181,
+       "end": 241,
+       "in": "c2",
+       "follows": "All things come from nature, are in nature and go into nature.",
+       "note": "Marcus addresses the nature whose workings he welcomes. He pictures everything coming from it, existing in it and returning to it."
       }
      ]
     }
@@ -13699,20 +13651,6 @@
      "follows": "Each power keeps to its own part; the parts differ and work together towards the same thing."
     },
     {
-     "id": "4.19d",
-     "ref": "4.19",
-     "quote": "All things from you, all things in you, all things into you.",
-     "at": 181,
-     "start": 181,
-     "end": 241,
-     "in": "single",
-     "label": "One source",
-     "t": "In his address to nature, Marcus follows a thing from its origin to its return.",
-     "why": "Only this passage says it. It names a source, a place and a destination; it does not say that things work towards an end.",
-     "follows": "All things come from nature, are in nature and go into nature.",
-     "source_note": true
-    },
-    {
      "id": "4.19e",
      "ref": "4.19",
      "quote": "One man says, “Dear city of Cecrops.” But you, will you not say, “Dear city of Zeus”?",
@@ -13721,10 +13659,9 @@
      "end": 327,
      "in": "single",
      "label": "Words for the world",
-     "t": "Could I speak of the whole world with the affection I feel for my own city?",
+     "t": "I know what it is to love my own city. I can try addressing the world with that same affection.",
      "why": "Only this passage gives words to say. They are kept as the article’s practice.",
-     "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”.",
-     "source_note": true
+     "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”."
     },
     {
      "id": "5.7a",
@@ -13862,7 +13799,7 @@
    "decisions": [
     "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. In modern editions 10.21 is 10.20, 10.22 is 10.21, 4.19 is 4.23, 6.38 is 6.43 and 8.54 is 8.57; 5.7 is the same.",
     "Reads “the nature of the whole” (10.21), the universe and nature addressed in 4.19, and the universe of 10.22 as one whole.",
-    "Keeps to two claims, each resting on two passages. In claim 2 the words the two share, “I take the universe’s side”, are the editor’s summary of two sentences spoken to the universe. The parts of the world working together (6.38) and all things from, in and into nature (4.19) are each said by one passage and stand alone.",
+    "Claim 2 draws on two passages that address the universe. In 4.19 Marcus pictures everything coming from nature and returning to it. The cooperation of the parts of the world in 6.38 has its own reading.",
     "Withdraws the earlier claim that I pray “for everyone, not for myself alone”. It rested on a clause Casaubon added to 5.7; the Greek ends at “simply and like a free person”.",
     "Reads “Dear city of Zeus” (4.19) as said of the world. The Greek does not say what the city of Zeus is.",
     "Leaves out two parts of 10.22: the poet’s line at its start, and its last sentence, a remark on a Greek turn of phrase."
@@ -14184,6 +14121,17 @@
         "gives": [
          "what suits the whole suits me too"
         ]
+       },
+       {
+        "id": "4.19d",
+        "ref": "4.19",
+        "quote": "All things from you, all things in you, all things into you.",
+        "at": 181,
+        "start": 181,
+        "end": 241,
+        "in": "c2",
+        "follows": "All things come from nature, are in nature and go into nature.",
+        "note": "Marcus addresses the nature whose workings he welcomes. He pictures everything coming from it, existing in it and returning to it."
        }
       ]
      }
@@ -14203,20 +14151,6 @@
       "follows": "Each power keeps to its own part; the parts differ and work together towards the same thing."
      },
      {
-      "id": "4.19d",
-      "ref": "4.19",
-      "quote": "All things from you, all things in you, all things into you.",
-      "at": 181,
-      "start": 181,
-      "end": 241,
-      "in": "single",
-      "label": "One source",
-      "t": "In his address to nature, Marcus follows a thing from its origin to its return.",
-      "why": "Marcus is addressing nature directly. The repeated “you” gathers the origin, present place and destination of things into one address.",
-      "follows": "All things come from nature, are in nature and go into nature.",
-      "source_note": true
-     },
-     {
       "id": "4.19e",
       "ref": "4.19",
       "quote": "One man says, “Dear city of Cecrops.” But you, will you not say, “Dear city of Zeus”?",
@@ -14225,10 +14159,9 @@
       "end": 327,
       "in": "single",
       "label": "Words for the world",
-      "t": "Could I speak of the whole world with the affection I feel for my own city?",
+      "t": "I know what it is to love my own city. I can try addressing the world with that same affection.",
       "why": "Cecrops stands for Athens. Zeus’s city gives Marcus a way to imagine extending that local affection to the world as a whole.",
-      "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”.",
-      "source_note": true
+      "follows": "If one man can call Athens dear, I am asked to say “Dear city of Zeus”."
      },
      {
       "id": "5.7a",

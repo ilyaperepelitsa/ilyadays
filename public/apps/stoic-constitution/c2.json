@@ -6066,16 +6066,13 @@
      "asks": "The ground for the statement.",
      "items": [
       "c1",
-      "c2",
-      "11.31d"
+      "c2"
      ],
      "claims": [
       "c1",
       "c2"
      ],
-     "single": [
-      "11.31d"
-     ]
+     "single": []
     },
     {
      "key": "action",
@@ -6085,7 +6082,6 @@
       "c4",
       "c5",
       "c6",
-      "7.21b",
       "8.7b"
      ],
      "claims": [
@@ -6094,7 +6090,6 @@
       "c6"
      ],
      "single": [
-      "7.21b",
       "8.7b"
      ]
     },
@@ -7351,6 +7346,17 @@
        "gives": [
         "I practise finding words to answer a thought as soon as I catch it"
        ]
+      },
+      {
+       "id": "7.21b",
+       "ref": "7.21",
+       "quote": "The wrong that person did, leave it there, where the wrong came to be.",
+       "at": 272,
+       "start": 272,
+       "end": 342,
+       "in": "c3",
+       "follows": "Marcus tells himself to leave the wrong where it came to be.",
+       "note": "One occasion to answer an impression is the memory of a wrong. Marcus tells himself to leave the wrong where it arose."
       }
      ]
     },
@@ -7449,6 +7455,17 @@
        "gives": [
         "Desire itself is something I can let die away"
        ]
+      },
+      {
+       "id": "11.31d",
+       "ref": "11.31",
+       "quote": "is not about just anything, but about being mad or not",
+       "at": 418,
+       "start": 418,
+       "end": 472,
+       "in": "c4",
+       "follows": "Epictetus says the contest is about being mad or not, not about some ordinary matter.",
+       "note": "In the passage Marcus quotes, Epictetus calls what is at stake in this discipline our very sanity."
       }
      ]
     },
@@ -7596,34 +7613,6 @@
    ],
    "single": [
     {
-     "id": "11.31d",
-     "ref": "11.31",
-     "quote": "is not about just anything, but about being mad or not",
-     "at": 418,
-     "start": 418,
-     "end": 472,
-     "in": "single",
-     "label": "What is at stake",
-     "t": "What does Epictetus say is at stake here?",
-     "why": "Marcus is quoting Epictetus. These words say what is at stake in the contest Epictetus has just named.",
-     "follows": "Epictetus says the contest is about being mad or not, not about some ordinary matter.",
-     "source_note": true
-    },
-    {
-     "id": "7.21b",
-     "ref": "7.21",
-     "quote": "The wrong that person did, leave it there, where the wrong came to be.",
-     "at": 272,
-     "start": 272,
-     "end": 342,
-     "in": "single",
-     "label": "Another’s wrong",
-     "t": "Can I leave a wrong where it arose without letting it occupy my mind?",
-     "why": "Marcus’s instruction is about where to leave a wrong. The image of place leaves open what it would mean to carry the act away in our own thoughts.",
-     "follows": "Marcus tells himself to leave the wrong where it came to be.",
-     "source_note": true
-    },
-    {
      "id": "8.7b",
      "ref": "8.7",
      "quote": "But it is possible not to be angry with the insensitive and the ungrateful, and more than that, to care for them.",
@@ -7672,8 +7661,7 @@
      "words": 107,
      "used": true,
      "feeds": [
-      "c3",
-      "single"
+      "c3"
      ],
      "why": null,
      "text": "Wipe off all opinion stay the force and violence of unreasonable\r\nlusts and affections: circumscribe the present time examine whatsoever\r\nit be that is happened, either to thyself or to another: divide all\r\npresent objects, either in that which is formal or material think of the\r\nlast hour. That which thy neighbour hath committed, where the guilt of\r\nit lieth, there let it rest. Examine in order whatsoever is spoken. Let\r\nthy mind penetrate both into the effects, and into the causes. Rejoice\r\nthyself with true simplicity, and modesty; and that all middle things\r\nbetween virtue and vice are indifferent unto thee. Finally, love\r\nmankind; obey God.",
@@ -7779,8 +7767,7 @@
      "used": true,
      "feeds": [
       "c1",
-      "c4",
-      "single"
+      "c4"
      ],
      "why": null,
      "text": "'Of the free will there is no thief or robber:' out of Epictetus;\r\nWhose is this also: that we should find a certain art and method of\r\nassenting; and that we should always observe with great care and heed\r\nthe inclinations of our minds, that they may always be with their due\r\nrestraint and reservation, always charitable, and according to the\r\ntrue worth of every present object. And as for earnest longing, that we\r\nshould altogether avoid it: and to use averseness in those things only,\r\nthat wholly depend of our own wills. It is not about ordinary petty\r\nmatters, believe it, that all our strife and contention is, but whether,\r\nwith the vulgar, we should be mad, or by the help of philosophy wise and\r\nsober, said he.",
@@ -7884,7 +7871,7 @@
     "Calls the section “Wiping out impressions, checking impulses” instead of “Clearing away opinion and impulse”. No passage speaks of opinion; seven speak of impressions or impulses.",
     "Puts 11.17’s four “turns” of the ruling part beside impressions in claim 3. Only the first turn, an imagining, is a kind of impression; the claim names both.",
     "Explains “with a reservation” as “on condition that nothing prevents it” in the statement and as “if nothing prevents it” in claim 4. That is the Stoic sense the translators give for the word; no passage says it in these words. 6.45 shows it in use: when blocked, I was not desiring what is impossible (claim 6).",
-    "Reads 11.31 as Marcus’s own rule, though he gives it as the words of Epictetus.",
+    "Marcus draws on Epictetus’s advice about choice, impulse and desire in 11.31.",
     "Takes 11.17’s “rough or smooth movements” as the body’s pains and pleasures, as the translators do, and says “pains or pleasures” in the article; the quote keeps Marcus’s words. The wording of the Greek there has been doubted.",
     "Keeps “If you guard yourself at every hour so as to be free” in 8.50 as the translators give it. They note, from memory and unchecked, that the verb has been doubted and “grow” proposed; with that reading, “guard myself at every hour” in claim 2 would lose its backing.",
     "Leaves out, as repeats or as off this section’s topic: most of 7.21’s other commands (the puppet strings, drawing a line around the present time, the last hour, taking a thing apart into cause and matter, which is Article 4’s, and the closing words on simplicity and following god); 11.31’s “art for giving assent” and its rule on aversion; 8.27’s “Remember this power in accordance with nature”; and 8.7’s being above petty reputation."
@@ -8434,6 +8421,17 @@
         "gives": [
          "I practise finding words to answer a thought as soon as I catch it"
         ]
+       },
+       {
+        "id": "7.21b",
+        "ref": "7.21",
+        "quote": "The wrong that person did, leave it there, where the wrong came to be.",
+        "at": 272,
+        "start": 272,
+        "end": 342,
+        "in": "c3",
+        "follows": "Marcus tells himself to leave the wrong where it came to be.",
+        "note": "One occasion to answer an impression is the memory of a wrong. Marcus tells himself to leave the wrong where it arose."
        }
       ]
      },
@@ -8531,6 +8529,17 @@
         "gives": [
          "Desire itself is something I can let die away"
         ]
+       },
+       {
+        "id": "11.31d",
+        "ref": "11.31",
+        "quote": "is not about just anything, but about being mad or not",
+        "at": 418,
+        "start": 418,
+        "end": 472,
+        "in": "c4",
+        "follows": "Epictetus says the contest is about being mad or not, not about some ordinary matter.",
+        "note": "In the passage Marcus quotes, Epictetus calls what is at stake in this discipline our very sanity."
        }
       ]
      },
@@ -8675,34 +8684,6 @@
     ],
     "single": [
      {
-      "id": "11.31d",
-      "ref": "11.31",
-      "quote": "is not about just anything, but about being mad or not",
-      "at": 418,
-      "start": 418,
-      "end": 472,
-      "in": "single",
-      "label": "What is at stake",
-      "t": "What does Epictetus say is at stake here?",
-      "why": "Marcus is quoting Epictetus. These words say what is at stake in the contest Epictetus has just named.",
-      "follows": "Epictetus says the contest is about being mad or not, not about some ordinary matter.",
-      "source_note": true
-     },
-     {
-      "id": "7.21b",
-      "ref": "7.21",
-      "quote": "The wrong that person did, leave it there, where the wrong came to be.",
-      "at": 272,
-      "start": 272,
-      "end": 342,
-      "in": "single",
-      "label": "Another’s wrong",
-      "t": "Can I leave a wrong where it arose without letting it occupy my mind?",
-      "why": "Marcus’s instruction is about where to leave a wrong. The image of place leaves open what it would mean to carry the act away in our own thoughts.",
-      "follows": "Marcus tells himself to leave the wrong where it came to be.",
-      "source_note": true
-     },
-     {
       "id": "8.7b",
       "ref": "8.7",
       "quote": "But it is possible not to be angry with the insensitive and the ungrateful, and more than that, to care for them.",
@@ -8807,15 +8788,13 @@
      "asks": "The ground for the statement.",
      "items": [
       "c2",
-      "5.3c",
-      "5.3b"
+      "5.3c"
      ],
      "claims": [
       "c2"
      ],
      "single": [
-      "5.3c",
-      "5.3b"
+      "5.3c"
      ]
     },
     {
@@ -9778,7 +9757,7 @@
      "id": "c1",
      "number": 2,
      "role": "Talk does not move me",
-     "t": "What people say about a good act cannot relieve me of doing it. An emerald keeps its colour whatever anyone says about it.",
+     "t": "What people say about a good act cannot relieve me of doing it. An emerald keeps its colour whatever anyone says about it. Following my own nature and following the nature of the whole take me down the same road.",
      "shared": "The emerald gives a likeness for constancy. The other two passages test it in the case of someone who acts well and meets with blame.",
      "changed": "5.3 speaks of a word or deed that accords with nature; the claim calls it acting well, in 7.24’s words. 7.12 names gold, emerald and purple; the claim keeps the emerald, the one named in the saying itself.",
      "passages": [
@@ -9828,6 +9807,19 @@
        "follows": "When I say or do what accords with nature, the blame and talk that come afterwards from some people should not pull me away from it.",
        "gives": [
         "What people say about a good act cannot relieve me of doing it"
+       ]
+      },
+      {
+       "id": "5.3b",
+       "ref": "5.3",
+       "quote": "go the straight road right through, following your own nature and the common nature; and the road of these two is one.",
+       "at": 397,
+       "start": 397,
+       "end": 515,
+       "in": "c1",
+       "follows": "I should go straight on following my own nature and the common nature, and the two take one road.",
+       "gives": [
+        "Following my own nature and following the nature of the whole take me down the same road."
        ]
       }
      ]
@@ -10131,20 +10123,6 @@
      "t": "Someone’s criticism tells me that they have judged and acted on their judgment. It does not settle what I ought to do next.",
      "why": "It is the one reason the section gives for not heeding blame, and only 5.3 gives it.",
      "follows": "Other people judge and act from their own minds and impulses, and I need not keep looking at what moves them."
-    },
-    {
-     "id": "5.3b",
-     "ref": "5.3",
-     "quote": "go the straight road right through, following your own nature and the common nature; and the road of these two is one.",
-     "at": 397,
-     "start": 397,
-     "end": 515,
-     "in": "single",
-     "label": "One road",
-     "t": "What would it mean for my path to be the same as that of the whole?",
-     "why": "Only this passage joins my own nature to the common nature.",
-     "follows": "I should go straight on following my own nature and the common nature, and the two take one road.",
-     "source_note": true
     },
     {
      "id": "10.18a",
@@ -10510,7 +10488,7 @@
     "Reads 5.3’s “word and deed that accords with nature” as acting well, in 7.24’s words, and “the blame or the talk” that follows as being spoken ill of. 7.24’s first sentence is a saying Marcus quotes; it is taken as a rule he adopts.",
     "Reads 3.6’s “upright, not set upright” as standing by oneself, and pairs it with 4.40’s headland that “stands” and with 7.24’s mind that should order itself “by itself”."
    ],
-   "limit": "The statement joins two halves that the passages do not join: holding firm against talk, and giving way to someone who sets me right. The editor reads them as one rule, that only reasons move me, but no passage says so. The practices of speaking and bearing (8.28, 7.32) and of entering another mind (6.48, 8.58) are loosely tied to the statement. The Why column holds two related demands (my mind must stand by itself; I follow my own and the common nature) and one stated reason, from 5.3: other people have their own ruling part. Article 27’s claim 4 (wanting others’ good opinion goes against myself) is near claim 4 here, and Article 19’s claim 5 (if someone despises me, that is for them to see to) is near claim 1. Article 23 says what claim 1 says, for the case of those I work for speaking ill of me; Article 29 says what claim 2 says, from 7.9 (I am upright on my own, not held upright). Article 12’s claim 2 says I do not spend my life guessing what others say or think unless it serves the common good; claim 5 here, attending to the one who speaks, is that exception at work. What this article adds is being set right: I change my mind for reasons, and only for them.",
+   "limit": "The statement joins two halves that the passages do not join: holding firm against talk, and giving way to someone who sets me right. The editor reads them as one rule, that only reasons move me, but no passage says so. The practices of speaking and bearing (8.28, 7.32) and of entering another mind (6.48, 8.58) are loosely tied to the statement. The Why column asks my mind to stand on its own. In 5.3 other people have their own ruling part, and claim 1 draws on the common path of my nature and the nature of the whole. Article 27’s claim 4 (wanting others’ good opinion goes against myself) is near claim 4 here, and Article 19’s claim 5 (if someone despises me, that is for them to see to) is near claim 1. Article 23 says what claim 1 says, for the case of those I work for speaking ill of me; Article 29 says what claim 2 says, from 7.9 (I am upright on my own, not held upright). Article 12’s claim 2 says I do not spend my life guessing what others say or think unless it serves the common good; claim 5 here, attending to the one who speaks, is that exception at work. What this article adds is being set right: I change my mind for reasons, and only for them.",
    "marcus_revision": {
     "statement": {
      "t": "Whatever anyone says, I must be good, and I change my mind when someone sets me right.",
@@ -10588,7 +10566,7 @@
       "id": "c1",
       "number": 2,
       "role": "Talk does not move me",
-      "t": "What people say about a good act cannot relieve me of doing it. An emerald keeps its colour whatever anyone says about it.",
+      "t": "What people say about a good act cannot relieve me of doing it. An emerald keeps its colour whatever anyone says about it. Following my own nature and following the nature of the whole take me down the same road.",
       "shared": "The emerald gives a likeness for constancy. The other two passages test it in the case of someone who acts well and meets with blame.",
       "passages": [
        "7.12",
@@ -10637,6 +10615,19 @@
         "follows": "When I say or do what accords with nature, the blame and talk that come afterwards from some people should not pull me away from it.",
         "gives": [
          "What people say about a good act cannot relieve me of doing it"
+        ]
+       },
+       {
+        "id": "5.3b",
+        "ref": "5.3",
+        "quote": "go the straight road right through, following your own nature and the common nature; and the road of these two is one.",
+        "at": 397,
+        "start": 397,
+        "end": 515,
+        "in": "c1",
+        "follows": "I should go straight on following my own nature and the common nature, and the two take one road.",
+        "gives": [
+         "Following my own nature and following the nature of the whole take me down the same road."
         ]
        }
       ]
@@ -10936,20 +10927,6 @@
       "follows": "Other people judge and act from their own minds and impulses, and I need not keep looking at what moves them."
      },
      {
-      "id": "5.3b",
-      "ref": "5.3",
-      "quote": "go the straight road right through, following your own nature and the common nature; and the road of these two is one.",
-      "at": 397,
-      "start": 397,
-      "end": 515,
-      "in": "single",
-      "label": "One road",
-      "t": "What would it mean for my path to be the same as that of the whole?",
-      "why": "Marcus presents the two natures as directions along one road. This is the reason he can name both when telling himself how to go on.",
-      "follows": "I should go straight on following my own nature and the common nature, and the two take one road.",
-      "source_note": true
-     },
-     {
       "id": "10.18a",
       "ref": "10.18",
       "quote": "No longer to discuss at all what the good man is like, but to be one.",
@@ -11096,13 +11073,10 @@
      "key": "practice",
      "name": "Practice",
      "asks": "An exercise I can repeat.",
-     "items": [
-      "9.42b"
-     ],
+     "items": [],
      "claims": [],
-     "single": [
-      "9.42b"
-     ]
+     "single": [],
+     "empty": "Attention to the means of acting belongs with the claim about the work at hand."
     },
     {
      "key": "breaks",
@@ -11593,7 +11567,7 @@
      "id": "c1",
      "number": 1,
      "role": "Attention to the act alone",
-     "t": "I keep my attention on what the work before me requires. If the sailors blamed me while I was steering, their safety would still be my concern.",
+     "t": "I keep my attention on what the work before me requires. If the sailors blamed me while I was steering, their safety would still be my concern. That includes attending to the means I am using to do the work.",
      "shared": "The helmsman and doctor illustrate what it means to attend to the present work: each knows whose safety or health is at stake.",
      "changed": "9.42 is an instruction with no subject and 6.50 a question about an imagined case; the claim states both in the first person. 6.50’s “how I myself might bring about” is read as the act being done now. In 9.42 the word “only” covers the act and the instrument together; the claim takes the act, and the instrument stands as a said-once item. 6.32 is not in the claim: it shares the doctor with 6.50 but says nothing of attention.",
      "passages": [
@@ -11629,6 +11603,19 @@
         "I keep my attention on what the work before me requires",
         "If the sailors blamed me while I was steering, their safety would still be my concern"
        ]
+      },
+      {
+       "id": "9.42b",
+       "ref": "9.42",
+       "quote": "and with the instrument through which you act",
+       "at": 78,
+       "start": 78,
+       "end": 123,
+       "in": "c1",
+       "follows": "I am to be occupied also with the instrument through which I act.",
+       "gives": [
+        "That includes attending to the means I am using to do the work."
+       ]
       }
      ]
     }
@@ -11659,20 +11646,6 @@
      "t": "Would I trust a doctor who treated the rules of medicine as lightly as I sometimes treat the dictates of reason?",
      "why": "Only this passage gives a ground. It sets the reason of a craft beside a person’s own reason and uses one word, “reason”, for both; the line adds “the rule their work is done by” only to say what the reason of a craft is. It argues from the smaller thing to the greater and does not call reason a craft.",
      "follows": "A human being’s own reason, shared with the gods, deserves at least the respect a builder or a doctor has for the reason of a craft."
-    },
-    {
-     "id": "9.42b",
-     "ref": "9.42",
-     "quote": "and with the instrument through which you act",
-     "at": 78,
-     "start": 78,
-     "end": 123,
-     "in": "single",
-     "label": "The instrument",
-     "t": "A question to keep at hand while working: what am I using to do this?",
-     "why": "Only this passage names an instrument, and it does not say which one: the body, the mind, or the tool in hand. It is kept as a point of attention I can return to at any moment.",
-     "follows": "I am to be occupied also with the instrument through which I act.",
-     "source_note": true
     }
    ],
    "members": [
@@ -11701,8 +11674,7 @@
      "words": 25,
      "used": true,
      "feeds": [
-      "c1",
-      "single"
+      "c1"
      ],
      "why": null,
      "text": "It is common to all trades and professions to mind and intend that\r\nonly, which now they are about, and the instrument whereby they work.",
@@ -11733,7 +11705,7 @@
     "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. 6.32 is 6.35 in modern editions and 6.50 is 6.55; 9.42 is the end of 9.41, the last words of one sentence and the sentence after it.",
     "States in the first person what 6.32 only asks. No passage says “I keep to my own reason”: 6.32 sets the reason of a craft beside a person’s own reason and asks whether the second deserves less respect. It does not call reason a craft, and it does not say that I adapt to others as craftsmen do; the “craft” of the title is a picture, not a claim that reason is one.",
     "Reads 6.50 with “I” as the one who attends. The Greek quoted is Leopold’s edition of 1908 in its Perseus copy, which prints the first-person ἐνεργοίην, “I myself might bring about”. Even so, ἂν προσεῖχον can be third person plural, “would they be attending”, with the sailors and the sick still the subject, and the translators’ notes give both that reading and a third-person form of the second verb. Taking ἂν προσεῖχον as first person is allowed by the printed Greek but not required. On the other reading, 6.50 still supports “speak ill of me” but not “I attend only”, and no claim of the article would rest on two passages.",
-    "Lets two of the three parts of the statement rest on one passage each: the likeness on 6.32, the abuse on 6.50. This breaks the rule that every part of the statement rests on at least two passages, and is left for the owner to approve: of the section’s three passages only two say the same thing, so no more is available. Does not quote the opening words of 9.42, “… is common to every school”, because their subject comes before the point where the passage begins; places the instrument of 9.42 under Practice, although the Greek leaves open which instrument is meant."
+    "Lets two of the three parts of the statement rest on one passage each: the likeness on 6.32, the abuse on 6.50. This breaks the rule that every part of the statement rests on at least two passages, and is left for the owner to approve: of the section’s three passages only two say the same thing, so no more is available. Does not quote the opening words of 9.42, “… is common to every school”, because their subject comes before the point where the passage begins; includes the instrument mentioned in 9.42 in claim 1, although the Greek leaves open which instrument is meant."
    ],
    "limit": "The section’s three passages yield one claim that two of them share, and it depends on reading ἂν προσεῖχον in 6.50 as first person (“would I be attending”), which the printed Greek allows but does not require; on the third-person reading, no claim here rests on two passages. That claim, attending to my work alone when those I work for speak ill of me, is already Article 22’s claim 1 (when I act well and am spoken ill of, I do not let the blame or the talk pull me away), and Article 2 already says that my work is the act itself. What this article adds is only the likeness to a craft from 6.32, that I owe my own reason at least the respect a builder or a doctor gives the reason of the craft, which Article 24’s claim 1 (I treat living as a skill, learned by training) comes near from another side.",
    "marcus_revision": {
@@ -11875,7 +11847,7 @@
       "id": "c1",
       "number": 1,
       "role": "Attention to the act alone",
-      "t": "I keep my attention on what the work before me requires. If the sailors blamed me while I was steering, their safety would still be my concern.",
+      "t": "I keep my attention on what the work before me requires. If the sailors blamed me while I was steering, their safety would still be my concern. That includes attending to the means I am using to do the work.",
       "shared": "The helmsman and doctor illustrate what it means to attend to the present work: each knows whose safety or health is at stake.",
       "passages": [
        "9.42",
@@ -11910,6 +11882,19 @@
          "I keep my attention on what the work before me requires",
          "If the sailors blamed me while I was steering, their safety would still be my concern"
         ]
+       },
+       {
+        "id": "9.42b",
+        "ref": "9.42",
+        "quote": "and with the instrument through which you act",
+        "at": 78,
+        "start": 78,
+        "end": 123,
+        "in": "c1",
+        "follows": "I am to be occupied also with the instrument through which I act.",
+        "gives": [
+         "That includes attending to the means I am using to do the work."
+        ]
        }
       ]
      }
@@ -11940,20 +11925,6 @@
       "t": "Would I trust a doctor who treated the rules of medicine as lightly as I sometimes treat the dictates of reason?",
       "why": "Marcus uses the same word for the reason proper to a craft and the reason human beings share with the gods. He expects at least as much respect for the latter.",
       "follows": "A human being’s own reason, shared with the gods, deserves at least the respect a builder or a doctor has for the reason of a craft."
-     },
-     {
-      "id": "9.42b",
-      "ref": "9.42",
-      "quote": "and with the instrument through which you act",
-      "at": 78,
-      "start": 78,
-      "end": 123,
-      "in": "single",
-      "label": "The instrument",
-      "t": "A question to keep at hand while working: what am I using to do this?",
-      "why": "This continues the instruction to attend to what we are doing now. Marcus leaves open what the instrument through which we act might be.",
-      "follows": "I am to be occupied also with the instrument through which I act.",
-      "source_note": true
      }
     ],
     "decisions": [

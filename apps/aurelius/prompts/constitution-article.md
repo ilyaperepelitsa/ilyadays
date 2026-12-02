@@ -25,13 +25,14 @@ are close; that is a reason to look for shared statements, not proof that they s
    aligned into one, an argument by cases, a likeness, a rule with its hardest case. Keep that
    explanation outside the article text. Then place every claim under one of the five fixed labels
    (rule 7 below).
-5. **Keep single witnesses apart.** What only one passage says goes under “said once” with the
-   reason. Give it a reading that earns its place alongside the source, such as a specific occasion
-   to use the advice or a question the image helps answer. When a saying is best heard in its own
-   words, set `source_note: true`: `quote` supplies the attributed excerpt and `t` supplies a
-   separate reading note or question. Preserve the speaker when Marcus is quoting someone else.
-6. **Account for every passage.** Each one either feeds a claim, is quoted alone, or is set aside
-   with a reason.
+5. **Place each quotation where it earns its keep.** If it explains or qualifies an existing
+   claim, put the exact excerpt in that claim’s support and map any new wording to it.
+   Keep a “said once” item when it offers a distinct reading a reader can use on its own.
+   Give it a concrete occasion, decision or test. A repeated quotation or a question that
+   merely asks what the quotation means does not earn a subarticle.
+6. **Account for every passage.** Keep a relevant excerpt that supplies only context in the
+   article’s optional `references` list with its `id`, exact `quote` and `follows`. Preserve
+   attribution when Marcus quotes someone else. Give a reason for passages set aside.
 7. **List the editor's decisions and the article's limit.**
 
 Output: an entry in `content/aurelius/constitution.json` (schema 3). The build

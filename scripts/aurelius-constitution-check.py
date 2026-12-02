@@ -197,7 +197,7 @@ def case_edition_selection(page, base, port):
         if picked(page, 1) != ['a member']:
             problems.append('switching editions cleared or moved “a member”')
         problems.extend(agree(page, 1))
-    new_saying = card.locator('.sg[data-k="single-1-11.7i"]')
+    new_saying = card.locator('.sg[data-k="single-1-5.15d"]')
     new_saying.click()
     voice(page)
     if new_saying.count() or page.evaluate('state.sel !== null'):
@@ -226,25 +226,36 @@ def case_edition_selection(page, base, port):
 
 
 def case_independent_sayings(page, base, port):
-    """Article 29 credits four independent sources and keeps each reading with its own excerpt."""
+    """Article 29 has three independent readings and one contextual source. The branch qualifies claim 5."""
     problems = []
     for lang in ('en', 'ru'):
         for voice_query in ('', '&with=seneca'):
-            page.goto(base + '?lang=' + lang + voice_query + '#article-29')
+            mode = '?lang=' + lang + voice_query
+            page.goto(base + mode + '#article-29')
             article = page.locator('#article-29')
-            notes = article.locator('.source-note')
-            notes.first.wait_for()
-            if notes.count() != 4:
-                problems.append(f'{lang}{voice_query}: expected four attributed sayings, found {notes.count()}')
-                continue
-            for note in notes.all():
-                words = note.locator('blockquote .sg')
-                ref = words.get_attribute('data-refs')
-                if ref not in note.locator('.fused').inner_text() or not note.locator('.reading-note').inner_text().strip():
-                    problems.append(f'{lang}{voice_query}: the reading or attribution for {ref} is missing')
-                words.click()
-                if note.locator('.trace .pair').get_attribute('data-ref') != ref:
-                    problems.append(f'{lang}{voice_query}: {ref} opens the wrong source')
+            readings = article.locator('.once .sent .sg')
+            readings.first.wait_for()
+            refs = {reading.get_attribute('data-refs') for reading in readings.all()}
+            if refs != {'6.49', '7.9', '6.5'} or readings.count() != 3:
+                problems.append(f'{mode}: unexpected independent readings {refs}')
+            for reading in readings.all():
+                ref = reading.get_attribute('data-refs')
+                reading.click()
+                evidence = article.locator('.once .trace .pair')
+                if evidence.get_attribute('data-ref') != ref or evidence.locator('mark').inner_text() == reading.inner_text():
+                    problems.append(f'{mode}: reading {ref} needs its own text and exact evidence')
+            sources = article.locator('.article-references')
+            sources.locator('summary').click()
+            stone = sources.locator('[data-anchor="reference-29-9.15a"]')
+            if '9.15' not in stone.locator('figcaption').inner_text() or not stone.locator('mark').is_visible():
+                problems.append(f'{mode}: missing stone passage in the article sources')
+            page.goto(base + mode + '&at=1.s:11.7i#article-1')
+            branch = page.locator('#article-1 [data-anchor="1:c5"]')
+            quote = branch.locator('[data-anchor="p1:11.7i"] mark')
+            quote.wait_for()
+            phrase = branch.locator('.sg').filter(has_text='после примирения' if lang == 'ru' else 'after reconciliation')
+            if phrase.get_attribute('data-refs') != '11.7' or not quote.inner_text().strip():
+                problems.append(f'{mode}: the restored bond does not trace to 11.7')
     return problems
 
 

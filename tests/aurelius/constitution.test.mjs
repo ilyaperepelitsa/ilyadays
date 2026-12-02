@@ -93,7 +93,7 @@ test('articles are numbered without gaps, each from its own section, in chapter 
   }
 });
 
-const piecesOf = (article) => [...article.claims.flatMap((claim) => claim.support), ...article.single];
+const piecesOf = (article) => [...article.claims.flatMap((claim) => claim.support), ...article.single, ...(article.references || [])];
 
 test('quoted passages are the immutable published text, and every quote is one exact span', () => {
   for (const article of record.articles) {
@@ -148,6 +148,7 @@ test('editorial readings are distinct from the exact quotations presented as evi
   for (const edition of ruRecord ? [record, ruRecord] : [record]) {
     for (const base of edition.articles) {
       for (const article of [base, {...base, ...base.marcus_revision}]) {
+        for (const item of article.single) assert.ok(!item.source_note, 'a standalone card must lead with its own reading: ' + item.id);
         const notes = article.single.map((item) => [item, [item]]);
         const claims = article.claims.map((claim) => [claim, claim.support]);
         const additions = Object.values(article.voices).flatMap((voice) =>
@@ -168,7 +169,7 @@ test('editorial readings are distinct from the exact quotations presented as evi
 // Russian runs about a third longer than English, so the Russian edition passes a longer limit.
 const statementProblems = (article, longest = 140) => {
   const where = `article ${article.number}`, problems = [];
-  const ids = new Map([...article.claims.flatMap((claim) => claim.support), ...article.single].map((piece) => [piece.id, piece]));
+  const ids = new Map(piecesOf(article).map((piece) => [piece.id, piece]));
   const { statement } = article;
   if (!(statement.t.length > 30 && statement.t.length < longest && statement.kind && statement.form)) problems.push(`${where}: statement length (${statement.t.length}, under ${longest}), kind or form`);
   if (statement.parts.length < 2) problems.push(`${where}: the statement is traced in parts`);
@@ -245,7 +246,7 @@ test('each article has enough claim components resting on more than one passage'
 
 test('every quoted piece carries its own one-sentence conclusion', () => {
   for (const article of record.articles) {
-    for (const piece of [...article.claims.flatMap((claim) => claim.support), ...article.single]) {
+    for (const piece of piecesOf(article)) {
       assert.ok(typeof piece.follows === 'string' && piece.follows.length > 20 && piece.follows.length < 170 && /\.$/.test(piece.follows), `article ${article.number} ${piece.id}`);
       assert.ok(!/\b(thou|thee|thy|doth|hath)\b/i.test(piece.follows), `article ${article.number} ${piece.id}: the conclusion is in plain modern English`);
     }

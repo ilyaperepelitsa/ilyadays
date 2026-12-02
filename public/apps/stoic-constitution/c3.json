@@ -114,13 +114,11 @@
      "name": "If I doubt it",
      "asks": "What still holds if the statement is not true.",
      "items": [
-      "2.13b",
-      "8.38d"
+      "2.13b"
      ],
      "claims": [],
      "single": [
-      "2.13b",
-      "8.38d"
+      "2.13b"
      ]
     }
    ],
@@ -1441,7 +1439,7 @@
      "id": "c4",
      "number": 4,
      "role": "Reason and the body",
-     "t": "I can let the part of me that suffers say what it feels. My reason need not make that distress its own.",
+     "t": "I can let the part of me that suffers say what it feels. My reason need not make that distress its own. It is my reason that can remain safe. The rest of me can still feel pain.",
      "shared": "7.13 gives the body the right to speak of its suffering. 8.38 extends this to whatever part of me is in distress. Both ask reason to keep from adding distress of its own.",
      "changed": "Two voices are distinguished: suffering can be reported by the part that feels it, while reason can refrain from adding its own distress.",
      "passages": [
@@ -1500,7 +1498,8 @@
        "in": "c4",
        "follows": "It is for the body to take care that it suffers nothing, and to say so if it does suffer.",
        "gives": [
-        "I can let the part of me that suffers say what it feels"
+        "I can let the part of me that suffers say what it feels",
+        "The rest of me can still feel pain."
        ]
       },
       {
@@ -1514,6 +1513,19 @@
        "follows": "If some other part of me is in a bad way, that part may form its own judgment about itself.",
        "gives": [
         "I can let the part of me that suffers say what it feels"
+       ]
+      },
+      {
+       "id": "8.38d",
+       "ref": "8.38",
+       "quote": "“Who is ‘yourself’?” Reason. “But I am not reason.” Granted.",
+       "at": 105,
+       "start": 105,
+       "end": 165,
+       "in": "c4",
+       "follows": "The “yourself” that stands safe is reason. To the objection that he is not reason, Marcus answers: granted.",
+       "gives": [
+        "It is my reason that can remain safe"
        ]
       }
      ]
@@ -1652,20 +1664,6 @@
      "t": "Even a saying I can argue against may help me. I ask how much of it holds true and use that much.",
      "why": "Only this passage admits that the saying has plain answers and limits it to what is true in it.",
      "follows": "Marcus finds an obvious reply to Monimus and also finds his saying useful insofar as it is true."
-    },
-    {
-     "id": "8.38d",
-     "ref": "8.38",
-     "quote": "“Who is ‘yourself’?” Reason. “But I am not reason.” Granted.",
-     "at": 105,
-     "start": 105,
-     "end": 165,
-     "in": "single",
-     "label": "“I am not reason”",
-     "t": "When Marcus speaks of safety, which part of himself does he have in mind?",
-     "why": "Only this passage raises the objection that I am more than my reason, and it grants it. What still holds comes in the passage’s next sentence, quoted in the claim on reason and the body: reason is not to be the one that distresses itself.",
-     "follows": "The “yourself” that stands safe is reason. To the objection that he is not reason, Marcus answers: granted.",
-     "source_note": true
     }
    ],
    "members": [
@@ -1678,8 +1676,7 @@
      "used": true,
      "feeds": [
       "c3",
-      "c4",
-      "single"
+      "c4"
      ],
      "why": null,
      "text": "If thou canst but withdraw conceit and opinion concerning that\r\nwhich may seem hurtful and offensive, thou thyself art as safe, as safe\r\nmay be. Thou thyself? and who is that? Thy reason. 'Yea, but I am not\r\nreason.' Well, be it so. However, let not thy reason or understanding\r\nadmit of grief, and if there be anything in thee that is grieved, let\r\nthat, (whatsoever it be,) conceive its own grief, if it can.",
@@ -2439,7 +2436,7 @@
       "id": "c4",
       "number": 4,
       "role": "Reason and the body",
-      "t": "I can let the part of me that suffers say what it feels. My reason need not make that distress its own.",
+      "t": "I can let the part of me that suffers say what it feels. My reason need not make that distress its own. It is my reason that can remain safe. The rest of me can still feel pain.",
       "shared": "7.13 gives the body the right to speak of its suffering. 8.38 extends this to whatever part of me is in distress. Both ask reason to keep from adding distress of its own.",
       "passages": [
        "7.13",
@@ -2497,7 +2494,8 @@
         "in": "c4",
         "follows": "It is for the body to take care that it suffers nothing, and to say so if it does suffer.",
         "gives": [
-         "I can let the part of me that suffers say what it feels"
+         "I can let the part of me that suffers say what it feels",
+         "The rest of me can still feel pain."
         ]
        },
        {
@@ -2511,6 +2509,19 @@
         "follows": "If some other part of me is in a bad way, that part may form its own judgment about itself.",
         "gives": [
          "I can let the part of me that suffers say what it feels"
+        ]
+       },
+       {
+        "id": "8.38d",
+        "ref": "8.38",
+        "quote": "“Who is ‘yourself’?” Reason. “But I am not reason.” Granted.",
+        "at": 105,
+        "start": 105,
+        "end": 165,
+        "in": "c4",
+        "follows": "The “yourself” that stands safe is reason. To the objection that he is not reason, Marcus answers: granted.",
+        "gives": [
+         "It is my reason that can remain safe"
         ]
        }
       ]
@@ -2646,20 +2657,6 @@
       "t": "Even a saying I can argue against may help me. I ask how much of it holds true and use that much.",
       "why": "Marcus takes Monimus seriously without accepting the saying wholesale. The point here is to take what is useful only as far as it holds true.",
       "follows": "Marcus finds an obvious reply to Monimus and also finds his saying useful insofar as it is true."
-     },
-     {
-      "id": "8.38d",
-      "ref": "8.38",
-      "quote": "“Who is ‘yourself’?” Reason. “But I am not reason.” Granted.",
-      "at": 105,
-      "start": 105,
-      "end": 165,
-      "in": "single",
-      "label": "“I am not reason”",
-      "t": "When Marcus speaks of safety, which part of himself does he have in mind?",
-      "why": "Marcus calls reason the part that can be safe and then grants the objection that a person is more than their reason.",
-      "follows": "The “yourself” that stands safe is reason. To the objection that he is not reason, Marcus answers: granted.",
-      "source_note": true
      }
     ],
     "members": [
@@ -2673,8 +2670,7 @@
       "feeds": [
        "c1",
        "c3",
-       "c4",
-       "single"
+       "c4"
       ],
       "why": null,
       "text": "If thou canst but withdraw conceit and opinion concerning that\r\nwhich may seem hurtful and offensive, thou thyself art as safe, as safe\r\nmay be. Thou thyself? and who is that? Thy reason. 'Yea, but I am not\r\nreason.' Well, be it so. However, let not thy reason or understanding\r\nadmit of grief, and if there be anything in thee that is grieved, let\r\nthat, (whatsoever it be,) conceive its own grief, if it can.",
@@ -5515,10 +5511,9 @@
      "end": 1135,
      "in": "single",
      "label": "If I am blocked",
-     "t": "Can I stay kindly disposed when something outside my power defeats a sound intention?",
+     "t": "When something beyond my power stops a sound action, goodwill is still mine to offer, even towards what stopped me.",
      "why": "Only this passage follows the objection to its end: an obstacle that cannot be removed, and a life judged not worth living without the thing. 10.33 also speaks of not going on living, but as the price of not being good, not as the answer to an obstacle.",
-     "follows": "If something stronger blocks the act, the cause is not mine and I need not be distressed; if life is not worth living without it, I may leave life kindly.",
-     "source_note": true
+     "follows": "If something stronger blocks the act, the cause is not mine and I need not be distressed; if life is not worth living without it, I may leave life kindly."
     }
    ],
    "members": [
@@ -7252,10 +7247,9 @@
       "end": 1135,
       "in": "single",
       "label": "If I am blocked",
-      "t": "Can I stay kindly disposed when something outside my power defeats a sound intention?",
+      "t": "When something beyond my power stops a sound action, goodwill is still mine to offer, even towards what stopped me.",
       "why": "The second objection is put in the objector’s own words. In both replies Marcus asks how to meet an obstruction whose cause lies outside our control.",
-      "follows": "If something stronger blocks the act, the cause is not mine and I need not be distressed; if life is not worth living without it, I may leave life kindly.",
-      "source_note": true
+      "follows": "If something stronger blocks the act, the cause is not mine and I need not be distressed; if life is not worth living without it, I may leave life kindly."
      }
     ],
     "decisions": [
@@ -24538,14 +24532,10 @@
      "name": "Why",
      "asks": "The ground for the statement.",
      "items": [
-      "5.21b",
-      "12.21a",
       "12.21d"
      ],
      "claims": [],
      "single": [
-      "5.21b",
-      "12.21a",
       "12.21d"
      ]
     },
@@ -24582,13 +24572,10 @@
      "key": "breaks",
      "name": "When it breaks",
      "asks": "What failing looks like, and the way back.",
-     "items": [
-      "4.13b"
-     ],
+     "items": [],
      "claims": [],
-     "single": [
-      "4.13b"
-     ]
+     "single": [],
+     "empty": "The passages describe reverence and examples to follow. They give no separate account of a lapse."
     },
     {
      "key": "doubt",
@@ -25669,7 +25656,7 @@
      "id": "c1",
      "number": 1,
      "role": "With the gods at every moment",
-     "t": "I know the gods' power through what I experience. I answer them by the way I live: by accepting my lot and doing what the spirit within me asks. That guide within me is itself a portion of the divine.",
+     "t": "I know the gods' power through what I experience. I answer them by the way I live: by accepting my lot and doing what the spirit within me asks. That guide within me is itself a portion of the divine. The guide I consult within is my own mind and reason.",
      "shared": "12.21 approaches the gods through experience of their power. 5.21 describes how a person lives in their company. Calling the second a response to the first connects recognition with conduct.",
      "changed": "Experiencing divine power and showing the gods one's soul come from separate passages. The inner guide in 5.21 is given by Zeus.",
      "inferences": [
@@ -25710,6 +25697,19 @@
        "follows": "Marcus experiences the power of the gods on every occasion.",
        "gives": [
         "I know the gods' power through what I experience"
+       ]
+      },
+      {
+       "id": "5.21b",
+       "ref": "5.21",
+       "quote": "this spirit is each person’s mind and reason",
+       "at": 279,
+       "start": 279,
+       "end": 323,
+       "in": "c1",
+       "follows": "The spirit Zeus gives each person as protector and leader is that person’s own mind and reason.",
+       "gives": [
+        "The guide I consult within is my own mind and reason."
        ]
       }
      ]
@@ -25767,6 +25767,17 @@
         "I do not need to see all that I hold in reverence",
         "My own soul is a familiar instance"
        ]
+      },
+      {
+       "id": "12.21a",
+       "ref": "12.21",
+       "quote": "they are visible even to the eye",
+       "at": 142,
+       "start": 142,
+       "end": 174,
+       "in": "c2",
+       "follows": "Marcus’s first answer to those who ask where he has seen the gods is that they can be seen with the eye.",
+       "note": "Marcus also says the gods are visible. His example of the unseen soul explains why seeing need not be a condition of reverence."
       }
      ]
     },
@@ -25817,34 +25828,6 @@
    ],
    "single": [
     {
-     "id": "5.21b",
-     "ref": "5.21",
-     "quote": "this spirit is each person’s mind and reason",
-     "at": 279,
-     "start": 279,
-     "end": 323,
-     "in": "single",
-     "label": "What the spirit is",
-     "t": "What does Marcus mean by the spirit within him?",
-     "why": "Only this passage says what the spirit is. 4.13 names reason and does not connect it with a spirit or with Zeus.",
-     "follows": "The spirit Zeus gives each person as protector and leader is that person’s own mind and reason.",
-     "source_note": true
-    },
-    {
-     "id": "12.21a",
-     "ref": "12.21",
-     "quote": "they are visible even to the eye",
-     "at": 142,
-     "start": 142,
-     "end": 174,
-     "in": "single",
-     "label": "Seen with the eye",
-     "t": "Marcus includes sight among his answers to the question of how he knows the gods.",
-     "why": "Only this passage says that the gods are visible, and it does not say which gods. 11.25 looks at the sky but does not call what is seen there gods.",
-     "follows": "Marcus’s first answer to those who ask where he has seen the gods is that they can be seen with the eye.",
-     "source_note": true
-    },
-    {
      "id": "12.21d",
      "ref": "12.21",
      "quote": "from that I both grasp that they exist and stand in awe of them",
@@ -25869,7 +25852,9 @@
      "t": "When I look at the uncovered stars, I can ask what in my own life I would want to hide.",
      "why": "Only this passage names order, purity and nakedness. 5.21 speaks of showing the gods my soul, but it does not say that the soul is shown uncovered.",
      "follows": "Those in the sky are also a reminder of order, purity and nakedness, since a star has nothing hung in front of it."
-    },
+    }
+   ],
+   "references": [
     {
      "id": "4.13b",
      "ref": "4.13",
@@ -25877,12 +25862,8 @@
      "at": 0,
      "start": 0,
      "end": 130,
-     "in": "single",
-     "label": "From beast to god",
-     "t": "How much can a return to one’s principles change the way others see a person?",
-     "why": "Only this passage says what it looks like to have left the principles, and that there is a way back. It speaks of how I seem to people, not of living with the gods. Its last words, “reverence for reason”, are quoted in claim 2.",
-     "follows": "Whoever turns back to the principles will soon seem a god to the same people who now take him for a beast and an ape.",
-     "source_note": true
+     "in": "reference",
+     "follows": "Whoever turns back to the principles will soon seem a god to the same people who now take him for a beast and an ape."
     }
    ],
    "members": [
@@ -25913,8 +25894,7 @@
      "words": 59,
      "used": true,
      "feeds": [
-      "c1",
-      "single"
+      "c1"
      ],
      "why": null,
      "text": "To live with the Gods. He liveth with the Gods, who at all times\r\naffords unto them the spectacle of a soul, both contented and well\r\npleased with whatsoever is afforded, or allotted unto her; and\r\nperforming whatsoever is pleasing to that Spirit, whom (being part of\r\nhimself) Jove hath appointed to every man as his overseer and governor.",
@@ -25932,7 +25912,7 @@
      "used": true,
      "feeds": [
       "c2",
-      "single"
+      "reference"
      ],
      "why": null,
      "text": "Within ten days, if so happen, thou shalt be esteemed a god of\r\nthem, who now if thou shalt return to the dogmata and to the honouring\r\nof reason, will esteem of thee no better than of a mere brute, and of an\r\nape.",
@@ -25981,7 +25961,7 @@
     "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. In modern editions 12.21 is 12.28, 5.21 is 5.27, 4.13 is 4.16, 11.25 is 11.27 and 11.24 is 11.26.",
     "Sets living with the gods (5.21) and experiencing their power (12.21) side by side, in claim 1 and in the first part of the statement, joined only by what both say: that it goes on all the time. The claim, its heading and the statement do not say that the experience is part of living with them.",
     "Takes “I revere the gods” from words that 12.21 gives to Marcus’s questioners (“that you revere them as you do”), because they share a Greek root with “reverence for reason” in 4.13. Marcus’s own verbs in 12.21 are “honour”, of his soul, and “stand in awe”, of the gods.",
-    "Does not say that the reason I revere is the reason that leads me. 4.13 says “reverence for reason”, and its Greek leaves open whether a person’s own reason or the reason of the whole is meant; 5.21 says that the spirit leads and is mind and reason, but not that it is revered. The two stand side by side: the reverence in claim 2 and in the statement, the leading spirit in claim 1 and in the said-once item from 5.21.",
+    "Does not say that the reason I revere is the reason that leads me. 4.13 says “reverence for reason”, and its Greek leaves open whether a person’s own reason or the reason of the whole is meant; 5.21 says that the spirit leads and is mind and reason, but not that it is revered. The two stand side by side: the reverence in claim 2 and in the statement, the leading spirit in claim 1, where 5.21 identifies it as mind and reason.",
     "Reads “those that always complete their own work” (11.25) as the stars, as the passage’s last sentence suggests, but writes “those in the sky” in the claim and does not name them. Does not join them to the gods who are “visible even to the eye” in 12.21: neither passage says that the stars are gods.",
     "Says in claim 3 that both rules come from schools of philosophy. For 11.24 this follows the edition’s text, “Epicureans”; the translators’ note says, from memory and unchecked, that the manuscripts read “Ephesians” and that “Epicureans” is an editor’s correction."
    ],
@@ -26028,7 +26008,7 @@
       "id": "c1",
       "number": 1,
       "role": "With the gods at every moment",
-      "t": "I know the gods' power through what I experience. I answer them by the way I live: by accepting my lot and doing what the spirit within me asks.",
+      "t": "I know the gods' power through what I experience. I answer them by the way I live: by accepting my lot and doing what the spirit within me asks. The guide I consult within is my own mind and reason.",
       "shared": "12.21 approaches the gods through experience of their power. 5.21 describes how a person lives in their company. Calling the second a response to the first connects recognition with conduct.",
       "inferences": [
        {
@@ -26067,6 +26047,19 @@
         "follows": "Marcus experiences the power of the gods on every occasion.",
         "gives": [
          "I know the gods' power through what I experience"
+        ]
+       },
+       {
+        "id": "5.21b",
+        "ref": "5.21",
+        "quote": "this spirit is each person’s mind and reason",
+        "at": 279,
+        "start": 279,
+        "end": 323,
+        "in": "c1",
+        "follows": "The spirit Zeus gives each person as protector and leader is that person’s own mind and reason.",
+        "gives": [
+         "The guide I consult within is my own mind and reason."
         ]
        }
       ]
@@ -26123,6 +26116,17 @@
          "I do not need to see all that I hold in reverence",
          "My own soul is a familiar instance"
         ]
+       },
+       {
+        "id": "12.21a",
+        "ref": "12.21",
+        "quote": "they are visible even to the eye",
+        "at": 142,
+        "start": 142,
+        "end": 174,
+        "in": "c2",
+        "follows": "Marcus’s first answer to those who ask where he has seen the gods is that they can be seen with the eye.",
+        "note": "Marcus also says the gods are visible. His example of the unseen soul explains why seeing need not be a condition of reverence."
        }
       ]
      },
@@ -26172,34 +26176,6 @@
     ],
     "single": [
      {
-      "id": "5.21b",
-      "ref": "5.21",
-      "quote": "this spirit is each person’s mind and reason",
-      "at": 279,
-      "start": 279,
-      "end": 323,
-      "in": "single",
-      "label": "What the spirit is",
-      "t": "What does Marcus mean by the spirit within him?",
-      "why": "The preceding sentence calls the spirit a gift from Zeus and a protector and guide. Marcus then identifies it with a person’s own mind and reason.",
-      "follows": "The spirit Zeus gives each person as protector and leader is that person’s own mind and reason.",
-      "source_note": true
-     },
-     {
-      "id": "12.21a",
-      "ref": "12.21",
-      "quote": "they are visible even to the eye",
-      "at": 142,
-      "start": 142,
-      "end": 174,
-      "in": "single",
-      "label": "Seen with the eye",
-      "t": "Marcus includes sight among his answers to the question of how he knows the gods.",
-      "why": "Single source, 12.21. This is the first of two separate answers. The passage does not say which visible things the gods are.",
-      "follows": "Marcus’s first answer to those who ask where he has seen the gods is that they can be seen with the eye.",
-      "source_note": true
-     },
-     {
       "id": "12.21d",
       "ref": "12.21",
       "quote": "from that I both grasp that they exist and stand in awe of them",
@@ -26224,20 +26200,6 @@
       "t": "When I look at the uncovered stars, I can ask what in my own life I would want to hide.",
       "why": "Marcus is recording a Pythagorean exercise. The stars are visible examples of order and purity, and their lack of a veil provides the image for the question about our own conduct.",
       "follows": "Those in the sky are also a reminder of order, purity and nakedness, since a star has nothing hung in front of it."
-     },
-     {
-      "id": "4.13b",
-      "ref": "4.13",
-      "quote": "Within ten days you will seem a god to the very people to whom you now seem a beast and an ape, if you turn back to the principles",
-      "at": 0,
-      "start": 0,
-      "end": 130,
-      "in": "single",
-      "label": "From beast to god",
-      "t": "How much can a return to one’s principles change the way others see a person?",
-      "why": "Single source, 4.13. It is conditional and concerns how I seem to the same onlookers, not what I become. It is not a vow, and their opinion is not the aim.",
-      "follows": "Whoever turns back to the principles will soon seem a god to the same people who now take him for a beast and an ape.",
-      "source_note": true
      }
     ],
     "decisions": [
@@ -26331,14 +26293,12 @@
      "asks": "An exercise I can repeat.",
      "items": [
       "9.40b",
-      "9.35b",
-      "7.25d"
+      "9.35b"
      ],
      "claims": [],
      "single": [
       "9.40b",
-      "9.35b",
-      "7.25d"
+      "9.35b"
      ]
     },
     {
@@ -27192,6 +27152,17 @@
        "in": "c2",
        "follows": "One must not be angry with things, because they do not care at all.",
        "note": "One must not be angry with things, because they do not care at all."
+      },
+      {
+       "id": "7.25d",
+       "ref": "7.25",
+       "quote": "No joining in the wailing, no racing pulse.",
+       "at": 342,
+       "start": 342,
+       "end": 385,
+       "in": "c2",
+       "follows": "I should not join others in lamenting, and I should not let myself grow agitated.",
+       "note": "Marcus cautions against joining in a lament or letting agitation carry me away. I can notice agitation or a rising complaint before turning either into blame."
       }
      ]
     },
@@ -27446,20 +27417,6 @@
      "follows": "When something troubles me, I should look at its cause and at what it is made of, since there is nothing more to it."
     },
     {
-     "id": "7.25d",
-     "ref": "7.25",
-     "quote": "No joining in the wailing, no racing pulse.",
-     "at": 342,
-     "start": 342,
-     "end": 385,
-     "in": "single",
-     "label": "Not joining in",
-     "t": "Marcus names two ways a disturbance around him might become his own.",
-     "why": "Only this passage speaks of others’ lamenting and of my own agitation. Its two instructions are kept as a practice.",
-     "follows": "I should not join others in lamenting, and I should not let myself grow agitated.",
-     "source_note": true
-    },
-    {
      "id": "7.41a",
      "ref": "7.41",
      "quote": "The gods, who are immortal, are not vexed that through so long a time they will certainly always have to put up with bad people of such a kind and in such numbers. More than that, they care for them in every kind of way. But you, who are about to come to an end any moment now, do you give up, and that when you are one of the bad ones?",
@@ -27552,8 +27509,7 @@
      "used": true,
      "feeds": [
       "c2",
-      "c3",
-      "single"
+      "c3"
      ],
      "why": null,
      "text": "Out of several poets and comics. 'It will but little avail thee,\r\nto turn thine anger and indignation upon the things themselves that have\r\nfallen across unto thee. For as for them, they are not sensible of it,\r\n&c. Thou shalt but make thyself a laughing-stock; both unto the Gods and\r\nmen, &c. Our life is reaped like a ripe ear of corn; one is yet\r\nstanding and another is down, &c. But if so be that I and my children be\r\nneglected by the gods, there is some reason even for that, &c. As long\r\nas right and equity is of my side, &c. Not to lament with them, not to\r\ntremble, &c.'",
@@ -28031,6 +27987,17 @@
         "in": "c2",
         "follows": "One must not be angry with things, because they do not care at all.",
         "note": "One must not be angry with things, because they do not care at all."
+       },
+       {
+        "id": "7.25d",
+        "ref": "7.25",
+        "quote": "No joining in the wailing, no racing pulse.",
+        "at": 342,
+        "start": 342,
+        "end": 385,
+        "in": "c2",
+        "follows": "I should not join others in lamenting, and I should not let myself grow agitated.",
+        "note": "Marcus cautions against joining in a lament or letting agitation carry me away. I can notice agitation or a rising complaint before turning either into blame."
        }
       ]
      },
@@ -28280,20 +28247,6 @@
       "follows": "When something troubles me, I should look at its cause and at what it is made of, since there is nothing more to it."
      },
      {
-      "id": "7.25d",
-      "ref": "7.25",
-      "quote": "No joining in the wailing, no racing pulse.",
-      "at": 342,
-      "start": 342,
-      "end": 385,
-      "in": "single",
-      "label": "Not joining in",
-      "t": "Marcus names two ways a disturbance around him might become his own.",
-      "why": "Marcus’s terse instruction concerns both joining in the lament and the bodily agitation that can accompany it.",
-      "follows": "I should not join others in lamenting, and I should not let myself grow agitated.",
-      "source_note": true
-     },
-     {
       "id": "7.41a",
       "ref": "7.41",
       "quote": "The gods, who are immortal, are not vexed that through so long a time they will certainly always have to put up with bad people of such a kind and in such numbers. More than that, they care for them in every kind of way. But you, who are about to come to an end any moment now, do you give up, and that when you are one of the bad ones?",
@@ -28429,17 +28382,13 @@
      "asks": "What failing looks like, and the way back.",
      "items": [
       "c3",
-      "4.24a",
-      "4.24b",
-      "9.24b"
+      "4.24a"
      ],
      "claims": [
       "c3"
      ],
      "single": [
-      "4.24a",
-      "4.24b",
-      "9.24b"
+      "4.24a"
      ]
     },
     {
@@ -29304,10 +29253,11 @@
      "changed": "Whether I pay attention to my own mind is now put to a practical test in relation to the interest I take in other people's motives.",
      "passages": [
       "7.14",
-      "2.5"
+      "2.5",
+      "4.24"
      ],
-     "closeness": 0.516,
-     "closeness_new": 0.355,
+     "closeness": 0.535,
+     "closeness_new": 0.357,
      "support": [
       {
        "id": "7.14a",
@@ -29348,6 +29298,17 @@
        "gives": [
         "it matters more to attend to what moves me than to keep track of what moves anyone else"
        ]
+      },
+      {
+       "id": "4.24b",
+       "ref": "4.24",
+       "quote": "Blind is whoever shuts the eye of the mind.",
+       "at": 80,
+       "start": 80,
+       "end": 123,
+       "in": "c1",
+       "follows": "To be blind, in the sense meant here, is to shut the eye of the mind.",
+       "note": "The picture of closing my own mind’s eye makes inattention something I can take responsibility for."
       }
      ]
     },
@@ -29524,21 +29485,9 @@
      "t": "I need not leave my city to estrange myself from it. I do that whenever I turn my back on the reason I share with its people.",
      "why": "Only this passage speaks of exile. “The reason that belongs to citizens” is, by the translators’ note, the reason of those who live together as citizens of the one city that all rational beings share. The passage does not say that the exile is against what happens, so the exile is not joined to claim 3.",
      "follows": "A person becomes an exile by exiling themselves from the reason that belongs to citizens."
-    },
-    {
-     "id": "4.24b",
-     "ref": "4.24",
-     "quote": "Blind is whoever shuts the eye of the mind.",
-     "at": 80,
-     "start": 80,
-     "end": 123,
-     "in": "single",
-     "label": "Blind by my own act",
-     "t": "Marcus gives an image of the blindness a person can bring upon themselves.",
-     "why": "Only this passage speaks of sight. It does not say what the eye of the mind should be looking at, so it is not joined to 2.5 on keeping track of my own soul.",
-     "follows": "To be blind, in the sense meant here, is to shut the eye of the mind.",
-     "source_note": true
-    },
+    }
+   ],
+   "references": [
     {
      "id": "9.24b",
      "ref": "9.24",
@@ -29546,12 +29495,8 @@
      "at": 128,
      "start": 128,
      "end": 139,
-     "in": "single",
-     "label": "Breaking off",
-     "t": "What might Marcus be telling himself to stop here?",
-     "why": "The words follow Marcus’s recollection of all he has endured. The Greek leaves open whether he means to stop dwelling on it or to stop enduring it.",
-     "follows": "Marcus breaks off with two words: but enough.",
-     "source_note": true
+     "in": "reference",
+     "follows": "Marcus breaks off with two words: but enough."
     }
    ],
    "members": [
@@ -29563,6 +29508,7 @@
      "words": 122,
      "used": true,
      "feeds": [
+      "c1",
       "c2",
       "c3",
       "single"
@@ -29619,7 +29565,7 @@
      "used": true,
      "feeds": [
       "c2",
-      "single"
+      "reference"
      ],
      "why": null,
      "text": "Infinite are the troubles and miseries, that thou hast already\r\nbeen put to, by reason of this only, because that for all happiness\r\nit did not suffice thee, or, that thou didst not account it sufficient\r\nhappiness, that thy understanding did operate according to its natural\r\nconstitution.",
@@ -29697,13 +29643,6 @@
      ],
      "kind": "A ground, what follows from it, and the failure named",
      "form": "135 characters. ‘The part of me that rules’ puts the ruling part of 7.14 and 9.24 in plain words. ‘Resent an event that has happened’ shows the fault is a refusal of the event itself, joining 4.24’s displeasure with 10.25’s not wanting a thing to have happened. Nature (4.24) and law (10.25) are named side by side in place of ‘order’ and are not merged. The opening narrows to past events. Fear and the future stay in c3."
-    },
-    "colors": {
-     "7.14": 1,
-     "9.24": 2,
-     "4.24": 3,
-     "10.25": 4,
-     "2.5": 2
     },
     "map": {
      "points": [
@@ -29848,10 +29787,11 @@
       "shared": "7.14 identifies happiness with the good condition of the ruling mind. 2.5 gives a consequence for attention: overlooking my own mind can cost me happiness, while overlooking another’s rarely does.",
       "passages": [
        "7.14",
-       "2.5"
+       "2.5",
+       "4.24"
       ],
-      "closeness": 0.516,
-      "closeness_new": 0.355,
+      "closeness": 0.535,
+      "closeness_new": 0.357,
       "support": [
        {
         "id": "7.14a",
@@ -29892,6 +29832,17 @@
         "gives": [
          "it matters more to attend to what moves me than to keep track of what moves anyone else"
         ]
+       },
+       {
+        "id": "4.24b",
+        "ref": "4.24",
+        "quote": "Blind is whoever shuts the eye of the mind.",
+        "at": 80,
+        "start": 80,
+        "end": 123,
+        "in": "c1",
+        "follows": "To be blind, in the sense meant here, is to shut the eye of the mind.",
+        "note": "The picture of closing my own mind’s eye makes inattention something I can take responsibility for."
        }
       ]
      },
@@ -30065,34 +30016,6 @@
       "t": "I need not leave my city to estrange myself from it. I do that whenever I turn my back on the reason I share with its people.",
       "why": "Exile here means withdrawing from the reason shared by citizens. That is possible without going anywhere.",
       "follows": "A person becomes an exile by exiling themselves from the reason that belongs to citizens."
-     },
-     {
-      "id": "4.24b",
-      "ref": "4.24",
-      "quote": "Blind is whoever shuts the eye of the mind.",
-      "at": 80,
-      "start": 80,
-      "end": 123,
-      "in": "single",
-      "label": "Blind by my own act",
-      "t": "Marcus gives an image of the blindness a person can bring upon themselves.",
-      "why": "The eye of the mind is an image for a capacity the person already has and can choose to close.",
-      "follows": "To be blind, in the sense meant here, is to shut the eye of the mind.",
-      "source_note": true
-     },
-     {
-      "id": "9.24b",
-      "ref": "9.24",
-      "quote": "But enough.",
-      "at": 128,
-      "start": 128,
-      "end": 139,
-      "in": "single",
-      "label": "Breaking off",
-      "t": "What might Marcus be telling himself to stop here?",
-      "why": "The words follow Marcus’s recollection of all he has endured. The Greek leaves open whether he means to stop dwelling on it or to stop enduring it.",
-      "follows": "Marcus breaks off with two words: but enough.",
-      "source_note": true
      }
     ],
     "decisions": [

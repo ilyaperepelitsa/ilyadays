@@ -90,8 +90,7 @@
       "c2",
       "c3",
       "c4",
-      "c6",
-      "1.5a"
+      "c6"
      ],
      "claims": [
       "c1",
@@ -100,9 +99,7 @@
       "c4",
       "c6"
      ],
-     "single": [
-      "1.5a"
-     ]
+     "single": []
     },
     {
      "key": "practice",
@@ -1346,6 +1343,17 @@
        "gives": [
         "I remember my father in particular, taking up his ordinary work again once his headache let him go"
        ]
+      },
+      {
+       "id": "1.5a",
+       "ref": "1.5",
+       "quote": "and looking to nothing other than reason, not even for a little while",
+       "at": 72,
+       "start": 72,
+       "end": 141,
+       "in": "c2",
+       "follows": "From Apollonius, Marcus took this: to look to nothing but reason, not even for a short time.",
+       "note": "Apollonius gave Marcus a standard for steadiness through pain: he kept looking to reason whatever he felt."
       }
      ]
     },
@@ -1614,20 +1622,6 @@
    ],
    "single": [
     {
-     "id": "1.5a",
-     "ref": "1.5",
-     "quote": "and looking to nothing other than reason, not even for a little while",
-     "at": 72,
-     "start": 72,
-     "end": 141,
-     "in": "single",
-     "label": "Reason alone",
-     "t": "What kind of constancy does Marcus credit Apollonius with teaching him?",
-     "why": "This is one of Marcus’s lessons from Apollonius, whom he credits in the opening words of the passage.",
-     "follows": "From Apollonius, Marcus took this: to look to nothing but reason, not even for a short time.",
-     "source_note": true
-    },
-    {
      "id": "1.13d",
      "ref": "1.13",
      "quote": "What is recorded of Socrates would fit him: that he was able both to go without and to enjoy those things which most people are weak at going without and give way in enjoying. To be strong, and to hold out and stay sober in each of the two, is the mark of a man who has a soul that is sound and unbeaten",
@@ -1664,8 +1658,7 @@
      "used": true,
      "feeds": [
       "c1",
-      "c2",
-      "single"
+      "c2"
      ],
      "why": null,
      "text": "From Apollonius, true liberty, and unvariable steadfastness, and not\r\nto regard anything at all, though never so little, but right and reason:\r\nand always, whether in the sharpest pains, or after the loss of a child,\r\nor in long diseases, to be still the same man; who also was a present\r\nand visible example unto me, that it was possible for the same man to\r\nbe both vehement and remiss: a man not subject to be vexed, and offended\r\nwith the incapacity of his scholars and auditors in his lectures and\r\nexpositions; and a true pattern of a man who of all his good gifts\r\nand faculties, least esteemed in himself, that his excellent skill and\r\nability to teach and persuade others the common theorems and maxims of\r\nthe Stoic philosophy. Of him also I learned how to receive favours and\r\nkindnesses (as commonly they are accounted:) from friends, so that I\r\nmight not become obnoxious unto them, for them, nor more yielding upon\r\noccasion, than in right I ought; and yet so that I should not pass them\r\nneither, as an unsensible and unthankful man.",
@@ -2286,6 +2279,17 @@
         "gives": [
          "I remember my father in particular, taking up his ordinary work again once his headache let him go"
         ]
+       },
+       {
+        "id": "1.5a",
+        "ref": "1.5",
+        "quote": "and looking to nothing other than reason, not even for a little while",
+        "at": 72,
+        "start": 72,
+        "end": 141,
+        "in": "c2",
+        "follows": "From Apollonius, Marcus took this: to look to nothing but reason, not even for a short time.",
+        "note": "Apollonius gave Marcus a standard for steadiness through pain: he kept looking to reason whatever he felt."
        }
       ]
      },
@@ -2549,20 +2553,6 @@
     ],
     "single": [
      {
-      "id": "1.5a",
-      "ref": "1.5",
-      "quote": "and looking to nothing other than reason, not even for a little while",
-      "at": 72,
-      "start": 72,
-      "end": 141,
-      "in": "single",
-      "label": "Reason alone",
-      "t": "What kind of constancy does Marcus credit Apollonius with teaching him?",
-      "why": "This is one of Marcus’s lessons from Apollonius, whom he credits in the opening words of the passage.",
-      "follows": "From Apollonius, Marcus took this: to look to nothing but reason, not even for a short time.",
-      "source_note": true
-     },
-     {
       "id": "1.13d",
       "ref": "1.13",
       "quote": "What is recorded of Socrates would fit him: that he was able both to go without and to enjoy those things which most people are weak at going without and give way in enjoying. To be strong, and to hold out and stay sober in each of the two, is the mark of a man who has a soul that is sound and unbeaten",
@@ -2702,16 +2692,14 @@
      "items": [
       "c5",
       "1.7b",
-      "11.23a",
-      "11.21a"
+      "11.23a"
      ],
      "claims": [
       "c5"
      ],
      "single": [
       "1.7b",
-      "11.23a",
-      "11.21a"
+      "11.23a"
      ]
     },
     {
@@ -2719,15 +2707,12 @@
      "name": "When it breaks",
      "asks": "What failing looks like, and the way back.",
      "items": [
-      "c6",
-      "1.8a"
+      "c6"
      ],
      "claims": [
       "c6"
      ],
-     "single": [
-      "1.8a"
-     ]
+     "single": []
     },
     {
      "key": "doubt",
@@ -2744,16 +2729,16 @@
    ],
    "colors": {
     "7.37": 1,
-    "7.26": 2,
-    "7.23": 3,
-    "8.3": 4,
+    "8.3": 2,
+    "7.26": 3,
+    "7.23": 4,
+    "1.8": 3,
     "1.7": 2,
     "11.32": 3,
-    "11.21": 1,
     "1.9": 1,
     "11.23": 1,
-    "1.8": 1,
-    "6.22": 1
+    "6.22": 1,
+    "11.21": 1
    },
    "map": {
     "points": [
@@ -4860,10 +4845,11 @@
      "changed": "“I measure” is the editor’s word for 7.37’s “what has to be looked at” and 8.3’s “what are they beside”. 8.3 says “ruling parts”, the part of the soul that governs; the claim says “soul”, 7.37’s word. The text of 8.3’s “their ruling parts were the same” may be faulty, but the claim uses it only to say that 8.3 looks inside the men, which holds on either reading. The Greek of 8.3 has only “Gaius”; the translators’ note says he is Gaius Julius Caesar, and the claim writes “Gaius Caesar” so that he is not taken for the emperor Caligula. Neither “fame” nor “power” is a word of the passages: “fame” sums up 7.37’s list of what was seen and told of Socrates, “power” what Alexander, Gaius and Pompey have in common.",
      "passages": [
       "7.37",
-      "8.3"
+      "8.3",
+      "1.8"
      ],
-     "closeness": 0.512,
-     "closeness_new": 0.496,
+     "closeness": 0.476,
+     "closeness_new": 0.422,
      "support": [
       {
        "id": "7.37c",
@@ -4931,6 +4917,17 @@
         "In comparing two people",
         "which of two people was the better"
        ]
+      },
+      {
+       "id": "1.8a",
+       "ref": "1.8",
+       "quote": "to have taken note of what a tyrant’s envy, shiftiness and play-acting are like, and that on the whole these people we call patricians are somehow rather lacking in affection",
+       "at": 13,
+       "start": 13,
+       "end": 187,
+       "in": "c2",
+       "follows": "From Fronto: to have noticed what a tyrant’s envy, shiftiness and play-acting are like, and that patricians are on the whole rather lacking in affection.",
+       "note": "Fronto taught Marcus to notice the jealousy and pretence that can accompany power. Those traits give him something more telling to examine than a person’s rank."
       }
      ]
     },
@@ -5155,20 +5152,6 @@
      "follows": "The mind is not so mixed with the compound it lives in that it cannot mark itself off and take charge of what is its own."
     },
     {
-     "id": "11.21a",
-     "ref": "11.21",
-     "quote": "Socrates used to call the principles of the many, too, “Lamias”, things to frighten children.",
-     "at": 0,
-     "start": 0,
-     "end": 93,
-     "in": "single",
-     "label": "Bogeys",
-     "t": "Why did Socrates liken popular beliefs to the bogeys used to frighten children?",
-     "why": "Marcus attributes the comparison to Socrates. Lamias are bogeys used to frighten children, and the passage leaves open which popular beliefs Socrates had in view.",
-     "follows": "Socrates compared commonly held principles to bogeys used to frighten children.",
-     "source_note": true
-    },
-    {
      "id": "7.26g",
      "ref": "7.26",
      "quote": "leaving these matters to god and trusting the women who say that not even one person could escape what is fated, he must consider what comes next: how he might best live the time he is going to live",
@@ -5203,10 +5186,9 @@
      "end": 184,
      "in": "single",
      "label": "A kindness I cannot return",
-     "t": "What did Socrates fear he might owe if he accepted Perdiccas’s invitation?",
+     "t": "Before I accept a favour, I consider what I may owe afterwards. Socrates declined an invitation because he feared he could not return the kindness.",
      "why": "Marcus reports Socrates’ reply to Perdiccas. Socrates declines the invitation because he fears he might receive a kindness he could not return.",
-     "follows": "Socrates would not go to Perdiccas, so as not to receive a kindness he could not return, which he called the worst of deaths.",
-     "source_note": true
+     "follows": "Socrates would not go to Perdiccas, so as not to receive a kindness he could not return, which he called the worst of deaths."
     },
     {
      "id": "1.7b",
@@ -5222,20 +5204,6 @@
      "follows": "From Alexander the grammarian: to correct a slip by deftly using the right form oneself, in an answer or in discussing the matter."
     },
     {
-     "id": "1.8a",
-     "ref": "1.8",
-     "quote": "to have taken note of what a tyrant’s envy, shiftiness and play-acting are like, and that on the whole these people we call patricians are somehow rather lacking in affection",
-     "at": 13,
-     "start": 13,
-     "end": 187,
-     "in": "single",
-     "label": "What a tyrant is like",
-     "t": "The conduct of people in power had something to teach Marcus too.",
-     "why": "Marcus credits Fronto with these observations about a tyrant’s conduct and the want of affection he noticed among the patricians.",
-     "follows": "From Fronto: to have noticed what a tyrant’s envy, shiftiness and play-acting are like, and that patricians are on the whole rather lacking in affection.",
-     "source_note": true
-    },
-    {
      "id": "6.22a",
      "ref": "6.22",
      "quote": "Alexander of Macedon and his mule driver, once dead, came to the same state: for either they were taken back into the same seed-reasons of the universe, or they were scattered alike into atoms.",
@@ -5247,6 +5215,18 @@
      "t": "If I think rank changes a person’s fate, I can put a king beside the man who drove his mules and ask what death left to distinguish them.",
      "why": "Only this passage argues by cases, and it is about what death does, not about how to measure a person, so it is not joined to the claim that names Alexander. It says what holds on either account of the world, a universe run by reason or one of atoms only. The item gives the plain sense of the Stoic term “seed-reasons”, as the translators’ note explains it.",
      "follows": "Once dead, the king and the man who drove his mules were in the same state, whether the universe took them back or they were scattered into atoms."
+    }
+   ],
+   "references": [
+    {
+     "id": "11.21a",
+     "ref": "11.21",
+     "quote": "Socrates used to call the principles of the many, too, “Lamias”, things to frighten children.",
+     "at": 0,
+     "start": 0,
+     "end": 93,
+     "in": "reference",
+     "follows": "Socrates compared commonly held principles to bogeys used to frighten children."
     }
    ],
    "members": [
@@ -5401,7 +5381,7 @@
      "words": 24,
      "used": true,
      "feeds": [
-      "single"
+      "reference"
      ],
      "why": null,
      "text": "Socrates was wont to call the common conceits and opinions of men,\r\nthe common bugbears of the world: the proper terror of silly children.",
@@ -5418,7 +5398,7 @@
      "words": 40,
      "used": true,
      "feeds": [
-      "single"
+      "c2"
      ],
      "why": null,
      "text": "Of Fronto, to how much envy and fraud and hypocrisy the state of a\r\ntyrannous king is subject unto, and how they who are commonly called\r\nεὐπατρίδαι, _i.e._ nobly born, are in some sort incapable, or void\r\nof natural affection.",
@@ -5500,7 +5480,7 @@
     "Uses two words of its own, “fame” and “power”, for the measures it rejects, in claim 2 and in the statement. “Power” is the larger step: 8.3 names Alexander, Gaius and Pompey and speaks of their slavery, not of their power.",
     "Turns two descriptions into resolves: 8.3’s exclamation over the conquerors’ slavery into “I shall not be a slave”, and 7.23’s portrait of a mind with a view of all time into something I practise. Each is marked under the claim as the editor’s turn.",
     "Places 6.22 under “If I doubt it”, as what holds whether the world is governed by reason or is only atoms. It does not say what holds if a person is not to be measured by the soul.",
-    "Sets aside three anecdotes that give neither a saying nor a reason: Socrates in the sheepskin (11.26), Crates on Xenocrates (6.12) and the Spartans’ benches (11.22). Socrates and Perdiccas (11.23) is kept because Socrates gives his reason in his own words, and Fronto’s lesson (1.8) because Marcus names it as one."
+    "Sets aside three anecdotes that give neither a saying nor a reason: Socrates in the sheepskin (11.26), Crates on Xenocrates (6.12) and the Spartans’ benches (11.22). Socrates and Perdiccas (11.23) is kept because Marcus quotes Socrates’s answer and explains why he declined the invitation, and Fronto’s lesson (1.8) because Marcus names it as one."
    ],
    "limit": "The section is a collection of sayings and examples, not one argument, and the article leans on two passages: 7.26 feeds three claims and 7.37 four, and claims 1 and 5 rest on the same pair, 7.26 and 7.23, both copied from Plato. Much of it is said in other articles: that I accept what the whole allots (Article 3), that the body’s feelings do not rule me (Article 2), that dying is nothing much and how long I live does not matter (Articles 17 and 35), that my one fear is of living against nature, not of ceasing to live (Article 10, claim 6, near claim 1 here), that being just is the one thing worth my effort (Articles 10 and 34), that I keep free of anger (Article 37), that I take the wide view, looking down on human affairs from high above and keeping all of eternity and all that exists in mind (Article 10, claim 5, and Article 32, claim 4, the same as claim 5 here; also Article 31), that I look into people’s ruling parts to see what they are (Article 27, claim 1, the same act as claim 2 here), that fame is nothing to me (Article 27), and that the dead are taken back or scattered alike (Articles 32 and 33). What this article adds is the measure of a person, the soul and not fame or power, with the judgment that dying is not the worst thing set beside it.",
    "marcus_revision": {
@@ -6020,10 +6000,11 @@
       "shared": "One comparison sets philosophers beside rulers. The other asks whether Socrates’ glorious death is enough to place him above Telauges. Both direct attention to the person whose quality is in question.",
       "passages": [
        "7.37",
-       "8.3"
+       "8.3",
+       "1.8"
       ],
-      "closeness": 0.512,
-      "closeness_new": 0.496,
+      "closeness": 0.476,
+      "closeness_new": 0.422,
       "support": [
        {
         "id": "7.37c",
@@ -6091,6 +6072,17 @@
          "In comparing two people",
          "which of two people was the better"
         ]
+       },
+       {
+        "id": "1.8a",
+        "ref": "1.8",
+        "quote": "to have taken note of what a tyrant’s envy, shiftiness and play-acting are like, and that on the whole these people we call patricians are somehow rather lacking in affection",
+        "at": 13,
+        "start": 13,
+        "end": 187,
+        "in": "c2",
+        "follows": "From Fronto: to have noticed what a tyrant’s envy, shiftiness and play-acting are like, and that patricians are on the whole rather lacking in affection.",
+        "note": "Fronto taught Marcus to notice the jealousy and pretence that can accompany power. Those traits give him something more telling to examine than a person’s rank."
        }
       ]
      },
@@ -6310,20 +6302,6 @@
       "follows": "The mind is not so mixed with the compound it lives in that it cannot mark itself off and take charge of what is its own."
      },
      {
-      "id": "11.21a",
-      "ref": "11.21",
-      "quote": "Socrates used to call the principles of the many, too, “Lamias”, things to frighten children.",
-      "at": 0,
-      "start": 0,
-      "end": 93,
-      "in": "single",
-      "label": "Bogeys",
-      "t": "Why did Socrates liken popular beliefs to the bogeys used to frighten children?",
-      "why": "Marcus attributes the comparison to Socrates. Lamias are bogeys used to frighten children, and the passage leaves open which popular beliefs Socrates had in view.",
-      "follows": "Socrates compared commonly held principles to bogeys used to frighten children.",
-      "source_note": true
-     },
-     {
       "id": "7.26g",
       "ref": "7.26",
       "quote": "leaving these matters to god and trusting the women who say that not even one person could escape what is fated, he must consider what comes next: how he might best live the time he is going to live",
@@ -6358,10 +6336,9 @@
       "end": 184,
       "in": "single",
       "label": "A kindness I cannot return",
-      "t": "What did Socrates fear he might owe if he accepted Perdiccas’s invitation?",
+      "t": "Before I accept a favour, I consider what I may owe afterwards. Socrates declined an invitation because he feared he could not return the kindness.",
       "why": "Marcus reports Socrates’ reply to Perdiccas. Socrates declines the invitation because he fears he might receive a kindness he could not return.",
-      "follows": "Socrates would not go to Perdiccas, so as not to receive a kindness he could not return, which he called the worst of deaths.",
-      "source_note": true
+      "follows": "Socrates would not go to Perdiccas, so as not to receive a kindness he could not return, which he called the worst of deaths."
      },
      {
       "id": "1.7b",
@@ -6375,20 +6352,6 @@
       "t": "When someone uses a word wrongly, I can supply the right word in my reply. We can go on talking about what they meant.",
       "why": "Marcus credits Alexander the grammarian with this kind of tact. A reply can model the right wording and let the discussion stay on its subject.",
       "follows": "From Alexander the grammarian: to correct a slip by deftly using the right form oneself, in an answer or in discussing the matter."
-     },
-     {
-      "id": "1.8a",
-      "ref": "1.8",
-      "quote": "to have taken note of what a tyrant’s envy, shiftiness and play-acting are like, and that on the whole these people we call patricians are somehow rather lacking in affection",
-      "at": 13,
-      "start": 13,
-      "end": 187,
-      "in": "single",
-      "label": "What a tyrant is like",
-      "t": "The conduct of people in power had something to teach Marcus too.",
-      "why": "Marcus credits Fronto with these observations about a tyrant’s conduct and the want of affection he noticed among the patricians.",
-      "follows": "From Fronto: to have noticed what a tyrant’s envy, shiftiness and play-acting are like, and that patricians are on the whole rather lacking in affection.",
-      "source_note": true
      },
      {
       "id": "6.22a",
@@ -6408,7 +6371,7 @@
      "Quotes the project’s own translation from the Greek. Passage numbers are those of Casaubon’s 1634 translation. In modern editions 7.26 is 7.44–48, 7.37 is 7.66–67a, 7.23 is 7.35, 11.23 is 11.25, 11.32 is 11.39, 1.9 is 1.12, 11.26 is 11.28, 11.21 is 11.23, 1.8 is 1.11, 6.22 is 6.24, 1.7 is 1.10, 6.12 is 6.13b and 11.22 is 11.24; 8.3 is the same.",
      "Keeps the existing opening’s measure but drops its colon gloss. Each phrase rests on two passages. “Fame” is from 7.37 and “power” is our reading of the three commanders in 8.3. The death clause joins 7.26’s ranking of disgrace with 7.23, which speaks only of a great mind."
     ],
-    "limit": "This is not a single portrait of Socrates. He is named only in 7.37, 8.3, 11.21, 11.23, 11.26 and 11.32. The speeches in 7.23 and 7.26 are unattributed here, and 7.37 asks an open question about his worth without ruling against him. 7.23 is conditional on a great mind and 7.26 hedges with “perhaps”, so the first-person lines on death are our adoption of those views. 11.32 ends on a question, and c4 keeps it as a question. The tests of the soul in 7.37 are put to Socrates, and the first-person lines in c3, c4 and c6 adopt them as a standard. “Body” in 7.37g renders the source’s “compound”. The three Alexanders are different people. Fronto’s remark in 1.8 stands alone and joins neither strand. 11.26 and 6.12 supply no content and support nothing, and 11.22 is kept only in the margin."
+    "limit": "This is not a single portrait of Socrates. He is named only in 7.37, 8.3, 11.21, 11.23, 11.26 and 11.32. The speeches in 7.23 and 7.26 are unattributed here, and 7.37 asks an open question about his worth without ruling against him. 7.23 is conditional on a great mind and 7.26 hedges with “perhaps”, so the first-person lines on death are our adoption of those views. 11.32 ends on a question, and c4 keeps it as a question. The tests of the soul in 7.37 are put to Socrates, and the first-person lines in c3, c4 and c6 adopt them as a standard. “Body” in 7.37g renders the source’s “compound”. The three Alexanders are different people. Fronto’s remark in 1.8 gives claim 2 an example of what power can reveal about character. 11.26 and 6.12 supply no content and support nothing, and 11.22 is kept only in the margin."
    }
   }
  ]
