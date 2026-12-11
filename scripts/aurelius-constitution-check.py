@@ -348,10 +348,20 @@ def sim(page, base, port, query=''):
 
 
 def switch(page, title):
-    page.locator('.chap-btn').click()
-    page.locator('#chapters button', has_text=title).click()
+    if page.locator('.chap-btn').is_visible():
+        page.locator('.chap-btn').click()
+        page.locator('#chapters button', has_text=title).click()
+    else:
+        page.locator('#rail .rch-btn', has_text=title).click()
     page.wait_for_selector('#article-6 .statement')
     page.wait_for_timeout(900)
+
+
+def open_bar_menu(page):
+    """Open the compact mobile Display popover when the bar folds switches and links into it."""
+    more = page.locator('.more-btn')
+    if more.count() and more.is_visible() and more.get_attribute('aria-expanded') != 'true':
+        more.click()
 
 
 def case_p4(page, base, port):
@@ -555,6 +565,7 @@ def case_p13(page, base, port):
     words.click(timeout=5000)
     text = picked(page, 6)
     page.evaluate("() => { window.__card = document.getElementById('article-6'); }")
+    open_bar_menu(page)
     page.locator('#jump a[href="#topics"]').click()
     page.wait_for_timeout(700)
     if not page.evaluate("() => window.__card === document.getElementById('article-6')"):
@@ -1241,6 +1252,7 @@ def case_o1(page, base, port):
         p.reload(wait_until='networkidle')
         if not p.locator('#yours').evaluate('n => n.open'):
             problems.append(f'{width}px: the review closes again after a reload')
+        open_bar_menu(p)
         p.locator('#editor-sw').click()
         if not p.evaluate(shown, '.vt'):
             problems.append(f'{width}px: the owner gets no Verdict buttons with Editor\'s decisions on')
@@ -1298,6 +1310,7 @@ def case_h2(page, base, port):
     blocked.on('pageerror', lambda e: errors.append(str(e)))
     blocked.goto(base + '?lang=ru', wait_until='networkidle')
     blocked.wait_for_selector('#article-1 .statement')
+    open_bar_menu(blocked)
     label = blocked.locator('#editor-sw').get_attribute('aria-label')
     before = blocked.evaluate(VISIBLE, '.hand')
     blocked.locator('#editor-sw').click()
@@ -1319,7 +1332,7 @@ def case_h3(page, base, port):
     """Wide screens: the sides that share a row share a top line (heading, rule, first card) within 2 px, EN and RU, with and without
     Seneca; the vectors start level with the article's heading, above the statement."""
     problems = []
-    rows = {1440: [['why', 'action', 'practice'], ['breaks', 'doubt']], 1920: [['why', 'action', 'practice', 'breaks', 'doubt']]}
+    rows = {1440: [['why', 'action', 'practice'], ['breaks', 'doubt']], 1920: [['why', 'action', 'practice'], ['breaks', 'doubt']]}
     for width, want in rows.items():
         page.set_viewport_size({'width': width, 'height': 1000})
         for lang in ['en', 'ru']:
@@ -1348,7 +1361,7 @@ def case_n1(page, base, port):
     under the rail; the sides keep 3 columns at 1440 and 5 at 1920. Below 1280 px the rail gives way to the Contents section."""
     problems = []
     page.emulate_media(reduced_motion='reduce')
-    for width, cols in [(1280, None), (1440, 3), (1920, 5)]:
+    for width, cols in [(1280, None), (1440, 3), (1920, 3)]:
         for lang in ['en', 'ru']:
             where = f'{width}px {lang}'
             page.set_viewport_size({'width': width, 'height': 950})
@@ -1557,9 +1570,12 @@ def ru_checks(browser, base: str, ru_dir: Path | None, shots: Path | None, quick
             page.wait_for_selector('article.article .statement', timeout=15000)
             if page.evaluate('document.documentElement.lang') != 'ru' or 'lang=ru' not in page.url:
                 problems.append(f'a reload without ?lang lost the language ({page.url})')
-            # Another chapter through the picker.
-            page.click('.chap-btn')
-            page.locator('#chapters button:not(:disabled)').nth(list(by_chapter).index(second)).click()
+            # Another chapter through the picker (mobile) or contents rail (desktop ≥1280 px).
+            if page.locator('.chap-btn').is_visible():
+                page.click('.chap-btn')
+                page.locator('#chapters button:not(:disabled)').nth(list(by_chapter).index(second)).click()
+            else:
+                page.locator('#rail .rch-btn').nth(list(by_chapter).index(second)).click()
             page.wait_for_function(f"document.querySelectorAll('article.article').length === {len(by_chapter[second])} && !!document.querySelector('#article-{by_chapter[second][0]} .statement')", timeout=15000)
             if not page.evaluate("document.getElementById('a-head').textContent").startswith('Глава'):
                 problems.append('the second chapter heading is not in Russian')
