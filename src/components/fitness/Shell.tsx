@@ -7,6 +7,7 @@ import { AccountBoundary, FitnessProvider } from "./Provider";
 import { pick } from "@/lib/fitness/i18n";
 import { ModeNote } from "./ModeNote";
 import { GymOffline } from "./GymOffline";
+import { GymUpgrade } from "./GymUpgrade";
 import { SectionNavigation } from "./SectionNavigation";
 
 /** Exercise ids of the default program, for the offline copy (server-side: the client never loads the catalog for this). */
@@ -37,6 +38,7 @@ export function FitnessShell({ lang, path, children }: { lang: Lang; path: strin
       <SiteHeader lang={lang} path={path} section="fitness" auth />
       <GymOffline lang={lang} templateExerciseIds={TEMPLATE_EXERCISE_IDS} />
       <main className="fit">
+        {(path === "/fitness/gyms" || path === "/fitness/program") && <GymUpgrade lang={lang} />}
         <AccountBoundary>{children}</AccountBoundary>
       </main>
       <SiteFooter>

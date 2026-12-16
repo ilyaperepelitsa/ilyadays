@@ -47,6 +47,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
   env: {
+    NEXT_PUBLIC_FITNESS_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ||
+      ["src/lib/fitness/equipment-categories.mjs", "src/components/fitness/gyms/Inventory.tsx",
+        "src/components/fitness/program/GymOptions.tsx", "src/components/fitness/GymUpgrade.tsx",
+        "src/lib/fitness/legacy-equipment.mjs", "public/sw.js"].map(path => fileVersion(path)).join(""),
     NEXT_PUBLIC_ISTANBUL_JS_V: istanbul("app.js"),
     NEXT_PUBLIC_ISTANBUL_CSS_V: istanbul("app.css"),
     NEXT_PUBLIC_ISTANBUL_MAP_V: istanbul("mapdata.json"),

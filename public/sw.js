@@ -23,6 +23,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/_vercel/")) return; // analytics: never cached or answered here
+  if (url.pathname === "/api/fitness/version") return; // Always check the network, even with a saved site.
   event.respondWith(serve(event));
 });
 
@@ -77,6 +78,10 @@ async function page(event, cache, url) {
   });
   if (!saved) {
     return network.catch(() => new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } }));
+  }
+  // An explicit Fitness refresh should not race the old page against a slow connection.
+  if (FITNESS_PAGE.test(url.pathname) && ["reload", "no-cache"].includes(event.request.cache)) {
+    return network.then(response => response.ok ? response : saved, () => saved);
   }
   // Keep refreshing the saved page in the background even when the saved copy answers first.
   event.waitUntil(network.catch(() => undefined));

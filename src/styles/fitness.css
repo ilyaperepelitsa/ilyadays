@@ -30,6 +30,12 @@ main.fit { padding-bottom: 96px; }
 .fit-tile p { margin: 0; color: var(--muted); font-size: .9rem; }
 .fit-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-size: .9rem; }
 .fit-note.editing { background: var(--accent-soft); color: var(--ink); }
+.fit-gym-upgrade {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; position: sticky; top: 112px;
+  z-index: 4; box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.fit-gym-upgrade > span { flex: 1 1 90px; min-width: 0; overflow-wrap: anywhere; }
+.fit-gym-upgrade .fit-button { padding-inline: 10px; }
 .fit-note.warn { background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent); }
 .fit-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 18px;

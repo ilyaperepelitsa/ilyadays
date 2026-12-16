@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GymItem, Lang } from "@/lib/fitness/types";
-import { categoryById, EQUIPMENT_GROUPS, supportedExercises, unlinkExercise } from "@/lib/fitness/equipment-categories.mjs";
+import { EQUIPMENT_GROUPS, supportedExercises, unlinkExercise } from "@/lib/fitness/equipment-categories.mjs";
+import { displayCategory, suggestedCategory } from "@/lib/fitness/legacy-equipment.mjs";
 import { CONFIDENCE, inventoryItems, isPhotoDumbbellSet, pendingChecks, removeItem, saveItem } from "@/lib/fitness/gym-inventory.mjs";
 import { newId } from "@/lib/fitness/gyms-core.mjs";
 import { exerciseName, type SectionProps, tr } from "./shared";
@@ -44,7 +45,8 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { form.current?.scrollIntoView({ block: "nearest" }); }, []);
   const nameOf = (id: string) => exerciseName(catalog, id, lang);
-  const category = categoryById(item.categoryId);
+  const category = displayCategory(item);
+  const suggestion = suggestedCategory(item);
   const supported = supportedExercises(item);
   const valid = !!category || !!item.name.trim();
   const options = catalog.exercises.map(e => ({ id: e.id, name: nameOf(e.id) }))
@@ -64,12 +66,21 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
       <label className="fit-gym-field">
         <span>{T("Equipment category", "Категория оборудования")}</span>
         <select data-testid="item-category" value={category?.id ?? ""}
-          onChange={e => { update({ categoryId: e.target.value || undefined }); setSearch(""); }}>
+          onChange={e => {
+            update({ categoryId: e.target.value || undefined, leaveUnclassified: !e.target.value || undefined });
+            setSearch("");
+          }}>
           <option value="">{T("Unclassified", "Без категории")}</option>
           <CategoryOptions lang={lang} query={search} selected={category?.id} />
         </select>
       </label>
-      {category ? <p className="fit-gym-hint" aria-live="polite">
+      {suggestion ? <div className="fit-gym-actions" data-testid="category-suggestion">
+        <p className="fit-gym-hint">{T(`Suggested from evidence · ${suggestion.name.en}`, `По имеющимся данным · ${suggestion.name.ru}`)}</p>
+        <button type="button" className="fit-button quiet" data-testid="item-accept-category"
+          onClick={() => update({ categoryId: suggestion.id })}>
+          {T("Use this category", "Выбрать категорию")}
+        </button>
+      </div> : category ? <p className="fit-gym-hint" aria-live="polite">
         <strong>{category.name[lang]}</strong>
         {category.exerciseIds.length > 0 && T(" · Verify the full setup before confirming.", " · Проверьте всю комплектацию перед подтверждением.")}
       </p> : <p className="fit-gym-hint">{T("Choose only a setup you can identify. Model names never add exercise links.",
@@ -156,8 +167,8 @@ export function Inventory(props: Props) {
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
   const matching = items.filter(i => (filter === "all" || filter === i.confidence)
-    && (category === "all" || (categoryById(i.categoryId)?.id ?? "") === category)
-    && [i.name, categoryById(i.categoryId)?.name[lang], i.source, ...supportedExercises(i).map(id => exerciseName(catalog, id, lang)),
+    && (category === "all" || (displayCategory(i)?.id ?? "") === category)
+    && [i.name, displayCategory(i)?.name[lang], i.source, ...supportedExercises(i).map(id => exerciseName(catalog, id, lang)),
       ...pendingChecks(i).map(c => exerciseName(catalog, c.exerciseId, lang))]
       .some(text => text?.toLowerCase().includes(query.trim().toLowerCase())));
   const canLimit = !query.trim() && filter === "all" && category === "all";
@@ -202,14 +213,15 @@ export function Inventory(props: Props) {
         </select>
         <ul className="fit-gym-rows">
           {visible.map(item => {
-            const label = categoryById(item.categoryId)?.name[lang];
+            const label = displayCategory(item)?.name[lang];
             const supported = supportedExercises(item);
             return (
               <li className="finv-row" data-testid="inventory-item" data-confidence={item.confidence} key={item.id}>
                 <div className="finv-info">
                   <strong>{label || item.name}</strong>
-                  {label && item.name && <span className="finv-source">{item.name}</span>}
+                  {label && item.name && label.toLowerCase() !== item.name.toLowerCase() && <span className="finv-source">{item.name}</span>}
                   <div className="finv-meta">
+                    {label && !item.categoryId && <span className="finv-links" data-testid="suggested-category">{T("Suggested category", "Предложенная категория")}</span>}
                     {!label && <span>{T("Unclassified", "Без категории")}</span>}
                     <span className="finv-status">{statusName(lang, item.confidence)}</span>
                     <span>{countText(lang, item.visibleCount)}</span>

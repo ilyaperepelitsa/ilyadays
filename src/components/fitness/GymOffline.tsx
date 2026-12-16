@@ -72,7 +72,11 @@ export function GymOffline({ lang, templateExerciseIds }: {
     if (process.env.NODE_ENV !== "production") return;
     if (!trains || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const key = `${WARM_KEY}:${lang}`;
-    if (!navigator.onLine || Date.now() - readStamp(key) < EVERY_MS) {
+    const release = process.env.NEXT_PUBLIC_FITNESS_VERSION ?? "";
+    const stamp = readStamp(key);
+    let sameRelease = false;
+    try { sameRelease = localStorage.getItem(key + ":version") === release; } catch { /* private mode */ }
+    if (!navigator.onLine || (sameRelease && Date.now() - stamp < EVERY_MS)) {
       // Already warm (or no signal now): just make sure the worker is in place for the next page load.
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
       return;
@@ -80,7 +84,10 @@ export function GymOffline({ lang, templateExerciseIds }: {
     let cancelled = false;
     warm(gymPages(lang, idsKey ? idsKey.split(",") : []))
       .then((ok) => {
-        if (ok && !cancelled) writeStamp(key, Date.now());
+        if (ok && !cancelled) {
+          writeStamp(key, Date.now());
+          try { localStorage.setItem(key + ":version", release); } catch { /* private mode */ }
+        }
       })
       .catch(() => undefined); // no service worker here (private window, old browser): the open page still logs
     return () => {

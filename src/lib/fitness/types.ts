@@ -171,6 +171,8 @@ export type GymItem = {
   name: string;
   /** Stable catalog key selected by the user. Never inferred from the model. */
   categoryId?: string;
+  /** The owner explicitly chose Unclassified instead of a suggested category. */
+  leaveUnclassified?: boolean;
   /** Category matches explicitly unlinked for this particular item. */
   excludedCategoryExerciseIds?: string[];
   /** Minimum seen in the source. Omitted if the number is unknown. */

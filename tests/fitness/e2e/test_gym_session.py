@@ -1188,3 +1188,98 @@ def test_option_coverage_categories_preview_and_switching(small_phone, base_url)
     assert stored(page, "gyms") == before["gyms"]
     assert not backend.writes
     probe.assert_clean()
+
+
+def test_gym_upgrade_prompt_and_legacy_classification(small_phone, base_url):
+    page, probe = small_phone
+    backend = missing_tables(page)
+    endpoint = base_url + "/api/fitness/version"
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "local")
+    tid(page, "gym-create-name").fill("Survey")
+    tid(page, "gym-create").tap()
+    note = "Photo-based inventory. Confirmed: 8 treadmills, cable crossover. Probable: hack squat."
+    tid(page, "gym-notes").fill(note)
+    tid(page, "gym-notes").blur()
+    before = stored(page, "gyms")
+    settings = stored(page, "settings")
+    programs = stored(page, "programs")
+    expect(tid(page, "suggested-category")).to_have_count(3)
+    tid(page, "inventory-category").select_option("crossover")
+    expect(tid(page, "inventory-item")).to_have_count(1)
+    tid(page, "item-edit").tap()
+    expect(tid(page, "item-category")).to_have_value("crossover")
+    expect(tid(page, "item-unlink")).to_have_count(0)
+    tid(page, "item-name").fill("Unfinished edit")
+    prompt = tid(page, "gym-upgrade")
+    expect(prompt).to_have_count(0)
+
+    # Simulate a tab returning after a deployment. Never replace a form in progress.
+    page.route(endpoint, lambda route: route.fulfill(json={"version": "abcdef1234567890"}))
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(prompt).to_be_visible()
+    refresh = tid(prompt, "gym-refresh")
+    expect(refresh).to_be_disabled()
+    expect(prompt).to_be_in_viewport()
+    assert prompt.bounding_box()["y"] >= page.locator("header").first.evaluate("el => el.getBoundingClientRect().bottom")
+    expect(tid(page, "item-name")).to_have_value("Unfinished edit")
+    tid(page, "item-form").get_by_role("button", name="Cancel", exact=True).tap()
+    expect(refresh).to_be_enabled()
+    no_horizontal_scroll(page)
+    assert stored(page, "gyms") == before
+    page.unroute(endpoint)
+    with page.expect_navigation():
+        refresh.tap()
+    expect(tid(page, "suggested-category")).to_have_count(3)
+    expect(prompt).to_have_count(0)
+    assert stored(page, "gyms") == before
+
+    tid(page, "inventory-category").select_option("treadmill")
+    tid(page, "item-edit").tap()
+    expect(tid(page, "item-count")).to_have_value("8")
+    tid(page, "item-accept-category").tap()
+    tid(page, "item-save").tap()
+    page.reload()
+    expect(tid(page, "inventory-item")).to_have_count(3)
+    expect(tid(page, "suggested-category")).to_have_count(2)
+    gym = stored(page, "gyms")[settings["activeGymId"]]
+    assert gym["notes"] == note
+    assert len(gym["inventory"]) == 1 and gym["inventory"][0]["categoryId"] == "treadmill"
+    assert gym["inventory"][0]["visibleCount"] == 8
+    tid(page, "inventory-category").select_option("crossover")
+    tid(page, "item-edit").tap()
+    tid(page, "item-category").select_option("")
+    tid(page, "item-save").tap()
+    page.reload()
+    expect(tid(page, "suggested-category")).to_have_count(1)
+    assert stored(page, "programs") == programs
+    assert stored(page, "settings") == settings
+    assert not backend.writes
+    probe.assert_clean()
+
+
+def test_gym_upgrade_offline_and_draft_guards(phone, base_url):
+    page, probe = phone
+    missing_tables(page)
+    endpoint = base_url + "/api/fitness/version"
+    page.route(endpoint, lambda route: route.fulfill(json={"version": "invalid"}))
+    page.goto(base_url + "/fitness/program")
+    tid(page, "slot-edit").first.tap()
+    tid(page, "slot-remove").first.tap()
+    prompt = tid(page, "gym-upgrade")
+    expect(prompt).to_have_count(0)
+    page.unroute(endpoint)
+    page.route(endpoint, lambda route: route.fulfill(json={"version": "abcdef1234567890"}))
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    expect(tid(prompt, "gym-refresh")).to_be_disabled()
+    expect(tid(page, "program-save")).to_be_visible()
+    tid(page, "program-discard").tap()
+    expect(tid(prompt, "gym-refresh")).to_be_enabled()
+    # Let the restored exercise thumbnail finish before disconnecting the browser.
+    page.wait_for_load_state("networkidle")
+    page.context.set_offline(True)
+    expect(tid(prompt, "gym-refresh")).to_be_disabled()
+    page.unroute(endpoint)
+    page.context.set_offline(False)
+    expect(prompt).to_have_count(0)
+    probe.assert_clean()
