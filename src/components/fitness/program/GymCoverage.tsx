@@ -7,7 +7,8 @@ import { equipmentLabel } from "@/lib/fitness/catalog-core.mjs";
 import { inventoryView, setAvailability, type Mark } from "@/lib/fitness/gyms-core.mjs";
 import { gymCoverage } from "@/lib/fitness/session.mjs";
 import { EquipmentEvidence } from "./EquipmentEvidence";
-import { GymOptions } from "./GymOptions";
+import type { Edit } from "./SlotRow";
+import { GymOptions, type PreviewProps } from "./GymOptions";
 import { exerciseName } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { EquipmentMark } from "../gyms/EquipmentMark";
@@ -29,11 +30,11 @@ function statusText(lang: Lang, report: Report) {
   }
 }
 
-export function GymCoverage({ lang, program, saved, editable, exercises }: {
-  lang: Lang; program: Program; saved?: Program; editable: boolean; exercises: Exercise[];
-}) {
+export function GymCoverage({ lang, program, saved, editable, exercises, onEdit, mix, setMix }: {
+  lang: Lang; program: Program; saved?: Program; editable: boolean; exercises: Exercise[]; onEdit?: Edit;
+} & PreviewProps) {
   const { snapshot, store, mode } = useFitness();
-  const [comparing, setComparing] = useState(false);
+  const [comparing, setComparing] = useState<boolean | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Mark | "all">("all");
   const reports = useMemo(() => Object.values(snapshot.gyms)
@@ -70,16 +71,19 @@ export function GymCoverage({ lang, program, saved, editable, exercises }: {
           <button type="button" aria-pressed={!comparing} onClick={() => setComparing(false)} data-testid="show-coverage">
             {pick(lang, "Coverage", "Наличие")}
           </button>
-          <button type="button" aria-pressed={comparing} onClick={() => setComparing(true)} data-testid="compare-options">
-            {pick(lang, "Compare options", "Сравнить варианты")}
+          <button type="button" aria-pressed={!!comparing} onClick={() => setComparing(true)} data-testid="compare-options">
+            {pick(lang, "Exercise matrix", "Матрица упражнений")}
           </button>
+        </div>
+      )}
+      {comparing !== null && gyms.length > 0 && (
+        <div hidden={!comparing} className="fpr-matrix-wrap">
+          <GymOptions lang={lang} program={program} saved={saved} gyms={gyms} mix={mix} setMix={setMix} onEdit={onEdit} activeId={active} />
         </div>
       )}
       {!reports.length ? (
         <p className="fit-muted">{pick(lang, "Add a gym to check which exercises you can do there.", "Добавьте зал, чтобы проверить, какие упражнения там можно выполнять.")}</p>
-      ) : comparing ? (
-        <GymOptions lang={lang} program={program} saved={saved} gyms={gyms} />
-      ) : (
+      ) : !comparing && (
         <>
           <p className="fit-muted">{pick(lang,
             "Counts show exercises with confirmed equipment across all days. Photos and tours show past availability.",

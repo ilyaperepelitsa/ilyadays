@@ -3,130 +3,243 @@ import type { Gym, Lang, Program } from "@/lib/fitness/types";
 import { pick, t2 } from "@/lib/fitness/i18n";
 import { equipmentLabel } from "@/lib/fitness/catalog-core.mjs";
 import { categoriesForExercise } from "@/lib/fitness/equipment-categories.mjs";
-import { compareGymOptions } from "@/lib/fitness/gym-options.mjs";
+import { compareGymOptions, gymOverride, previewGymMix, type GymChoice, type GymMix } from "@/lib/fitness/gym-options.mjs";
 import { LEGS_TEMPLATE_ID, TEMPLATES } from "@/lib/fitness/templates.mjs";
 import { exerciseName } from "@/lib/fitness/tracker.mjs";
 import { EquipmentEvidence } from "./EquipmentEvidence";
+import type { Edit } from "./SlotRow";
 
 type Row = ReturnType<typeof compareGymOptions>[number];
 type Option = Row["direct"];
-type Status = Option["matches"][number]["mark"];
+type Match = Option["matches"][number];
 
-function status(lang: Lang, mark: Status, direct: boolean) {
-  if (mark === "free") return pick(lang, "No equipment", "Без оборудования");
-  if (mark === "missing") return pick(lang, "Missing", "Нет");
-  if (mark === "unknown") return pick(lang, "Unverified", "Не проверено");
-  return direct ? pick(lang, "Direct", "Есть") : pick(lang, "Confirmed", "Подтверждено");
+function dayLabel(row: Row, lang: Lang) {
+  const name = t2(lang, row.dayName).replace(/^[A-Z]\s*·\s*/, "");
+  return [pick(lang, "Day ", "День ") + row.dayNumber, name].filter(Boolean).join(" · ");
 }
 
-function OptionDetails({ option, lang, direct = false }: { option: Option; lang: Lang; direct?: boolean }) {
-  const { id, matches, equipment, alsoIn, programOnly } = option;
-  const free = matches[0].mark === "free";
-  const setups = categoriesForExercise(id).map(c => c.name[lang]);
-  return (
-    <div className="fpr-opt-choice" data-testid="option-choice" data-exercise-id={id}>
-      <h4>{direct ? pick(lang, "As planned", "По плану") : exerciseName(id, lang)}</h4>
-      <div className="fpr-opt-meta">
-        {free ? status(lang, "free", direct) : setups.length
-          ? setups.join(pick(lang, " or ", " или ")) : equipment && equipmentLabel(equipment, lang)}
-        {programOnly && pick(lang, " · Program editor option", " · Вариант в редакторе")}
-        {alsoIn.length > 0 && pick(lang, " · Also in ", " · Также в ") + alsoIn.join(", ")}
-      </div>
-      {free && matches.some(m => !m.available) && <span className="fpr-opt-meta">
-        {pick(lang, "Excluded by gym settings", "Исключено настройками зала")} · {matches.filter(m => !m.available).map(m => m.gym.name).join(", ")}
-      </span>}
-      {!free && matches.map(({ gym, mark, items, checks }) => (
-        <div className="fpr-opt-match" key={gym.id} data-testid="option-match" data-gym-id={gym.id} data-state={mark}>
-          <span>{gym.name}</span>
-          <span className="fpr-opt-state" data-state={mark}>{status(lang, mark, direct)}</span>
-          {mark !== "free" && (items.length || checks.length ? (
-            <div className="fpr-opt-evidence">
-              <EquipmentEvidence gym={gym} id={id} mark={mark} lang={lang} />
-            </div>
-          ) : null)}
-          {mark === "has" && !items.some(item => item.confidence === "confirmed") && (
-            <span className="fpr-opt-meta">{pick(lang, "Marked here", "Отмечено в зале")}</span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
+function setup(option: Option, lang: Lang) {
+  if (option.matches[0].mark === "free") return pick(lang, "No equipment", "Без оборудования");
+  const names = categoriesForExercise(option.id).map(c => c.name[lang]);
+  return names.join(pick(lang, " or ", " или ")) || (option.equipment && equipmentLabel(option.equipment, lang));
 }
 
-const confirmed = (option: Option) => option.matches.some(m => m.mark === "has");
-
-function SlotOptions({ row, lang }: { row: Row; lang: Lang }) {
-  const [open, setOpen] = useState(false);
-  const { direct, alternatives, slotId } = row;
-  const { matches } = direct;
-  const count = matches.filter(m => m.mark === "has").length;
-  const single = matches.length === 1 || matches[0].mark === "free";
-  const swaps = alternatives.filter(confirmed);
-  const free = alternatives.filter(a => a.matches[0].mark === "free");
-  const remaining = alternatives.filter(a => !confirmed(a) && a.matches[0].mark !== "free");
-  return (
-    <div className="fpr-opt-slot" data-testid="option-slot" data-slot-id={slotId}>
-      <button type="button" className="fpr-opt-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="fpr-opt-id fit-num">{slotId}</span>
-        <span>
-          <strong>{exerciseName(direct.id, lang)}</strong>
-          <span className="fpr-opt-summary">
-            <span data-state={single ? matches[0].mark : count ? "has" : "unknown"}>
-              {single ? status(lang, matches[0].mark, true) :
-                pick(lang, `${count}/${matches.length} direct`, `Есть в ${count} из ${matches.length}`)}
-            </span>
-            {swaps.length > 0 && <span>{pick(lang, `Confirmed swaps · ${swaps.length}`, `Подтверждённые замены · ${swaps.length}`)}</span>}
-            {free.length > 0 && <span>{pick(lang, `No equipment · ${free.length}`, `Без оборудования · ${free.length}`)}</span>}
-          </span>
-        </span>
-        <span aria-hidden="true" className="fpr-opt-arrow">{open ? "−" : "+"}</span>
-      </button>
-      {open && (
-        <div className="fpr-opt-content">
-          <OptionDetails option={direct} lang={lang} direct />
-          {alternatives.length > 0 && <h3>{pick(lang, "Alternatives", "Замены")} · {alternatives.length}</h3>}
-          {[...swaps, ...free, ...remaining].map(a => <OptionDetails key={a.id} option={a} lang={lang} />)}
-        </div>
-      )}
-    </div>
-  );
+function Evidence({ lang, match, id, open }: { lang: Lang; match: Match; id: string; open: boolean }) {
+  const { gym, evidence, available, items, checks, mark } = match;
+  const labels = {
+    has: pick(lang, "Confirmed", "Подтверждено"),
+    probable: pick(lang, "Probable", "Вероятно"),
+    unknown: pick(lang, "Unverified", "Не проверено"),
+    missing: pick(lang, "Missing", "Нет"),
+    free: pick(lang, "No equipment", "Без оборудования"),
+  };
+  const badge = <span className="fpr-mx-badge" data-state={evidence}>
+    <span aria-hidden="true">{{ has: "✓", probable: "≈", unknown: "?", missing: "×", free: "○" }[evidence]}</span>
+    {labels[evidence]}
+  </span>;
+  return <td data-testid="option-match" data-gym-id={gym.id} data-state={evidence}>
+    <span className="fpr-visually-hidden">{gym.name}</span>
+    {open && mark !== "free" && (items.length > 0 || checks.length > 0) ?
+      <details className="fpr-mx-proof">
+        <summary>{badge}<span>{pick(lang, "Evidence", "Данные")}</span></summary>
+        <EquipmentEvidence gym={gym} id={id} mark={mark} lang={lang} />
+      </details> : badge}
+    {open && evidence === "has" && !items.some(i => i.confidence === "confirmed") &&
+      <small>{pick(lang, "Marked here", "Отмечено вручную")}</small>}
+    {evidence === "missing" && open && <small>{pick(lang, "Marked absent", "Отмечено вручную")}</small>}
+    {!available && evidence !== "missing" && <small>{pick(lang, "Excluded by gym settings", "Исключено настройками зала")}</small>}
+  </td>;
 }
 
-export function GymOptions({ lang, program, saved, gyms }: { lang: Lang; program: Program; saved?: Program; gyms: Gym[] }) {
+type SlotProps = {
+  row: Row; lang: Lang; expandAll: boolean; focused: boolean; startDay: boolean; selected?: string;
+  taken: Map<string, string>; choose?: (choice: GymChoice) => void;
+};
+
+function SlotOptions({ row, lang, expandAll, focused, startDay, selected, taken, choose }: SlotProps) {
+  const [open, setOpen] = useState(expandAll);
+  const { direct, alternatives, slotId, dayKey } = row;
+  const score = (a: Option) => a.matches.some(m => m.feasible) ? 0
+    : a.matches.some(m => m.evidence === "probable") ? 1 : 2;
+  const sorted = [...alternatives].sort((a, b) => score(a) - score(b));
+  const count = sorted.filter(a => score(a) === 0 && !taken.has(a.id)).length;
+  const chosen = alternatives.find(a => a.id === selected);
+  const shown = !open && chosen ? chosen : direct;
+  const name = (opt: Option) => exerciseName(opt.id, lang);
+  return <tbody data-testid="option-slot" data-slot-id={slotId}>
+    {startDay && <tr className="fpr-mx-day"><th scope="rowgroup">{dayLabel(row, lang)}</th>
+      <td colSpan={direct.matches.length} /></tr>}
+    <tr data-testid="option-choice" data-exercise-id={shown.id} data-picked={!open && !!chosen}>
+      <th scope="row">
+        <button type="button" className="fpr-mx-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="fpr-mx-tag">{slotId} <span aria-hidden="true">{open ? "−" : "+"}</span></span>
+          {name(shown)}
+          <small>{chosen && !open ? pick(lang, "In preview", "В просмотре") : setup(direct, lang)}</small>
+          {count > 0 && <small className="fpr-mx-hint">
+            {focused ? pick(lang, "Usable swaps", "Доступные замены") : pick(lang, "Swaps across gyms", "Замены по залам")} · {count}
+          </small>}
+        </button>
+      </th>
+      {shown.matches.map(m => <Evidence key={m.gym.id} match={m} id={shown.id} lang={lang} open={open} />)}
+    </tr>
+    {open && sorted.map(a => (
+      <tr key={a.id} className="fpr-mx-alt" data-testid="option-choice" data-exercise-id={a.id} data-picked={selected === a.id}>
+        <th scope="row">
+          <span className="fpr-mx-tag">{pick(lang, "Alternative", "Замена")}</span>
+          {name(a)}
+          <small>{setup(a, lang)}</small>
+          {a.programOnly && <small>{pick(lang, "Editor option", "Вариант редактора")}</small>}
+          {!!a.alsoIn.length && <small>{pick(lang, "Also in ", "Также в ") + a.alsoIn.join(", ")}</small>}
+          {taken.has(a.id) && <small className="fpr-mx-conflict">
+            {pick(lang, "Same day", "Повтор в этот день")} · {taken.get(a.id)}
+          </small>}
+          {choose && focused && a.matches[0].feasible && (!taken.has(a.id) || selected === a.id) &&
+            <button className="fpr-mx-action" type="button" data-testid="preview-swap"
+              aria-pressed={selected === a.id} aria-label={pick(lang, "Preview swap", "Примерить замену") + " · " + slotId + " · " + name(a)}
+              onClick={() => choose({ dayKey, slotId, from: direct.id, to: a.id })}>
+              {selected === a.id ? pick(lang, "✓ Undo", "✓ Отменить") : pick(lang, "Preview", "Примерить")}
+            </button>}
+        </th>
+        {a.matches.map(m => <Evidence key={m.gym.id} match={m} id={a.id} lang={lang} open />)}
+      </tr>
+    ))}
+  </tbody>;
+}
+
+export type PreviewProps = { mix: GymMix | null; setMix: (mix: GymMix | null) => void };
+type Props = PreviewProps & { lang: Lang; program: Program; saved?: Program; gyms: Gym[]; onEdit?: Edit; activeId?: string | null };
+
+export function GymOptions({ lang, program, saved, gyms, onEdit, activeId, mix, setMix }: Props) {
   const [template, setTemplate] = useState("");
   const [gymId, setGymId] = useState("");
+  const [dayKey, setDayKey] = useState("");
+  const [expandAll, setExpandAll] = useState(false);
   const gym = gyms.find(g => g.id === gymId);
+  const columns = useMemo(() => gym ? [gym] : gyms, [gym, gyms]);
   const selection = template === "saved" && !saved ? "" : template;
   const preview = selection === "saved" && saved ? saved : program;
-  const rows = useMemo(() => compareGymOptions(preview, gym ? [gym] : gyms, selection), [preview, gyms, gym, selection]);
+  const rows = useMemo(() => compareGymOptions(preview, columns, selection), [preview, columns, selection]);
+  const days = [...new Map(rows.map(row => [row.dayKey, row])).values()];
+  const day = days.find(d => d.dayKey === dayKey);
+  const shown = day ? rows.filter(row => row.dayKey === day.dayKey) : rows;
+  const target = gyms.find(g => g.id === mix?.gymId);
+  const reviewing = !selection && !!gym && (!mix || target === gym);
+  const candidate = useMemo(() => mix && target ? previewGymMix(program, target, mix, program.updatedAt) : null,
+    [mix, program, target]);
+  const currentPick = (row: Row) => reviewing && mix && mix.programId === program.id
+    ? mix.choices.find(c => c.dayKey === row.dayKey && c.slotId === row.slotId && c.from === row.direct.id)?.to : undefined;
+
+  function sameDay(row: Row) {
+    return new Map(rows.filter(r => r.dayKey === row.dayKey && r !== row)
+      .map(r => [currentPick(r) ?? r.direct.id, r.slotId]));
+  }
+
+  function choose(choice: GymChoice) {
+    if (!gym || !reviewing || !onEdit) return;
+    const prev = mix?.choices ?? [];
+    const rest = prev.filter(c => c.dayKey !== choice.dayKey || c.slotId !== choice.slotId);
+    if (!prev.some(c => c.dayKey === choice.dayKey && c.slotId === choice.slotId && c.to === choice.to)) rest.push(choice);
+    setMix(rest.length ? { gymId: gym.id, programId: mix?.programId ?? program.id, choices: rest } : null);
+  }
+
+  function addToDraft() {
+    if (!candidate || !onEdit || !mix || !target || !reviewing) return;
+    onEdit((p, at) => previewGymMix(p, target, mix, at) ?? p);
+    setMix(null);
+  }
+
+  const t = (en: string, ru: string) => pick(lang, en, ru);
   return (
     <div className="fpr-opt" data-testid="option-coverage">
       <div className="fpr-opt-fields">
-        <label>{pick(lang, "Preview", "Просмотр")}
-          <select data-testid="option-program" value={selection} onChange={e => setTemplate(e.target.value)}>
-            <option value="">{saved ? pick(lang, "Current draft", "Черновик") : pick(lang, "Current plan", "Текущий план")}</option>
-            {saved && <option value="saved">{pick(lang, "Plan before edits", "План до изменений")}</option>}
-            {TEMPLATES.map(t => <option key={t.id} value={t.id}>{t2(lang, t.name)}</option>)}
+        <label>{t("Program", "Программа")}
+          <select data-testid="option-program" value={selection} onChange={e => { setTemplate(e.target.value); setDayKey(""); }}>
+            <option value="">{saved ? t("Current draft", "Черновик") : t("Current plan", "Текущий план")}</option>
+            {saved && <option value="saved">{t("Plan before edits", "План до изменений")}</option>}
+            {TEMPLATES.map(tpl => <option key={tpl.id} value={tpl.id}>{t2(lang, tpl.name)}</option>)}
           </select>
         </label>
-        <label>{pick(lang, "Gym filter", "Фильтр залов")}
+        <label>{t("Day", "День")}
+          <select data-testid="option-day" value={day?.dayKey ?? ""} onChange={e => setDayKey(e.target.value)}>
+            <option value="">{t("All days", "Все дни")} · {rows.length}</option>
+            {days.map(d => <option key={d.dayKey} value={d.dayKey}>{dayLabel(d, lang)}</option>)}
+          </select>
+        </label>
+        <label>{t("Focus gym", "Зал для сравнения")}
           <select data-testid="option-gym" value={gym?.id ?? ""} onChange={e => setGymId(e.target.value)}>
-            <option value="">{pick(lang, "All gyms", "Все залы")}</option>
-            {gyms.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+            <option value="">{t("All gyms", "Все залы")}</option>
+            {gyms.map(g => <option key={g.id} value={g.id}>{g.name}{g.id === activeId && t(" · Active", " · Текущий")}</option>)}
           </select>
         </label>
       </div>
-      <p className="fit-muted">{template === LEGS_TEMPLATE_ID ? pick(lang,
-        "Standalone add-on preview, outside your plan filters.", "Дополнительный блок отдельно от фильтров плана.") : pick(lang,
-        "Preview only. Your plan and active gym stay the same.", "Просмотр без изменений плана и текущего зала.")}</p>
-      <p className="fit-muted">{pick(lang,
-        "Direct counts gyms with the planned setup. Swaps count different exercises. Photos show past availability.",
-        "Первая цифра показывает число залов с нужным оборудованием. Замены считаются по упражнениям. Фото отражают наличие на момент съёмки.")}</p>
-      {rows.length ? (
-        <div key={template}>
-          {rows.map(row => <SlotOptions key={row.slotId} row={row} lang={lang} />)}
+      <p className="fit-muted">{selection === LEGS_TEMPLATE_ID ? t(
+        "Standalone add-on preview, outside your plan filters.", "Дополнительный блок отдельно от фильтров плана.") :
+        selection || !onEdit ? t("Read-only preview.", "Только просмотр.") :
+        !gym ? t("Select a gym column to preview swaps. Your active gym stays the same.",
+          "Выберите столбец для просмотра замен. Текущий зал не изменится.") :
+        t("Expand an exercise to try confirmed or equipment-free alternatives. Only Save changes your program.",
+          "Раскройте упражнение для выбора подтверждённых замен или вариантов без оборудования. Программа изменится только после сохранения.")}</p>
+      <p className="fit-muted">{t("Evidence may be historical. Unverified means more information is needed. Only explicit absences show as missing.",
+        "Данные могут устареть. Непроверенные позиции требуют уточнения. «Нет» означает явно отмеченное отсутствие.")}</p>
+      {mix && <section className="fpr-mx-preview" aria-label={t("Swap preview", "Просмотр замен")}>
+        <strong aria-live="polite">{t("Preview", "Просмотр")} · {target?.name ?? t("Gym removed", "Зал удалён")} · {mix.choices.length}</strong>
+        <ul>{mix.choices.map(c => {
+          const override = candidate && target && gymOverride(candidate, target, c);
+          return <li key={JSON.stringify([c.dayKey, c.slotId])}>
+            <span>{c.slotId} · {exerciseName(c.from, lang)} → <strong>{exerciseName(c.to, lang)}</strong>
+              {override && <small className="fpr-mx-conflict">{t("Train uses this gym’s preference", "Тренировка учитывает выбор зала")} · {exerciseName(override, lang)}</small>}
+            </span>
+            <button type="button" className="fpr-mx-action" aria-label={t("Undo ", "Отменить ") + c.slotId}
+              onClick={() => setMix(mix.choices.length === 1 ? null : { ...mix, choices: mix.choices.filter(x => x !== c) })}>
+              {t("Undo", "Отменить")}
+            </button>
+          </li>;
+        })}</ul>
+        {program.id !== mix.programId ? <p role="alert">{t(
+          "The saved program changed. Clear this preview and choose again.",
+          "Сохранённая программа изменилась. Сбросьте просмотр и выберите замены заново.")}</p> :
+          !candidate ? <p role="alert">{t("Check for a repeated exercise on the same day or a change to the plan or equipment. Undo affected swaps.",
+          "Проверьте повторы в один день, изменения плана или оборудования. Отмените неподходящие замены.")}</p> :
+          !reviewing ? <button type="button" className="fpr-mx-action" onClick={() => { setTemplate(""); setGymId(mix.gymId); setDayKey(""); }}>
+            {t("Return to preview", "К просмотру замен")}
+          </button> :
+          <p>{t("All listed days go into your draft. Save applies the draft to your program across gyms.",
+            "Все перечисленные замены попадут в черновик. Сохранение изменит программу для всех залов.")}</p>}
+        <div className="fpr-mx-tools">
+          <button className="fit-button quiet" type="button" onClick={() => setMix(null)}>{t("Clear preview", "Сбросить")}</button>
+          {reviewing && onEdit && <button type="button" className="fit-button" data-testid="matrix-to-draft"
+            disabled={!candidate} onClick={addToDraft}>{t("Add to draft", "В черновик")} · {mix.choices.length}</button>}
         </div>
-      ) : <p>{pick(lang, "No exercises match your filters.", "По вашим фильтрам нет упражнений.")}</p>}
+      </section>}
+      {rows.length ? <>
+        <div className="fpr-mx-tools">
+          <strong>{t("Exercises", "Упражнения")} · {shown.length}</strong>
+          <button className="fpr-mx-action" type="button" onClick={() => setExpandAll(!expandAll)}>
+            {expandAll ? t("Collapse all", "Свернуть всё") : t("Show all alternatives", "Все замены")}
+          </button>
+        </div>
+        <div className="fpr-mx-scroll" role="region" tabIndex={0} aria-label={t("Exercises by gym", "Упражнения по залам")}>
+          <table className="fpr-mx" data-focused={columns.length === 1}
+            style={{ minWidth: columns.length > 1 ? 152 + columns.length * 125 : undefined }}>
+            <caption className="fpr-visually-hidden">{t("Equipment evidence by exercise and gym", "Данные об оборудовании по упражнениям и залам")}</caption>
+            <thead><tr>
+              <th scope="col">{t("Exercise", "Упражнение")}{day && <small>{dayLabel(day, lang)}</small>}</th>
+              {columns.map(g => <th key={g.id} scope="col">
+                <button type="button" onClick={() => setGymId(gym ? "" : g.id)} aria-pressed={gym?.id === g.id}>
+                  {g.name}
+                  <small>{gym ? t("Show all gyms", "Все залы") : t("Focus", "Выбрать")}
+                    {g.id === activeId && t(" · Active", " · Текущий")}</small>
+                </button>
+              </th>)}
+            </tr></thead>
+            {shown.map((row, i) => <SlotOptions
+              key={JSON.stringify([selection, expandAll, row.dayKey, row.slotId])}
+              row={row} lang={lang} expandAll={expandAll} focused={!!gym} selected={currentPick(row)} taken={sameDay(row)}
+              startDay={!day && shown[i-1]?.dayKey !== row.dayKey}
+              choose={reviewing && onEdit && (!mix || program.id === mix.programId) ? choose : undefined} />)}
+          </table>
+        </div>
+      </> : <p>{t("No exercises match your filters.", "По вашим фильтрам нет упражнений.")}</p>}
     </div>
   );
 }

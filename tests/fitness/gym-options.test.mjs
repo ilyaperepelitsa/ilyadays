@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES, exerciseById } from '../../src/lib/fitness/catalog.mjs';
-import { compareGymOptions, previewProgram } from '../../src/lib/fitness/gym-options.mjs';
+import { compareGymOptions, gymOverride, previewGymMix, previewProgram } from '../../src/lib/fitness/gym-options.mjs';
 import { EQUIPMENT_GROUPS, categoryById, categoriesForExercise, supportedExercises, unlinkExercise } from '../../src/lib/fitness/equipment-categories.mjs';
 import { fromRemote, toRemote } from '../../src/lib/fitness/store-core.mjs';
 import { inventoryItems, removeItem, saveItem } from '../../src/lib/fitness/gym-inventory.mjs';
 import { newGym, setAvailability, setChecklist } from '../../src/lib/fitness/gyms.mjs';
 import { exerciseAllowed } from '../../src/lib/fitness/plan-preferences.mjs';
-import { defaultProgram, resetToTemplate, swapCandidates } from '../../src/lib/fitness/program-edit.mjs';
+import { defaultProgram, programDiff, resetToTemplate, setSlot, swapCandidates, swapSlot } from '../../src/lib/fitness/program-edit.mjs';
 import { TEMPLATES } from '../../src/lib/fitness/templates.mjs';
 import { gymCoverage, needsEquipment } from '../../src/lib/fitness/session.mjs';
 
@@ -246,4 +246,89 @@ test('category matches honor confidence, overrides, unlinks, reclassification an
   assert.deepEqual(supportedExercises(unlinkExercise(explicit, 'assisted-pull-up')), ['assisted-dip']);
   assert.deepEqual(supportedExercises({ ...tower, categoryId: 'leg-curl-prone' }), ['lying-leg-curl']);
   assert.deepEqual(supportedExercises({ ...tower, categoryId: 'extension-bench-45' }), ['back-extension-45']);
+});
+
+test('matrix groups the real 19 exercises by day in program order, across every gym and template', () => {
+  const gyms = [gym, second, { ...gym, id: 'third' }, { ...second, id: 'fourth' }];
+  for (const id of ['', ...TEMPLATES.map(t => t.id)]) {
+    const p = previewProgram(current, id);
+    const rows = compareGymOptions(current, gyms, id);
+    if (!id) assert.equal(rows.length, 19);
+    assert.deepEqual(rows.map(r => [r.dayNumber, r.dayKey, r.dayName, r.slotId]),
+      p.days.flatMap((d, i) => d.slots.map(s => [i + 1, d.key, d.name, s.slotId])));
+    for (const row of rows) {
+      for (const o of [row.direct, ...row.alternatives]) {
+        assert.deepEqual(o.matches.map(m => m.gym.id), gyms.map(g => g.id));
+      }
+    }
+  }
+});
+
+test('probable, questioned, strict, legacy, explicitly absent and no-equipment cells have distinct semantics', () => {
+  const id = sample.exerciseIds[0];
+  const likely = saveItem(gym, { ...sample, confidence: 'probable' }, now);
+  const confirmed = saveItem(gym, sample, now);
+  const allHere = { ...gym, available: EXERCISES.map(e => e.id), checked: undefined };
+  const strict = setChecklist(second, true, now);
+  const list = [likely, setAvailability(likely, id, 'unknown', now), confirmed,
+    setAvailability(confirmed, id, 'missing', now), setAvailability(likely, id, 'has', now), allHere, strict,
+    setAvailability(gym, 'push-up', 'missing', now)];
+  const row = slot(compareGymOptions(current, list), 'A1');
+  const press = alt(row, id);
+  assert.deepEqual(press.matches.map(m => m.evidence),
+    ['probable', 'unknown', 'has', 'missing', 'has', 'unknown', 'unknown', 'unknown']);
+  assert.deepEqual(press.matches.map(m => m.feasible), [false, false, true, false, true, false, false, false]);
+  const free = alt(row, 'push-up').matches;
+  assert.equal(free[0].evidence, 'free');
+  assert.equal(free[0].feasible, true);
+  assert.equal(free[6].evidence, 'free');
+  assert.equal(free[6].feasible, false);
+  assert.equal(free[7].evidence, 'missing');
+  assert.equal(free[7].feasible, false);
+});
+
+const pickPress = { dayKey: 'A', slotId: 'A1', from: 'machine-chest-press', to: 'plate-loaded-chest-press' };
+const pickFly = { dayKey: 'A', slotId: 'A3', from: 'pec-deck', to: 'cable-fly' };
+const pickPull = { dayKey: 'B', slotId: 'B1', from: 'assisted-pull-up', to: 'pull-up' };
+const targetGym = setAvailability(setAvailability(saveItem(gym, sample, now), 'cable-fly', 'has', now), 'pull-up', 'has', now);
+const mix = { gymId: gym.id, programId: current.id, choices: [pickPress, pickFly, pickPull] };
+
+test('multiple preview choices use editor swaps across days, keeping manual edits, pairs, gym and saved plan intact', () => {
+  const draft = setSlot(current, 'A', 'A3', { restSec: 120 }, now);
+  const before = structuredClone({ draft, current, targetGym, mix });
+  const result = previewGymMix(draft, targetGym, mix, now);
+  assert.deepEqual(result, mix.choices.reduce((p, c) => swapSlot(p, c.dayKey, c.slotId, c.to, now), draft));
+  assert.deepEqual(programDiff(draft, result).filter(line => line.kind === 'swap').map(line => line.slotId), ['A1', 'A3', 'B1']);
+  assert.equal(result.days[0].slots[2].superset, draft.days[0].slots[2].superset);
+  assert.equal(result.days[0].slots[2].restSec, draft.days[0].slots[2].restSec);
+  assert.deepEqual({ draft, current, targetGym, mix }, before);
+  const floor = { ...mix, choices: [{ ...pickPress, to: 'push-up' }] };
+  assert.equal(previewGymMix(current, gym, floor, now).days[0].slots[0].exerciseId, 'push-up');
+});
+
+test('reject a stale or unsupported batch in full, even when a changed slot is on a hidden day', () => {
+  const rejected = (plan, g, batch = mix) => assert.equal(previewGymMix(plan, g, batch, now), null);
+  rejected(current, { ...targetGym, id: second.id });
+  rejected({ ...current, id: 'new-version' }, targetGym);
+  rejected(swapSlot(current, 'B', 'B1', 'chin-up', now), targetGym);
+  rejected(current, setAvailability(targetGym, 'pull-up', 'missing', now));
+  rejected(current, setAvailability(targetGym, pickPress.to, 'unknown', now));
+  rejected(current, saveItem(targetGym, { ...sample, confidence: 'probable' }, now));
+  rejected(current, targetGym, { ...mix, choices: [pickPress, pickPress] });
+  rejected(current, targetGym, { ...mix, choices: [{ ...pickFly, to: 'push-up' }] });
+  rejected(current, targetGym, { ...mix, choices: [{ ...pickFly, dayKey: 'B' }] });
+  rejected(current, setAvailability(gym, 'hammer-curl', 'has', now), {
+    ...mix, choices: [{ dayKey: 'C', slotId: 'C2', from: 'machine-preacher-curl', to: 'hammer-curl' }],
+  });
+});
+
+test('preview warns about Train preferences without applying them to the plan or rewriting them', () => {
+  const preference = { ...gym, preferred: { A1: 'plate-loaded-chest-press' } };
+  const floor = { ...pickPress, to: 'push-up' };
+  const candidate = previewGymMix(current, preference, { ...mix, choices: [floor] }, now);
+  assert.equal(gymOverride(candidate, preference, floor), 'plate-loaded-chest-press');
+  assert.equal(gymOverride(candidate, gym, floor), null);
+  assert.equal(gymOverride(candidate, setAvailability(preference, preference.preferred.A1, 'missing', now), floor), null);
+  assert.equal(candidate.days[0].slots[0].exerciseId, 'push-up');
+  assert.deepEqual(preference.preferred, { A1: 'plate-loaded-chest-press' });
 });

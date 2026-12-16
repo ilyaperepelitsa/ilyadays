@@ -15,6 +15,7 @@ import type { Lang, PlannedSession, Program, Text2 } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { pick, pluralRu, t2 } from "@/lib/fitness/i18n";
 import { EXERCISES, GROUPS, exerciseById } from "@/lib/fitness/catalog.mjs";
+import type { GymMix } from "@/lib/fitness/gym-options.mjs";
 import { inventoryView } from "@/lib/fitness/gyms-core.mjs";
 import { GOAL_MODES, newId } from "@/lib/fitness/templates.mjs";
 import { deloadDue, weeklySets, weeklySetsTarget } from "@/lib/fitness/progression.mjs";
@@ -94,6 +95,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
   const editable = canWrite && settled;
 
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [mix, setMix] = useState<GymMix | null>(null);
   const [flash, setFlash] = useState("");
   const [showSettings, setShowSettings] = useState(false);
   const program = draft?.program ?? saved;
@@ -242,7 +244,8 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
           <p className="fit-note" data-testid="program-loading">{pick(lang, "Loading your program from your account…", "Загружаем программу из аккаунта…")}</p>
         ) : null}
       </section>
-      <GymCoverage lang={lang} program={program} saved={dirty ? saved : undefined} editable={editable} exercises={EXERCISES} />
+      <GymCoverage lang={lang} program={program} saved={dirty ? saved : undefined} editable={editable} exercises={EXERCISES}
+        mix={mix} setMix={setMix} onEdit={editable && !stale ? edit : undefined} />
       <button type="button" className="fit-button quiet fpr-settings-toggle" data-testid="program-settings-toggle" aria-expanded={showSettings} aria-controls="fpr-settings" onClick={() => setShowSettings(!showSettings)}><ActionIcon name="edit" />{showSettings ? pick(lang, "Close plan settings", "Закрыть настройки плана") : pick(lang, "Plan settings", "Настройки плана")}</button>
       {emptyDays.length ? <p className="fit-note warn" role="status" data-testid="empty-plan-days">{pick(lang, `Add an exercise to each empty day before saving: ${emptyDays.map((d) => d.key).join(", ")}.`, `Добавьте упражнение в каждый пустой день перед сохранением: ${emptyDays.map((d) => d.key).join(", ")}.`)}</p> : null}
       <div className="fpr-workspace">
@@ -310,6 +313,9 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
       ) : null}
       {dirty ? (
         <div className="fpr-savebar" role="region" aria-label={pick(lang, "Unsaved changes", "Несохранённые изменения")}>
+          {mix && <p className="fpr-preview-notice">{pick(lang,
+            "Save excludes the matrix preview until you add it to the draft.",
+            "Чтобы сохранить замены из матрицы, сначала добавьте их в черновик.")}</p>}
           <details className="fpr-details fpr-savebar-lines">
             <summary>
               <strong className="fit-num">
@@ -328,7 +334,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
               {pick(lang, "Discard", "Отменить")}
             </button>
             <button type="button" className="fit-button" data-testid="program-save" disabled={emptyDays.length > 0 || stale} onClick={save}>
-              {pick(lang, "Save", "Сохранить")}
+              {mix ? pick(lang, "Save draft only", "Только черновик") : pick(lang, "Save", "Сохранить")}
             </button>
           </div>
         </div>
