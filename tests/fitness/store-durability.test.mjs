@@ -480,15 +480,23 @@ describe("gym inventory conflicts", () => {
 
   it("does not prune gyms on malformed or truncated responses", async () => {
     const db = prepare();
-    const a = await device(db);
+    const storage = memoryStorage();
+    const a = await device(db, storage);
+    db.tables.fitness_gyms = [];
     for (const reply of [{ data: [], count: 1 }, { data: [{ id, spec: null }], count: 1 }, { data: [], count: null }]) {
       db.interceptors.push(call => call.table === "fitness_gyms" && call.op === "select"
         ? { ...reply, status: 200, error: null } : undefined);
       await a.refresh();
       assert.deepEqual(a.getSnapshot().gyms[id], gym);
+      assert.ok(a.getSnapshot().syncedGymIds.includes(id));
       db.interceptors.pop();
     }
+    await a.refresh();
+    assert.equal(a.getSnapshot().gyms[id], undefined, "the next complete response reconciles the delete");
     a.dispose();
+    const b = await device(db, storage);
+    assert.equal(b.getSnapshot().gyms[id], undefined);
+    b.dispose();
   });
 
   it("projects a durable queued gym over a stale snapshot before another tab deletes or edits", async () => {

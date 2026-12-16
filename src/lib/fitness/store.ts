@@ -1257,7 +1257,9 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       let merged = mergeRemote(snapshot, remote, { protect, prune, authoritativeGyms: true });
       if (remote.gyms && kind === "synced") {
         const known = new Set(snapshot.syncedGymIds);
-        for (const id of known) if (!protect.has("gyms:" + id) && !remote.gyms[id]) known.delete(id);
+        if (complete.includes("gyms")) {
+          for (const id of known) if (!protect.has("gyms:" + id) && !remote.gyms[id]) known.delete(id);
+        }
         for (const id of Object.keys(remote.gyms)) if (!protect.has("gyms:" + id)) known.add(id);
         merged = { ...merged, syncedGymIds: [...known] };
       }
