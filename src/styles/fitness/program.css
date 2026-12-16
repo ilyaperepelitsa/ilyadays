@@ -68,6 +68,9 @@
 .fpr-mx-review { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font-size: .82rem; }
 .fpr-mx-preview [role="alert"], .fpr-opt small.fpr-mx-conflict { display: block; color: var(--accent); font-weight: 650; }
 .fpr-preview-notice { grid-column: 1 / -1; margin: 0; font-size: .85rem; }
+.fpr-mx-recheck { overflow-y: auto; max-height: 26svh; overflow-wrap: anywhere; }
+.fpr-mx-recheck > div { display: grid; gap: 6px; padding-block: 8px; border-top: 1px solid var(--line); }
+.fpr-mx-recheck p { margin: 0; }
 .fpr-mx-action {
   min-height: 44px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); background: var(--surface);
   color: var(--cool); font: 700 .85rem/1.3 var(--sans); border-radius: 10px; cursor: pointer; overflow-wrap: anywhere;
@@ -121,7 +124,8 @@
   .fpr-opt-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fpr-opt-fields label:last-child { grid-column: 1 / -1; }
   .fpr-opt-fields label:last-child select { font-weight: 650; border-color: var(--cool); }
-  .fpr-mx-scroll { margin-inline: -8px; }
+  .fpr-mx-scroll { margin-inline: -8px; scroll-padding-inline-start: min(42vw, 152px); }
+  .fpr-mx:not([data-focused=true]) thead th:first-child { width: min(42vw, 152px); }
   .fpr-mx :is(th, td) { padding-inline: 5px; }
   .fpr-mx .fpr-mx-alt th { padding-left: 9px; }
 }

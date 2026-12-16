@@ -7,7 +7,7 @@ import { EXERCISES, exerciseById } from "./catalog.mjs";
 import { effectiveAvailability, inventoryView } from "./gyms-core.mjs";
 import { exerciseChecks, linkedItems } from "./gym-inventory.mjs";
 import { enforcePlanPreferences, exerciseAllowed } from "./plan-preferences.mjs";
-import { resetToTemplate, swapCandidates, swapSlot } from "./program-edit.mjs";
+import { resetToTemplate, swapCandidates, swapSlot, templateSlotOf } from "./program-edit.mjs";
 import { needsEquipment, resolveExercise } from "./session.mjs";
 import { LEGS_TEMPLATE_ID, TEMPLATES, withLegs } from "./templates.mjs";
 
@@ -47,10 +47,16 @@ function match(gym, id) {
  * Build the list before checking a gym so an explicit absence stays visible.
  * @param {Program} program @param {Gym[]} gyms @param {string} [templateId] */
 export function compareGymOptions(program, gyms, templateId = "") {
+  return gymMatrix(program, gyms, templateId).rows;
+}
+
+/** All days, including empty ones, come from the same filtered plan as the rows.
+ * @param {Program} program @param {Gym[]} gyms @param {string} [templateId] */
+export function gymMatrix(program, gyms, templateId = "") {
   const plan = previewProgram(program, templateId);
   const views = gyms.map(g => inventoryView(g, { exercises: EXERCISES }));
   const slots = plan.days.flatMap(d => d.slots);
-  return plan.days.flatMap((day, dayIndex) => day.slots.map(slot => {
+  const rows = plan.days.flatMap((day, dayIndex) => day.slots.map(slot => {
     const original = exerciseById(slot.exerciseId);
     /** @param {string} id */
     const option = id => ({
@@ -65,6 +71,8 @@ export function compareGymOptions(program, gyms, templateId = "") {
     return { dayKey: day.key, dayName: day.name, dayNumber: dayIndex + 1, slotId: slot.slotId,
       direct: option(slot.exerciseId), alternatives };
   }));
+  const days = plan.days.map((day, i) => ({ dayKey: day.key, dayName: day.name, dayNumber: i + 1 }));
+  return { days, rows };
 }
 
 /** Ephemeral comparison only. Never copy observation details into a program or stored draft.
@@ -73,9 +81,15 @@ export function reviewSetup({ evidence, available, items, checks }) {
   return { evidence, available, details: JSON.stringify([items, checks]) };
 }
 
+/** @param {ReviewedSetup} seen @param {ReturnType<typeof match>} current */
+function stillReviewed(seen, current) {
+  return seen.evidence === current.evidence && seen.available === current.available &&
+    seen.details === reviewSetup(current).details;
+}
+
 /** @typedef {ReturnType<typeof reviewSetup>} ReviewedSetup
  * @typedef {{dayKey:string, slotId:string, from:string, to:string, reviewed?:ReviewedSetup}} GymChoice
- * @typedef {{gymId:string, programId:string, choices:GymChoice[]}} GymMix */
+ * @typedef {{gymId:string, programId:string, revision?:string, choices:GymChoice[]}} GymMix */
 
 /** Read the current evidence for the original target even when browsing another gym.
  * @param {Gym} gym @param {string} id */
@@ -88,6 +102,7 @@ export function gymSetup(gym, id) {
  * @param {Program} program @param {Gym} gym @param {GymMix} mix @param {string} at
  * @returns {Program | null} */
 export function previewGymMix(program, gym, mix, at) {
+  if (mix.revision && mix.revision !== programRevision(program)) return null;
   if (mix.gymId !== gym.id || mix.programId !== program.id || !mix.choices.length) return null;
   const rows = compareGymOptions(program, [gym]);
   const used = new Set();
@@ -101,8 +116,7 @@ export function previewGymMix(program, gym, mix, at) {
     // selection cannot silently become an uncertain one on the way to the draft.
     const seen = change.reviewed;
     if (!seen && setup.uncertain) return null;
-    if (seen && (seen.evidence !== setup.evidence || seen.available !== setup.available ||
-        seen.details !== reviewSetup(setup).details)) return null;
+    if (seen && !stillReviewed(seen, setup)) return null;
     used.add(row);
     next = swapSlot(next, row.dayKey, row.slotId, change.to, at);
   }
@@ -117,7 +131,7 @@ export function previewGymMix(program, gym, mix, at) {
 
 /** A program edit never rewrites the gym's own preferences. Surface the exercise
  * Train will actually resolve when gym settings cause a substitution.
- * @param {Program} candidate @param {Gym} gym @param {GymChoice} change */
+ * @param {Program} candidate @param {Gym} gym @param {Pick<GymChoice, "dayKey" | "slotId">} change */
 export function gymOverride(candidate, gym, change) {
   const slot = candidate.days.find(d => d.key === change.dayKey)?.slots.find(s => s.slotId === change.slotId);
   if (!slot) return null;
@@ -126,21 +140,47 @@ export function gymOverride(candidate, gym, change) {
   return actual !== slot.exerciseId ? actual : null;
 }
 
-/** Only slot and gym references follow a swap through the tab's existing draft.
- * @typedef {{gymId: string, dayKey: string, slotId: string, to: string}} DraftGymRef
+/** Only the identifiers are stored in sessionStorage. Review details stay in memory.
+ * @typedef {{gymId: string, dayKey: string, slotId: string, to: string, reviewed?: ReviewedSetup}} DraftGymRef
  * @param {Program} base @param {Program} next @param {DraftGymRef[]} [prior]
- * @param {GymMix|null} [mix] @returns {DraftGymRef[]} */
-export function draftGymRefs(base, next, prior = [], mix = null) {
-  const added = mix?.choices.map(({ dayKey, slotId, to }) => ({ dayKey, slotId, to, gymId: mix.gymId })) ?? [];
-  return [...prior, ...added].filter(({ dayKey, slotId, to }) => {
-    const slot = next.days.find(d => d.key === dayKey)?.slots.find(s => s.slotId === slotId);
-    const original = base.days.find(d => d.key === dayKey)?.slots.find(s => s.slotId === slotId);
-    return slot?.exerciseId === to && original?.exerciseId !== to;
+ * @param {GymMix|null} [mix] @param {Program} [previous] @returns {DraftGymRef[]} */
+export function draftGymRefs(base, next, prior = [], mix = null, previous = base) {
+  const added = mix?.choices.map(({dayKey, slotId, to, reviewed}) => ({dayKey, slotId, to, gymId: mix.gymId, reviewed})) ?? [];
+  const slots = next.days.flatMap(day => day.slots.map(slot => ({dayKey: day.key, slot})));
+  const original = base.days.flatMap(day => day.slots);
+  const rebuilt = previous.templateId !== next.templateId;
+  return [...prior, ...added].flatMap(ref => {
+    // Custom plans move stable slot IDs between days. Template rebuilds can give
+    // a carried swap a new ID, keyed by the template exercise (see setDays).
+    const template = rebuilt && prior.includes(ref) && templateSlotOf(previous, ref.slotId);
+    return slots.filter(({slot}) => {
+      if (slot.exerciseId !== ref.to) return false;
+      if (template) return slot.replaces?.includes(template.exerciseId) &&
+        templateSlotOf(next, slot.slotId)?.exerciseId === template.exerciseId;
+      if (slot.slotId === ref.slotId) return true;
+      // Additional, non-template slots can also be renumbered on rebuild.
+      if (!rebuilt || !prior.includes(ref) || templateSlotOf(next, slot.slotId)) return false;
+      const old = previous.days.find(d => d.key === ref.dayKey)?.slots.find(s => s.slotId === ref.slotId);
+      return old?.exerciseId === slot.exerciseId && JSON.stringify(old.replaces) === JSON.stringify(slot.replaces);
+    }).filter(({slot}) => base.templateId !== next.templateId ||
+      !original.some(s => s.slotId === slot.slotId && s.exerciseId === ref.to))
+      .map(({dayKey, slot}) => ({ ...ref, dayKey, slotId: slot.slotId }));
   });
 }
 
-/** Check every draft day, regardless of which gym or filter is open.
+/** Current restrictions on every matrix choice, including days not on screen.
  * @param {Record<string,Gym>} gyms @param {DraftGymRef[]} [refs] */
 export function blockedGymSwaps(gyms, refs = []) {
-  return refs.filter(ref => !gyms[ref.gymId] || gyms[ref.gymId].missing.includes(ref.to));
+  return refs.filter(ref => {
+    const gym = gyms[ref.gymId];
+    if (!gym) return true;
+    const current = gymSetup(gym, ref.to);
+    return !current.previewable || !ref.reviewed || !stillReviewed(ref.reviewed, current);
+  });
+}
+
+/** Default programs share an epoch timestamp and ID across several goals and schedules.
+ * @param {Program} p */
+export function programRevision(p) {
+  return JSON.stringify([p.id, p.version, p.updatedAt, p.templateId, p.goal, p.daysPerWeek]);
 }

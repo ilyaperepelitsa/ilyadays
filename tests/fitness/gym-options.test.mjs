@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES, exerciseById } from '../../src/lib/fitness/catalog.mjs';
-import { blockedGymSwaps, compareGymOptions, draftGymRefs, gymOverride, gymSetup, previewGymMix, previewProgram, reviewSetup } from '../../src/lib/fitness/gym-options.mjs';
+import { blockedGymSwaps, compareGymOptions, draftGymRefs, gymMatrix, gymOverride, gymSetup, previewGymMix, previewProgram, programRevision, reviewSetup } from '../../src/lib/fitness/gym-options.mjs';
 import { EQUIPMENT_GROUPS, categoryById, categoriesForExercise, supportedExercises, unlinkExercise } from '../../src/lib/fitness/equipment-categories.mjs';
 import { fromRemote, toRemote } from '../../src/lib/fitness/store-core.mjs';
 import { inventoryItems, removeItem, saveItem } from '../../src/lib/fitness/gym-inventory.mjs';
 import { newGym, setAvailability, setChecklist } from '../../src/lib/fitness/gyms.mjs';
 import { exerciseAllowed } from '../../src/lib/fitness/plan-preferences.mjs';
-import { defaultProgram, programDiff, resetToTemplate, setSlot, swapCandidates, swapSlot } from '../../src/lib/fitness/program-edit.mjs';
+import { defaultProgram, programDiff, resetToTemplate, setDays, setSlot, swapCandidates, swapSlot } from '../../src/lib/fitness/program-edit.mjs';
 import { TEMPLATES } from '../../src/lib/fitness/templates.mjs';
 import { gymCoverage, needsEquipment } from '../../src/lib/fitness/session.mjs';
 
@@ -414,7 +414,7 @@ test('replacing a probable observation with a different source requires a fresh 
   assert.ok(previewGymMix(current, setAvailability(first, 'pec-deck', 'missing', now), prior, now));
 });
 
-test('draft references recheck missing equipment across gyms without storing evidence or affecting manual edits', () => {
+test('draft references recheck current evidence across gyms without affecting manual edits', () => {
   const first = saveItem(gym, { ...sample, confidence: 'probable', source: 'Synthetic fixture' }, now);
   const a = reviewAt(first, pickPress);
   const b = reviewAt(second, pickPull);
@@ -422,11 +422,17 @@ test('draft references recheck missing equipment across gyms without storing evi
   const two = previewGymMix(one, second, b, now);
   const refs = draftGymRefs(current, two, draftGymRefs(current, one, [], a), b);
   assert.deepEqual(refs, [
-    { gymId: first.id, dayKey: 'A', slotId: 'A1', to: pickPress.to },
-    { gymId: second.id, dayKey: 'B', slotId: 'B1', to: pickPull.to },
+    { gymId: first.id, dayKey: 'A', slotId: 'A1', to: pickPress.to, reviewed: a.choices[0].reviewed },
+    { gymId: second.id, dayKey: 'B', slotId: 'B1', to: pickPull.to, reviewed: b.choices[0].reviewed },
   ]);
   const gyms = { [first.id]: first, [second.id]: second };
   assert.deepEqual(blockedGymSwaps(gyms, refs), []);
+  for (const change of [{ source: 'Changed' }, { confidence: 'unknown' }, { visibleCount: 3 }]) {
+    const changed = saveItem(first, { ...first.inventory[0], ...change }, now);
+    assert.deepEqual(blockedGymSwaps({ ...gyms, [first.id]: changed }, refs), [refs[0]]);
+    const checked = { ...refs[0], reviewed: reviewSetup(gymSetup(changed, refs[0].to)) };
+    assert.deepEqual(blockedGymSwaps({ ...gyms, [first.id]: changed }, [checked, refs[1]]), []);
+  }
   const absent = { ...gyms, [second.id]: setAvailability(second, pickPull.to, 'missing', now) };
   assert.deepEqual(blockedGymSwaps(absent, refs), [refs[1]]);
   assert.deepEqual(blockedGymSwaps({ [first.id]: first }, refs), [refs[1]]);
@@ -436,4 +442,53 @@ test('draft references recheck missing equipment across gyms without storing evi
   assert.deepEqual(blockedGymSwaps(absent, manual), []);
   assert.deepEqual(draftGymRefs(current, current, refs), []);
   assert.deepEqual(draftGymRefs(current, edited), []);
+});
+
+test('a change of schedule preserves the gym restriction for both renumbered and redistributed swaps', () => {
+  const choice = { dayKey: 'C', slotId: 'C1', from: 'triceps-press-machine', to: 'assisted-dip' };
+  const g = setAvailability(gym, choice.to, 'has', now);
+  const batch = reviewAt(g, choice);
+  const absent = { [g.id]: setAvailability(g, choice.to, 'missing', now) };
+  for (const p of [base, current]) {
+    const draft = previewGymMix(p, g, batch, now);
+    const old = draftGymRefs(p, draft, [], batch);
+    const next = setDays(draft, 2, now);
+    const moved = draftGymRefs(p, next, old, null, draft);
+    const day = next.days.find(d => d.slots.some(s => s.exerciseId === choice.to));
+    assert.equal(moved.length, 1);
+    assert.notEqual(day.key, choice.dayKey);
+    assert.equal(moved[0].dayKey, day.key);
+    assert.equal(moved[0].slotId, day.slots.find(s => s.exerciseId === choice.to).slotId);
+    assert.deepEqual(blockedGymSwaps(absent, moved), moved);
+    assert.deepEqual(blockedGymSwaps({ [g.id]: g }, moved), []);
+    assert.deepEqual(draftGymRefs(p, next, moved, null, next), moved);
+  }
+});
+
+test('program versions and starting plan changes invalidate a pending matrix selection', () => {
+  const batch = { ...reviewAt(gym, pickPress), revision: programRevision(current) };
+  for (const plan of [{ ...current, version: current.version + 1 }, { ...current, updatedAt: now },
+    defaultProgram('strength', 3), defaultProgram('hypertrophy', 2)]) {
+    assert.equal(plan.id, current.id);
+    assert.equal(previewGymMix(plan, gym, batch, now), null);
+  }
+});
+
+test('every single-gym cell stays associated with its original day, slot and alternative in every preview', () => {
+  const gyms = [targetGym, second, setChecklist({ ...second, id: 'strict' }, true, now),
+    saveItem({ ...gym, id: 'likely' }, { ...sample, confidence: 'probable' }, now)];
+  const before = structuredClone({ gyms, current });
+  for (const template of ['', ...TEMPLATES.map(t => t.id)]) {
+    const all = gymMatrix(current, gyms, template);
+    for (const [index, g] of gyms.entries()) {
+      const focused = gymMatrix(current, [g], template);
+      assert.deepEqual(focused.days, all.days);
+      const cells = (view, day, i) => view.rows.filter(r => r.dayKey === day).flatMap(r =>
+        [r.direct, ...r.alternatives].map(o => [r.dayKey, r.slotId, o.id, o.matches[i]]));
+      for (const day of all.days) {
+        assert.deepEqual(cells(focused, day.dayKey, 0), cells(all, day.dayKey, index));
+      }
+    }
+  }
+  assert.deepEqual({ gyms, current }, before);
 });

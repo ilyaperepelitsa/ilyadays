@@ -4,12 +4,12 @@
  * One draft per tab, tied to the account that made it and to the saved program it started from: it comes back only
  * for that account while that program is still the saved one. Every storage access is wrapped (private windows).
  */
-import type { DraftGymRef } from "@/lib/fitness/gym-options.mjs";
+import { programRevision, type DraftGymRef } from "@/lib/fitness/gym-options.mjs";
 import type { Program } from "@/lib/fitness/types";
 
 const KEY = "ilyadays-fitness:program-draft";
 type TabDraft = { program: Program; matrix?: DraftGymRef[] };
-type Stored = TabDraft & { v: 1; account: string; baseId: string; baseUpdatedAt: string };
+type Stored = TabDraft & { v: 1; account: string; baseId: string; baseUpdatedAt: string; revision?: string };
 
 function read(): Stored | null {
   try {
@@ -29,14 +29,23 @@ function read(): Stored | null {
 export function readProgramDraft(account: string, base: Program): TabDraft | null {
   const s = read();
   if (!s || s.account !== account || s.baseId !== base.id || s.baseUpdatedAt !== base.updatedAt) return null;
+  if (s.revision ? s.revision !== programRevision(base) : base.id === "default" &&
+      (s.program.goal !== base.goal || s.program.daysPerWeek !== base.daysPerWeek)) return null;
   const matrix = Array.isArray(s.matrix) ? s.matrix.filter(r =>
-    r && [r.dayKey, r.slotId, r.gymId, r.to].every(x => typeof x === "string")) : [];
+    r && [r.dayKey, r.slotId, r.gymId, r.to].every(x => typeof x === "string")).map(referenceOnly) : [];
   return { program: s.program, matrix };
+}
+
+// Recheck restored choices against the current gym before Save. No inventory,
+// Notes or sources are retained by the program editor across reloads.
+function referenceOnly({ gymId, dayKey, slotId, to }: DraftGymRef) {
+  return { gymId, dayKey, slotId, to };
 }
 
 export function writeProgramDraft(account: string, base: Program, program: Program, matrix?: DraftGymRef[]) {
   try {
-    const value: Stored = { v: 1, account, baseId: base.id, baseUpdatedAt: base.updatedAt, program, matrix };
+    const value: Stored = { v: 1, account, baseId: base.id, baseUpdatedAt: base.updatedAt,
+      revision: programRevision(base), program, matrix: matrix?.map(referenceOnly) };
     window.sessionStorage.setItem(KEY, JSON.stringify(value));
   } catch {
     // blocked or full: the draft lives in memory for this page, as before

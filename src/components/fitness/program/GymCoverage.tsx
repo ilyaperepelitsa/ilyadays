@@ -7,7 +7,6 @@ import { equipmentLabel } from "@/lib/fitness/catalog-core.mjs";
 import { inventoryView, setAvailability, type Mark } from "@/lib/fitness/gyms-core.mjs";
 import { gymCoverage } from "@/lib/fitness/session.mjs";
 import { EquipmentEvidence } from "./EquipmentEvidence";
-import type { Edit } from "./SlotRow";
 import { GymOptions, type PreviewProps } from "./GymOptions";
 import { exerciseName } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
@@ -30,8 +29,8 @@ function statusText(lang: Lang, report: Report) {
   }
 }
 
-export function GymCoverage({ lang, program, saved, editable, exercises, onEdit, mix, setMix }: {
-  lang: Lang; program: Program; saved?: Program; editable: boolean; exercises: Exercise[]; onEdit?: Edit;
+export function GymCoverage({ lang, program, saved, editable, exercises, onAdd, mix, setMix }: {
+  lang: Lang; program: Program; saved?: Program; editable: boolean; exercises: Exercise[]; onAdd?: () => void;
 } & PreviewProps) {
   const { snapshot, store, mode } = useFitness();
   const [comparing, setComparing] = useState<boolean | null>(null);
@@ -78,7 +77,7 @@ export function GymCoverage({ lang, program, saved, editable, exercises, onEdit,
       )}
       {comparing !== null && gyms.length > 0 && (
         <div hidden={!comparing} className="fpr-matrix-wrap">
-          <GymOptions lang={lang} program={program} saved={saved} gyms={gyms} mix={mix} setMix={setMix} onEdit={onEdit} activeId={active} />
+          <GymOptions lang={lang} program={program} saved={saved} gyms={gyms} mix={mix} setMix={setMix} onAdd={onAdd} activeId={active} />
         </div>
       )}
       {!reports.length ? (
