@@ -1516,9 +1516,14 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
         }
       }
     }
-    const review = current && base && saved && needsInventoryReview(current, saved) ? reviewedObservations(base) : null;
-    if (review && current && saved && (!sameValue(review, reviewedObservations(current)) ||
-        unreviewedAddition(current, saved))) return conflict("inventory");
+    let review: ReturnType<typeof reviewedObservations> | null = null;
+    if (current && base && saved && (needsInventoryReview(current, saved) ||
+        !sameValue(current.inventory, saved.inventory))) {
+      // Only a disjoint, identity-preserving change (e.g. count) may use a
+      // rebased set. An observation change must still match the original input.
+      review = reviewedObservations(needsInventoryReview(current, saved) ? base : current);
+      if (!sameValue(review, reviewedObservations(current)) || unreviewedAddition(current, saved)) return conflict("inventory");
+    }
     if (!setGymMeta(entry, { gymFlight: { draft: row ?? null, saved, stamp } })) {
       return { error: { code: "gym-queue", message: "The pending gym changed or could not be saved." } };
     }

@@ -300,7 +300,7 @@ describe("gym inventory conflicts", () => {
     it("does not verify on retry with unchanged revision, missing raw id = " + missingId, async () => {
       const db = prepare(), a = await device(db);
       db.interceptors.push(c => {
-        if (c.rpc !== "fitness_write_gym") return;
+        if (c.rpc !== "fitness_write_gym_reviewed") return;
         const raw = structuredClone(c.args.next_spec);
         if (missingId) delete raw.id;
         db.tables.fitness_gyms[0].spec = raw;
@@ -373,7 +373,7 @@ describe("gym inventory conflicts", () => {
 
   it("never replays a reviewed retry over a newer remote edit", async () => {
     const db = prepare(), a = await device(db), b = await device(db);
-    db.interceptors.push(c => c.rpc === "fitness_write_gym" ? { data: true, error: null } : undefined);
+    db.interceptors.push(c => c.rpc?.startsWith("fitness_write_gym") ? { data: true, error: null } : undefined);
     change(a, draft);
     await a.flush();
     const [review] = a.gymConflicts();
@@ -435,7 +435,7 @@ describe("gym inventory conflicts", () => {
       const ready = new Promise(resolve => { release = resolve; });
       let pause = true;
       db.rpc = async (name, args) => {
-        if (pause && name === "fitness_write_gym") {
+        if (pause && name.startsWith("fitness_write_gym")) {
           pause = false;
           entered();
           await ready;
@@ -491,7 +491,7 @@ describe("gym inventory conflicts", () => {
     const resume = new Promise(resolve => { release = resolve; });
     db.rpc = async (name, args) => {
       const result = await rpc(name, args);
-      if (name === "fitness_write_gym") {
+      if (name.startsWith("fitness_write_gym")) {
         saved();
         await resume;
       }
@@ -514,7 +514,7 @@ describe("gym inventory conflicts", () => {
   it("keeps gym writes local if the gate is absent without holding other tables or trying direct writes", async () => {
     const db = prepare();
     const a = await device(db);
-    db.interceptors.push(call => call.rpc === "fitness_write_gym"
+    db.interceptors.push(call => call.rpc?.startsWith("fitness_write_gym")
       ? { error: { code: "PGRST202", message: "function unavailable" }, status: 404 } : undefined);
     change(a, draft);
     a.upsert("bodyweight", weighIn());
@@ -623,7 +623,7 @@ describe("gym inventory conflicts", () => {
       setItem(key, value);
     };
     await a.flush();
-    assert.equal(db.calls.some(c => c.rpc === "fitness_write_gym"), false);
+    assert.equal(db.calls.some(c => c.rpc?.startsWith("fitness_write_gym")), false);
     assert.equal(a.getSnapshot().pending, 1);
     storage.setItem = setItem;
     await a.flush();
@@ -653,11 +653,11 @@ describe("gym inventory conflicts", () => {
     assert.equal(changed.remote, null);
     assert.deepEqual(changed.local.inventory, [draft]);
     assert.equal(c.getSnapshot().pending, 1);
-    const calls = db.calls.filter(v => v.rpc === "fitness_write_gym").length;
+    const calls = db.calls.filter(v => v.rpc?.startsWith("fitness_write_gym")).length;
     assert.equal(await c.acceptRemoteGym(changed), true);
     assert.equal(c.getSnapshot().pending, 0);
     assert.equal(c.getSnapshot().gyms[id], undefined);
-    assert.equal(db.calls.filter(v => v.rpc === "fitness_write_gym").length, calls);
+    assert.equal(db.calls.filter(v => v.rpc?.startsWith("fitness_write_gym")).length, calls);
     a.dispose();
     c.dispose();
   });
@@ -753,7 +753,7 @@ describe("gym inventory conflicts", () => {
     const rpc = db.rpc.bind(db);
     let delayed;
     db.rpc = async (name, args) => {
-      if (name !== "fitness_write_gym") return rpc(name, args);
+      if (!name.startsWith("fitness_write_gym")) return rpc(name, args);
       if (!delayed) {
         delayed = args;
         return { data: null, error: { message: "timeout" }, status: 0 };

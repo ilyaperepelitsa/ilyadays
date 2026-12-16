@@ -1,5 +1,5 @@
 -- One transactional statement. No data changes or new direct table privileges.
--- The v1 entry points retain their grants and continue to handle edits/deletes.
+-- Old clients retain reads and unrelated changes. Inventory and its import inputs require the reviewed RPC.
 DO $migration$
 BEGIN
 SET LOCAL lock_timeout = '5s';
@@ -41,19 +41,7 @@ BEGIN
     IF expected_spec->'notes' IS DISTINCT FROM next_spec->'notes'
        OR expected_spec->'name' IS DISTINCT FROM next_spec->'name'
        OR expected_spec->'hiddenInventoryIds' IS DISTINCT FROM next_spec->'hiddenInventoryIds'
-       OR EXISTS (
-      SELECT 1 FROM jsonb_array_elements(next_spec->'inventory') AS n(item)
-      WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(expected_spec->'inventory') AS b(item)
-                        WHERE b.item->>'id' = n.item->>'id'
-                          AND b.item->'name' IS NOT DISTINCT FROM n.item->'name'
-                          AND b.item->'categoryId' IS NOT DISTINCT FROM n.item->'categoryId'
-                          AND b.item->'leaveUnclassified' IS NOT DISTINCT FROM n.item->'leaveUnclassified')
-    ) OR EXISTS (
-      SELECT 1 FROM jsonb_array_elements(expected_spec->'inventory') AS b(item)
-      WHERE b.item->>'id' LIKE 'note:%'
-        AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(next_spec->'inventory') AS n(item)
-                        WHERE b.item->>'id' = n.item->>'id')
-    ) THEN
+       OR expected_spec->'inventory' IS DISTINCT FROM next_spec->'inventory' THEN
       IF reviewed IS DISTINCT FROM jsonb_build_object(
         'inventory', coalesce(expected_spec->'inventory','[]'::jsonb),
         'hiddenInventoryIds', coalesce(expected_spec->'hiddenInventoryIds','[]'::jsonb),
@@ -78,7 +66,12 @@ BEGIN
               OR (nullif(btrim(a.item->>'name'),'') IS NOT NULL
                 AND lower(btrim(a.item->>'name')) = lower(btrim(b.item->>'name'))))
             AND NOT (coalesce(a.item->'distinctFrom','[]') @> jsonb_build_array(b.id))
-            AND NOT (b.added AND coalesce(b.item->'distinctFrom','[]') @> jsonb_build_array(a.id))
+            -- The new item may be reviewed from the other editor during
+            -- the same offline batch. A stale approval cannot cover a reused ID.
+            AND NOT (coalesce(b.item->'distinctFrom','[]') @> jsonb_build_array(a.id)
+              AND NOT EXISTS (SELECT 1 FROM old_items orig
+                WHERE orig.item->>'id' = b.id
+                  AND coalesce(orig.item->'distinctFrom','[]') @> jsonb_build_array(a.id)))
           )
         )
       ) THEN RETURN false; END IF;

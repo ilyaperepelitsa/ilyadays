@@ -64,7 +64,8 @@ export function unreviewedAddition(base, next) {
     if (sameValue(original, item)) return false;
     const known = new Set(original && similarItems(base, original).map(i => i.id));
     return similarItems(next, item).some(other => !known.has(other.id) &&
-      !item.distinctFrom?.includes(other.id) && !other.distinctFrom?.includes(item.id));
+      !(item.distinctFrom?.includes(other.id) && !original?.distinctFrom?.includes(other.id)) &&
+      !(other.distinctFrom?.includes(item.id) && !before.get(other.id)?.distinctFrom?.includes(item.id)));
   });
 }
 

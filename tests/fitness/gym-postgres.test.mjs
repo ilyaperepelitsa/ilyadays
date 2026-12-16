@@ -293,6 +293,8 @@ it("gym migration gates legacy clients and compares the expected row at the dura
     const edited = { ...item, name: addA.name };
     for (const next_spec of [
       { ...prior.spec, notes: "Photo-based inventory. Confirmed: incline bench press station." },
+      { ...prior.spec, inventory: [addA, { ...item, source: "Reviewed citation" }] },
+      { ...prior.spec, inventory: [addA, { ...item, exerciseIds: ["pull-up"] }] },
       { ...prior.spec, inventory: [addA, edited] },
       { ...prior.spec, inventory: [addA, { ...item, categoryId: addA.categoryId }] },
     ]) assert.equal(pg.sql(role(OWNER) + call({ ...args, next_spec })), "f");
@@ -313,6 +315,22 @@ it("gym migration gates legacy clients and compares the expected row at the dura
     assert.deepEqual(pg.read()[0].spec.inventory, [separate, addA, item]);
     a.store.dispose();
     c.store.dispose();
+  });
+
+  await t.test("offline approval on a reclassified existing item preserves two legitimate units", async () => {
+    seed();
+    const a = await connect(t, pg);
+    a.db.offline = true;
+    assert.ok(a.store.updateGym(id, g => changeItem(g, undefined, addA, date)));
+    const reclassified = { ...item, name: "Separate unit", categoryId: addA.categoryId, distinctFrom: [addA.id] };
+    assert.ok(a.store.updateGym(id, g => changeItem(g, item, reclassified, date)));
+    await a.store.flush();
+    a.store.dispose();
+    const b = await connect(t, pg, createFitnessStore, a.storage);
+    await b.store.refresh();
+    assert.equal(b.store.getSnapshot().pending, 0);
+    assert.deepEqual(pg.read()[0].spec.inventory, [reclassified, addA]);
+    b.store.dispose();
   });
 
   await t.test("verifies a reported success via a new SQL connection before settling the local operation", async () => {
