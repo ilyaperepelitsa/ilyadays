@@ -11,6 +11,7 @@ import { defaultSettings } from "@/lib/fitness/store-core.mjs";
 import { gymCatalog, gymSummary, inventoryView, newGym, type GymCatalog, type GymExercise, type PlanLike } from "@/lib/fitness/gyms-core.mjs";
 import { useFitness } from "../Provider";
 import { GymEditor } from "./GymEditor";
+import { GymConflicts, useGymDrafts } from "./GymConflicts";
 import { type GroupInfo, type GymWrite, type PreviewDays, tr } from "./shared";
 
 type Props = {
@@ -69,11 +70,18 @@ function CreateGym({ lang, first, onCreate, onCancel }: { lang: Lang; first: boo
   );
 }
 
-export function GymProfiles({ lang, exercises, groups, previews }: Props) {
+export function GymProfiles(props: Props) {
+  const { store } = useFitness();
+  const scope = store.gymDraftKey();
+  return <GymWorkspace key={scope} {...props} scope={scope} />;
+}
+
+function GymWorkspace({ lang, exercises, groups, previews, scope }: Props & { scope: string | null }) {
   const T = tr(lang);
   const { snapshot, store, mode, canWrite } = useFitness();
   const catalog = useMemo(() => gymCatalog(exercises), [exercises]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const state = useGymDrafts(scope);
+  const [selectedId, setSelectedId] = useState<string | null>(() => Object.keys(state.drafts)[0] ?? null);
   const [adding, setAdding] = useState(false);
 
   const gyms = useMemo(
@@ -112,16 +120,19 @@ export function GymProfiles({ lang, exercises, groups, previews }: Props) {
     if (!canWrite) return;
     const gym = newGym(name.trim() || T("My gym", "Мой зал"), new Date());
     store.upsert("gyms", gym);
+    if (!store.getSnapshot().gyms[gym.id]) return;
     if (!activeId) setActive(gym.id);
     setSelectedId(gym.id);
     setAdding(false);
   };
 
-  const remove = (id: string) => {
-    if (!canWrite) return;
-    store.remove("gyms", id);
-    if (store.getSnapshot().settings?.activeGymId === id) setActive(null);
+  const remove = (expected: Gym) => {
+    if (!canWrite || !store.deleteGym(expected)) return false;
+    // A queued delete can still be refused remotely. Never clear a synced
+    // preference optimistically. A missing gym is already treated as inactive.
+    if (mode === "local" && store.getSnapshot().settings?.activeGymId === expected.id) setActive(null);
     setSelectedId(null);
+    return true;
   };
 
   const selectedKey = selected?.id ?? null;
@@ -140,6 +151,7 @@ export function GymProfiles({ lang, exercises, groups, previews }: Props) {
 
   return (
     <div className="fit-gyms">
+      {canWrite && <GymConflicts lang={lang} state={state} store={store} gyms={snapshot.gyms} select={setSelectedId} />}
       <section className="fit-gym-list" aria-labelledby="fit-gyms-title">
         <h2 id="fit-gyms-title">{gyms.length ? T("Your gyms", "Ваши залы") : T("Add your gym", "Добавьте свой зал")}</h2>
         {gyms.length === 0 ? (
@@ -198,9 +210,14 @@ export function GymProfiles({ lang, exercises, groups, previews }: Props) {
           isActive={selected.id === activeId}
           canWrite={canWrite}
           write={selectedWrite}
-          onInventoryEdit={() => setSelectedId(selected.id)}
+          original={selected}
+          draft={state.drafts[selected.id]}
+          edit={patch => {
+            setSelectedId(selected.id);
+            state.update(selected.id, selected.name, patch);
+          }}
           onUse={() => setActive(selected.id)}
-          onDelete={() => remove(selected.id)}
+          onDelete={remove}
         />
       ) : null}
     </div>

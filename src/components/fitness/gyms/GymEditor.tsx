@@ -7,13 +7,15 @@ import type { Gym, Lang } from "@/lib/fitness/types";
 import { planAtGym, renameGym, type GymCatalog, type PlanLike } from "@/lib/fitness/gyms-core.mjs";
 import { EquipmentList } from "./EquipmentList";
 import { GymNotes } from "./GymNotes";
+import type { DraftProps } from "./GymConflicts";
+import { sameValue } from "@/lib/fitness/gym-sync.mjs";
 import { Inventory } from "./Inventory";
 import { PlanAtGym } from "./PlanAtGym";
 import { QuickSetup } from "./QuickSetup";
 import { WeightSteps } from "./WeightSteps";
 import { type GroupInfo, type GymWrite, tr } from "./shared";
 
-type Props = {
+type Props = DraftProps & {
   lang: Lang;
   gym: Gym;
   catalog: GymCatalog;
@@ -24,9 +26,9 @@ type Props = {
   isActive: boolean;
   canWrite: boolean;
   write: GymWrite;
-  onInventoryEdit: () => void;
+  original: Gym;
   onUse: () => void;
-  onDelete: () => void;
+  onDelete: (expected: Gym) => boolean;
 };
 
 function GymHeader({ lang, gym, isActive, canWrite, write, onUse }: Pick<Props, "lang" | "gym" | "isActive" | "canWrite" | "write" | "onUse">) {
@@ -83,18 +85,21 @@ function GymHeader({ lang, gym, isActive, canWrite, write, onUse }: Pick<Props, 
   );
 }
 
-function DeleteGym({ lang, name, onDelete }: { lang: Lang; name: string; onDelete: () => void }) {
+function DeleteGym({ lang, original, onDelete }: Pick<Props, "lang" | "original" | "onDelete">) {
   const T = tr(lang);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<Gym | null>(null);
+  const [failed, setFailed] = useState(false);
+  const name = original.name;
   if (!confirming) {
     return (
       <div className="fit-gym-danger">
-        <button type="button" className="fit-button ghost" data-testid="gym-delete" onClick={() => setConfirming(true)}>
+        <button type="button" className="fit-button ghost" data-testid="gym-delete" onClick={() => { setFailed(false); setConfirming(original); }}>
           {T("Delete gym", "Удалить зал")}
         </button>
       </div>
     );
   }
+  const stale = !sameValue(original, confirming);
   return (
     <div className="fit-gym-danger">
       <div className="fit-note warn fit-gym-confirm" role="group" aria-labelledby="fit-gym-delete-q">
@@ -105,10 +110,12 @@ function DeleteGym({ lang, name, onDelete }: { lang: Lang; name: string; onDelet
           )}
         </p>
         <div className="fit-gym-actions">
-          <button type="button" className="fit-button" data-testid="gym-delete-confirm" onClick={onDelete}>
+          {(stale || failed) && <p role="alert" data-testid="gym-delete-blocked">{T("The gym changed or could not be deleted. Review it before trying again.",
+            "Зал изменён или его не удалось удалить. Проверьте его перед повтором.")}</p>}
+          <button type="button" className="fit-button" data-testid="gym-delete-confirm" disabled={stale || failed} onClick={() => setFailed(!onDelete(confirming))}>
             {T("Delete", "Удалить")}
           </button>
-          <button type="button" className="fit-button quiet" onClick={() => setConfirming(false)}>
+          <button type="button" className="fit-button quiet" onClick={() => setConfirming(null)}>
             {T("Keep", "Оставить")}
           </button>
         </div>
@@ -117,7 +124,7 @@ function DeleteGym({ lang, name, onDelete }: { lang: Lang; name: string; onDelet
   );
 }
 
-export function GymEditor({ lang, gym, catalog, groups, program, preview, isActive, canWrite, write, onUse, onDelete, onInventoryEdit }: Props) {
+export function GymEditor({ lang, gym, catalog, groups, program, preview, isActive, canWrite, write, onUse, onDelete, original, draft, edit }: Props) {
   const T = tr(lang);
   const plan = useMemo(() => planAtGym(program, gym, catalog), [program, gym, catalog]);
   const section = { lang, gym, catalog, plan, canWrite, write };
@@ -129,13 +136,13 @@ export function GymEditor({ lang, gym, catalog, groups, program, preview, isActi
           ? T(`Your plan here: ${plan.changed} ${plan.changed === 1 ? "swap" : "swaps"} ↓`, `Ваш план здесь: замен ${plan.changed} ↓`)
           : T("Your plan here ↓", "Ваш план здесь ↓")}
       </a>
-      <Inventory {...section} onEdit={onInventoryEdit} />
+      <Inventory {...section} draft={draft} edit={edit} />
       {canWrite ? <QuickSetup lang={lang} gym={gym} catalog={catalog} canWrite={canWrite} write={write} /> : null}
       <EquipmentList {...section} groups={groups} />
       <PlanAtGym {...section} preview={preview} />
       <WeightSteps {...section} />
-      <GymNotes lang={lang} gym={gym} canWrite={canWrite} write={write} />
-      {canWrite ? <DeleteGym lang={lang} name={gym.name} onDelete={onDelete} /> : null}
+      <GymNotes lang={lang} gym={gym} canWrite={canWrite} write={write} draft={draft} edit={edit} />
+      {canWrite ? <DeleteGym lang={lang} original={original} onDelete={onDelete} /> : null}
     </section>
   );
 }

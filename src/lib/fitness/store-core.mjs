@@ -21,7 +21,11 @@
  * account that made the change (null: made without an account, uploaded by whoever signs in first — the owner);
  * `tries` counts uploads the server refused for this row alone (dead-lettered at MAX_TRIES, see store.ts).
  * gymBase is the original gym before the first pending edit, null for a creation, absent for legacy queues.
- * @typedef {{ table: Table, id: string, kind: "upsert" | "remove", row?: any, at: string, uid: string | null, tries?: number, gymBase?: import("./types").Gym | null }} OutboxEntry
+ * @typedef {import("./types").Gym} Gym
+ * @typedef {{ table: Table, id: string, kind: "upsert" | "remove", row?: any, at: string, uid: string | null, tries?: number,
+ *   gymBase?: Gym | null, gymOperation?: string,
+ *   gymFlight?: { draft: Gym | null, saved: Gym | null, stamp: string | null },
+ *   gymConflict?: { remote: Gym | null, stamp: string | null } }} OutboxEntry
  */
 /** @typedef {{ getItem(key: string): string | null, setItem(key: string, value: string): void, removeItem(key: string): void }} StorageLike */
 
@@ -279,7 +283,7 @@ export function applyRemove(snapshot, table, id) {
  * Tables absent from `remote` are untouched. Settings is never pruned.
  * @param {Snapshot} local
  * @param {Partial<Snapshot>} remote rows keyed like the snapshot (exerciseState by exerciseId)
- * @param {{ protect?: Iterable<string>, prune?: Iterable<Table> }} [opts]
+ * @param {{ protect?: Iterable<string>, prune?: Iterable<Table>, authoritativeGyms?: boolean }} [opts]
  * @returns {Snapshot}
  */
 export function mergeRemote(local, remote, opts = {}) {
@@ -302,7 +306,7 @@ export function mergeRemote(local, remote, opts = {}) {
       seen.add(id);
       if (protect.has(`${table}:${id}`)) continue;
       const mine = current[id];
-      if (mine && timeOf(row.updatedAt) <= timeOf(mine.updatedAt)) continue;
+      if (mine && !(table === "gyms" && opts.authoritativeGyms) && timeOf(row.updatedAt) <= timeOf(mine.updatedAt)) continue;
       if (rows === current) rows = { ...current };
       rows[id] = row;
     }
@@ -442,7 +446,10 @@ export function appendOutbox(outbox, op) {
   const key = outboxKey(entry);
   if (entry.table === "gyms") {
     const previous = outbox.find(e => outboxKey(e) === key && e.uid === entry.uid);
-    if (previous) entry.gymBase = previous.gymBase;
+    if (previous) {
+      entry.gymBase = previous.gymBase;
+      if (previous.gymFlight) entry.gymFlight = previous.gymFlight;
+    }
   }
   return [...outbox.filter((e) => outboxKey(e) !== key), entry];
 }
@@ -522,6 +529,7 @@ export function parseSnapshot(raw) {
       ? stored
       : deriveActiveProgramId(out.programs);
   out.syncedAt = isTime(src.syncedAt) ? src.syncedAt : null;
+  if (Array.isArray(src.syncedGymIds)) out.syncedGymIds = src.syncedGymIds.filter(isStr);
   return { snapshot: out, user: isStr(envelope.user) ? envelope.user : null };
 }
 

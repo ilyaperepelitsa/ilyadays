@@ -1,6 +1,7 @@
 """Personal onboarding, persistent plan exclusions, circumference logs and account-boundary drafts."""
 import base64
 import json
+import os
 import re
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -24,8 +25,10 @@ class PersonalBackend(FakeBackend):
         block_realtime(page)
         self.state = "public"
         page.context.route(re.compile(r".*/auth/v1/.*"), self.auth)
-        env = (Path(__file__).resolve().parents[3] / ".env.local").read_text()
-        url = re.search(r"^NEXT_PUBLIC_SUPABASE_URL=['\"]?([^'\"\s]+)", env, re.M).group(1)
+        url = os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
+        if not url:
+            env = (Path(__file__).resolve().parents[3] / ".env.local").read_text()
+            url = re.search(r"^NEXT_PUBLIC_SUPABASE_URL=['\"]?([^'\"\s]+)", env, re.M).group(1)
         host = urlparse(url).hostname
         enc = lambda x: base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip("=")
         token = enc({"alg": "HS256", "typ": "JWT"}) + "." + enc({"sub": UID, "exp": 2100000000, "role": "authenticated"}) + ".test"
@@ -345,4 +348,60 @@ def test_shadcn_multiselect_keyboard_and_excluded_focus_conflict(phone, base_url
     tid(page, "profile-save").click()
     expect(page.get_by_text("Profile saved. Your plan and training history are ready.", exact=True)).to_be_visible()
     no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+def test_gym_legacy_conflict_recovery_is_local_and_rechecks_server(small_phone, base_url):
+    page, probe = small_phone
+    backend = PersonalBackend(page)
+    gym_id = "bbbbbbbb-4444-4222-8123-000000000001"
+    stamp = "2026-11-09T14:00:00.000Z"
+    backend.profile = {"user_id": UID, "display_name": "Example", "is_owner": False, "is_public": False,
+                       "settings": {}, "updated_at": stamp}
+    gym = {"id": gym_id, "name": "Test gym", "available": [], "missing": [], "preferred": {},
+           "notes": "Original server note", "updatedAt": stamp}
+    remote = {"id": gym_id, "user_id": UID, "spec": gym, "updated_at": stamp}
+    mutations = []
+
+    def gyms(route):
+        request = route.request
+        if request.method != "GET":
+            mutations.append(request.method)
+        single = "application/vnd.pgrst.object" in request.headers.get("accept", "")
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(remote if single else [remote]),
+                      headers={"Content-Range": "0-0/1", "Access-Control-Expose-Headers": "Content-Range"})
+
+    page.route("**/rest/v1/fitness_gyms?*", gyms)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "synced")
+    expect(tid(page, "gym-notes")).to_have_value("Original server note")
+    queued = {"table": "gyms", "id": gym_id, "row": {**gym, "notes": "My offline draft"},
+              "uid": UID, "at": stamp, "kind": "upsert"}
+    page.evaluate("""entry => {
+      const key = Object.keys(localStorage).find(k => k.endsWith(':snapshot') && localStorage[k].includes(entry.id));
+      localStorage.setItem(key.replace(/:snapshot$/, ':outbox'), JSON.stringify([entry]));
+    }""", queued)
+    page.reload()
+    warning = tid(page, "gym-sync-conflict")
+    expect(warning).to_be_visible()
+    warning.locator("summary").click()
+    expect(warning.locator("textarea").first).to_have_value(re.compile("My offline draft"))
+    expect(warning.locator("textarea").nth(1)).to_have_value(re.compile("Original server note"))
+    no_horizontal_scroll(page)
+    tid(page, "gym-resolve").click()
+    remote["spec"] = {**gym, "notes": "Even newer server note"}
+    remote["updated_at"] = "2026-11-10T14:00:00.000Z"
+    tid(page, "gym-resolve").click()
+    expect(warning.locator("summary")).to_be_visible()
+    expect(warning.locator("textarea").nth(1)).to_have_value(re.compile("Even newer server note"))
+    if not warning.locator("details").evaluate("e => e.open"):
+        warning.locator("summary").click()
+    tid(page, "gym-resolve").click()
+    tid(page, "gym-resolve").click()
+    expect(warning).to_have_count(0)
+    expect(tid(page, "gym-notes")).to_have_value("Even newer server note")
+    page.reload()
+    expect(tid(page, "gym-notes")).to_have_value("Even newer server note")
+    expect(warning).to_have_count(0)
+    assert not mutations and not any("fitness_write_gym" in call for call in backend.calls)
     probe.assert_clean()

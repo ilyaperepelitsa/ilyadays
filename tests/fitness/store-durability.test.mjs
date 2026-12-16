@@ -387,4 +387,107 @@ describe("gym inventory conflicts", () => {
     assert.equal(d.getSnapshot().pending, 1);
     for (const s of [a, b, c, d]) s.dispose();
   });
+
+  it("refuses a stale whole-gym confirmation after a missed event and leaves the active gym alone", () => {
+    const storage = memoryStorage();
+    const first = local(storage);
+    first.upsert("gyms", gym);
+    first.bootstrapSettings();
+    first.upsert("settings", { ...first.getSnapshot().settings, activeGymId: id });
+    const second = local(storage);
+    const before = first.getSnapshot().gyms[id];
+    change(second, latest);
+    assert.equal(first.deleteGym(before), false);
+    assert.equal(first.getSnapshot().settings.activeGymId, id);
+    assert.deepEqual(first.getSnapshot().gyms[id].inventory, [latest]);
+    first.dispose();
+    second.dispose();
+  });
+
+  it("does not accept an edit or deletion when the outbox alone is full, even after a restart", async () => {
+    const db = prepare(), storage = memoryStorage();
+    const a = await device(db, storage);
+    const setItem = storage.setItem.bind(storage);
+    const before = a.getSnapshot().gyms[id];
+    storage.setItem = (key, value) => {
+      if (key === HOME.outbox) throw Error("quota");
+      setItem(key, value);
+    };
+    assert.equal(change(a, draft), false);
+    assert.equal(a.deleteGym(before), false);
+    assert.equal(a.getSnapshot().pending, 0);
+    assert.match(a.getStatus().lastError, /^storage:/);
+    assert.deepEqual(a.getSnapshot().gyms[id], before);
+    a.dispose();
+    storage.setItem = setItem;
+    const b = await device(db, storage);
+    assert.deepEqual(b.getSnapshot().gyms[id], before);
+    assert.deepEqual(db.tables.fitness_gyms[0].spec, before);
+    assert.ok(change(b, draft));
+    await b.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [draft]);
+    b.dispose();
+  });
+
+  it("requires the submitted version to be durable before sending, then recovers on retry", async () => {
+    const db = prepare(), storage = memoryStorage();
+    const a = await device(db, storage);
+    const setItem = storage.setItem.bind(storage);
+    assert.ok(change(a, draft));
+    storage.setItem = (key, value) => {
+      if (key === HOME.outbox && value.includes("gymFlight")) throw Error("quota");
+      setItem(key, value);
+    };
+    await a.flush();
+    assert.equal(db.calls.some(c => c.rpc === "fitness_write_gym"), false);
+    assert.equal(a.getSnapshot().pending, 1);
+    storage.setItem = setItem;
+    await a.flush();
+    assert.equal(a.getSnapshot().pending, 0);
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [draft]);
+    a.dispose();
+  });
+
+  it("preserves conflicting drafts over restart and requires current consent for either remote updates or deletion", async () => {
+    const db = prepare(), storage = memoryStorage();
+    const a = await device(db), b = await device(db, storage);
+    change(a, latest);
+    await a.flush();
+    change(b, draft);
+    await b.flush();
+    const [review] = b.gymConflicts();
+    assert.deepEqual(review.remote.inventory, [latest]);
+    assert.deepEqual(review.local.inventory, [draft]);
+    b.dispose();
+    const c = await device(db, storage);
+    assert.deepEqual(c.gymConflicts(), [review]);
+    assert.equal(c.updateGym(id, g => ({ ...g, notes: "Do not replace conflict" })), false);
+    a.deleteGym(a.getSnapshot().gyms[id]);
+    await a.flush();
+    assert.equal(await c.acceptRemoteGym(review), false);
+    const [changed] = c.gymConflicts();
+    assert.equal(changed.remote, null);
+    assert.deepEqual(changed.local.inventory, [draft]);
+    assert.equal(c.getSnapshot().pending, 1);
+    const calls = db.calls.filter(v => v.rpc === "fitness_write_gym").length;
+    assert.equal(await c.acceptRemoteGym(changed), true);
+    assert.equal(c.getSnapshot().pending, 0);
+    assert.equal(c.getSnapshot().gyms[id], undefined);
+    assert.equal(db.calls.filter(v => v.rpc === "fitness_write_gym").length, calls);
+    a.dispose();
+    c.dispose();
+  });
+
+  it("does not prune gyms on malformed or truncated responses", async () => {
+    const db = prepare();
+    const a = await device(db);
+    for (const reply of [{ data: [], count: 1 }, { data: [{ id, spec: null }], count: 1 }, { data: [], count: null }]) {
+      db.interceptors.push(call => call.table === "fitness_gyms" && call.op === "select"
+        ? { ...reply, status: 200, error: null } : undefined);
+      await a.refresh();
+      assert.deepEqual(a.getSnapshot().gyms[id], gym);
+      db.interceptors.pop();
+    }
+    a.dispose();
+  });
 });

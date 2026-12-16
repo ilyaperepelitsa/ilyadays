@@ -279,3 +279,126 @@ it("gym migration gates legacy clients and compares the expected row at the dura
     for (const client of [a, resumed, conflict]) client.store.dispose();
   });
 });
+
+// Rehearse both standalone execution and a runner which owns the transaction
+// and records successful migration history. The connector itself is hosted-only.
+it("gym migration keeps transaction control with the runner and rolls back with its ledger", { skip, timeout: 30000 }, async t => {
+  const pg = postgres(t);
+  const body = readFileSync(join(root, "supabase/migrations", gate), "utf8");
+  pg.sql(`INSERT INTO public.fitness_gyms(id,user_id,spec) VALUES ('${id}','${OWNER}',${json(gym)});
+    CREATE SCHEMA supabase_migrations;
+    CREATE TABLE supabase_migrations.schema_migrations(version text PRIMARY KEY);`);
+  const baseline = pg.read();
+  const installed = () => pg.sql(`SELECT has_table_privilege('authenticated','public.fitness_gyms','UPDATE'),
+    to_regnamespace('fitness_private') IS NOT NULL,
+    to_regprocedure('public.fitness_write_gym(uuid,uuid,timestamptz,jsonb,jsonb)') IS NOT NULL,
+    (SELECT count(*) FROM supabase_migrations.schema_migrations);`);
+  const record = "INSERT INTO supabase_migrations.schema_migrations VALUES ('20261216180000');";
+  const transaction = end => "BEGIN;\n" + body + "\n" + record + "\n" + end;
+  pg.sql(transaction("ROLLBACK;"));
+  assert.equal(installed(), "t|f|f|0");
+  assert.match(pg.raw(transaction(record + " COMMIT;")).stderr, /23505/);
+  assert.equal(installed(), "t|f|f|0", "ledger error rolls back privileges and functions too");
+  pg.sql("CREATE ROLE inherited_writer; GRANT UPDATE ON public.fitness_gyms TO inherited_writer; GRANT inherited_writer TO authenticated;");
+  assert.match(pg.raw(body).stderr, /Unexpected gym write grants/);
+  pg.sql("REVOKE inherited_writer FROM authenticated;");
+  assert.equal(installed(), "t|f|f|0");
+  const holder = pg.start();
+  const ready = once(holder.stdout, "data");
+  holder.stdin.write(role(OWNER) + "BEGIN; LOCK TABLE public.fitness_gyms IN ROW EXCLUSIVE MODE; SELECT 1;\n");
+  await ready;
+  try {
+    assert.match(pg.raw(transaction("COMMIT;")).stderr, /lock timeout/);
+    assert.equal(installed(), "t|f|f|0");
+    const waitForLock = async name => {
+      for (let n = 0; n < 80; n++) {
+        if (pg.sql("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type='Lock' AND application_name=" + quote(name)) === "1") return;
+        await new Promise(r => setTimeout(r, 10));
+      }
+      assert.fail("no lock observed for " + name);
+    };
+    const runner = pg.start(), applied = once(runner, "exit");
+    runner.stdin.end("SET application_name='install-gate';\n" + transaction("COMMIT;"));
+    await waitForLock("install-gate");
+    const writer = pg.start(), replay = once(writer, "exit");
+    let error = "";
+    writer.stderr.on("data", chunk => { error += chunk; });
+    writer.stdin.end(role(OWNER) + `SET application_name='legacy-writer'; INSERT INTO public.fitness_gyms(id,user_id,spec)
+      VALUES ('${id}','${OWNER}',${json({ ...gym, inventory: [] })}) ON CONFLICT(id) DO UPDATE SET spec=excluded.spec;\n`);
+    await waitForLock("legacy-writer");
+    holder.stdin.end("COMMIT;\n");
+    assert.equal((await applied)[0], 0);
+    assert.notEqual((await replay)[0], 0);
+    assert.match(error, /42501/);
+    assert.equal(installed(), "f|t|t|1");
+    assert.deepEqual(pg.read(), baseline);
+  } finally {
+    holder.kill();
+  }
+});
+
+it("gym recovery after lost responses, older offline clocks and remote deletion", { skip, timeout: 30000 }, async t => {
+  const pg = postgres(t);
+  pg.migrate(gate);
+  const seed = () => pg.sql(`TRUNCATE public.fitness_gyms; INSERT INTO public.fitness_gyms(id,user_id,spec)
+    VALUES ('${id}','${OWNER}',${json(gym)});`);
+  const extra = { ...item, id: "station", name: "Station" };
+  const early = "2026-12-01T10:01:00.000Z", late = "2026-12-01T10:02:00.000Z";
+  for (const add of [true, false]) {
+    await t.test(add ? "add, lose reply, delete offline" : "edit, lose reply, undo offline", async () => {
+      seed();
+      const a = await connect(t, pg);
+      const rpc = a.db.rpc.bind(a.db);
+      let committed, release;
+      const afterCommit = new Promise(r => { committed = r; });
+      const blocked = new Promise(r => { release = r; });
+      a.db.rpc = async (name, args) => {
+        const result = await rpc(name, args);
+        if (name !== "fitness_write_gym") return result;
+        assert.equal(result.data, true);
+        committed();
+        await blocked;
+        return { data: null, status: 0, error: { code: "", message: "network response lost" } };
+      };
+      a.store.updateGym(id, g => changeItem(g, add ? undefined : item, add ? extra : fresh, early));
+      const first = a.store.flush();
+      await afterCommit;
+      a.store.updateGym(id, g => changeItem(g, add ? extra : fresh, add ? undefined : item, late));
+      a.db.offline = true;
+      release();
+      await first;
+      assert.equal(a.store.getSnapshot().pending, 1);
+      a.store.dispose();
+      const b = await connect(t, pg, createFitnessStore, a.storage);
+      await b.store.refresh();
+      assert.deepEqual(pg.read()[0].spec.inventory, [item]);
+      assert.deepEqual(b.store.getSnapshot().gyms[id].inventory, [item]);
+      assert.equal(b.store.getSnapshot().pending, 0);
+      b.store.dispose();
+    });
+  }
+  seed();
+  const a = await connect(t, pg), b = await connect(t, pg);
+  const deleteConfirmation = a.store.getSnapshot().gyms[id];
+  b.db.offline = true;
+  b.store.updateGym(id, g => changeItem(g, item, fresh, early));
+  await b.store.flush();
+  b.store.dispose();
+  a.store.updateGym(id, g => ({ ...g, notes: "Inspection", updatedAt: late }));
+  await a.store.flush();
+  const c = await connect(t, pg, createFitnessStore, b.storage);
+  await c.store.refresh();
+  await a.store.refresh();
+  assert.deepEqual(a.store.getSnapshot().gyms[id], pg.read()[0].spec);
+  assert.deepEqual(a.store.getSnapshot().gyms[id].inventory, [fresh]);
+  assert.equal(a.store.getSnapshot().gyms[id].notes, "Inspection");
+  assert.equal(a.store.deleteGym(deleteConfirmation), false);
+  assert.equal(a.store.getSnapshot().pending, 0);
+  assert.equal(c.store.deleteGym(c.store.getSnapshot().gyms[id]), true);
+  await c.store.flush();
+  await a.store.refresh();
+  assert.equal(a.store.getSnapshot().gyms[id], undefined);
+  a.store.dispose();
+  const restart = await connect(t, pg, createFitnessStore, a.storage);
+  assert.equal(restart.store.getSnapshot().gyms[id], undefined);
+});

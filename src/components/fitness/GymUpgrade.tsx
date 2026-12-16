@@ -95,6 +95,6 @@ export function GymUpgrade({ lang }: { lang: Lang }) {
 }
 
 function hasDraft() {
-  return !!document.querySelector("main.fit .fit-gym-form:not(.fit-gym-create), main.fit .fpr-savebar")
+  return !!document.querySelector("main.fit .fit-gym-form:not(.fit-gym-create), main.fit .fpr-savebar, main.fit [data-gym-draft]")
     || !!document.querySelector<HTMLInputElement>("main.fit .fit-gym-create input")?.value;
 }

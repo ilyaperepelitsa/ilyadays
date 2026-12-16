@@ -1398,3 +1398,94 @@ def test_inventory_reload_during_pending_save_keeps_draft(small_phone, base_url)
     expect(tid(page, "inventory-item")).to_have_count(1)
     expect(tid(page, "inventory-item")).to_contain_text("New station")
     probe.assert_clean()
+
+
+def _editing_tabs(page, base_url):
+    missing_tables(page)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "local")
+    tid(page, "gym-create-name").fill("Sample")
+    tid(page, "gym-create").click()
+    tid(page, "gym-notes").fill("Photo-based inventory. Confirmed: 3 treadmills.")
+    tid(page, "gym-notes").blur()
+    expect(tid(page, "inventory-item")).to_have_count(1)
+    other = page.context.new_page()
+    missing_tables(other)
+    other.goto(base_url + "/fitness/gyms")
+    expect(tid(other, "inventory-item")).to_have_count(1)
+    return other
+
+
+def test_stale_whole_gym_confirmation_and_orphaned_inventory_draft(small_phone, base_url):
+    page, probe = small_phone
+    other = _editing_tabs(page, base_url)
+    settings = stored(page, "settings")
+    tid(page, "gym-delete").click()
+    tid(other, "item-edit").click()
+    tid(other, "item-source").fill("Later inspection")
+    tid(other, "item-save").click()
+    expect(tid(page, "inventory-item")).to_contain_text("Later inspection")
+    expect(tid(page, "gym-delete-blocked")).to_be_visible()
+    expect(tid(page, "gym-delete-confirm")).to_be_disabled()
+    assert stored(page, "settings") == settings
+    tid(page, "item-edit").click()
+    tid(page, "item-source").fill("Local draft")
+    tid(page, "item-count").fill("7")
+    tid(other, "gym-delete").click()
+    tid(other, "gym-delete-confirm").click()
+    expect(tid(page, "gym-orphan")).to_be_visible()
+    page.reload()
+    orphan = tid(page, "gym-orphan")
+    expect(orphan).to_be_visible()
+    value = json.loads(orphan.locator("textarea").input_value())
+    assert value["source"] == "Local draft" and value["visibleCount"] == 7
+    assert not stored(page, "gyms")
+    no_horizontal_scroll(page)
+    other.close()
+    probe.assert_clean()
+
+
+def test_stale_notes_autosave_retains_both_versions_across_reload(small_phone, base_url):
+    page, probe = small_phone
+    other = _editing_tabs(page, base_url)
+    tid(page, "gym-notes").fill("Earlier draft")
+    tid(other, "gym-notes").fill("Newer saved note")
+    tid(other, "gym-notes").blur()
+    expect(tid(page, "notes-conflict")).to_contain_text("Newer saved note")
+    page.wait_for_timeout(1000)  # pass the original 800 ms debounce
+    tid(page, "gym-notes").blur()
+    expect(tid(page, "gym-notes")).to_have_value("Earlier draft")
+    assert next(iter(stored(page, "gyms").values()))["notes"] == "Newer saved note"
+    page.reload()
+    expect(tid(page, "notes-conflict")).to_contain_text("Newer saved note")
+    expect(tid(page, "gym-notes")).to_have_value("Earlier draft")
+    tid(page, "notes-discard").click()
+    expect(tid(page, "gym-notes")).to_have_value("Newer saved note")
+    other.close()
+    probe.assert_clean()
+
+
+def test_snapshot_quota_keeps_item_open_until_durable(phone, base_url):
+    page, probe = phone
+    other = _editing_tabs(page, base_url)
+    other.close()
+    original = stored(page, "gyms")
+    tid(page, "item-edit").click()
+    tid(page, "item-source").fill("Pending observation")
+    page.evaluate("""() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(k,v) {
+        if (k.endsWith(':snapshot')) throw new DOMException('Full','QuotaExceededError');
+        return original.call(this,k,v);
+      };
+    }""")
+    tid(page, "item-save").click()
+    expect(tid(page, "item-form").get_by_role("alert")).to_be_visible()
+    assert stored(page, "gyms") == original
+    page.reload()
+    expect(tid(page, "item-source")).to_have_value("Pending observation")
+    tid(page, "item-save").click()
+    expect(tid(page, "item-form")).to_have_count(0)
+    page.reload()
+    expect(tid(page, "inventory-item")).to_contain_text("Pending observation")
+    probe.assert_clean()

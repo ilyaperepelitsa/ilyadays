@@ -6,6 +6,7 @@ import { CONFIDENCE, inventoryItems, isPhotoDumbbellSet, pendingChecks } from "@
 import { changeItem, sameValue } from "@/lib/fitness/gym-sync.mjs";
 import { newId } from "@/lib/fitness/gyms-core.mjs";
 import { exerciseName, type SectionProps, tr } from "./shared";
+import type { DraftProps } from "./GymConflicts";
 
 type Props = Omit<SectionProps, "plan">;
 type Status = GymItem["confidence"];
@@ -36,11 +37,10 @@ function countText(lang: Lang, count: GymItem["visibleCount"]) {
   return count ? T(`${count}+ visible`, `Видно от ${count}`) : T("Count unknown", "Количество неизвестно");
 }
 
-function ItemForm({ lang, catalog, gym, write, initial, editing, close }: Props & {
-  initial: GymItem; editing: boolean; close: (saved?: boolean) => void;
+function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: item, edit }: Props & Pick<DraftProps, "edit"> & {
+  initial: GymItem; editing: boolean; value: GymItem; close: (saved?: boolean) => void;
 }) {
   const T = tr(lang);
-  const [item, setItem] = useState(initial);
   const [search, setSearch] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [retry, setRetry] = useState(false);
@@ -57,7 +57,7 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close }: Props 
   const valid = !!category || !!item.name.trim();
   const options = catalog.exercises.map(e => ({ id: e.id, name: nameOf(e.id) }))
     .filter(e => !supported.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name, lang));
-  const update = (patch: Partial<GymItem>) => setItem(prev => ({ ...prev, ...patch }));
+  const update = (patch: Partial<GymItem>) => edit({ inventory: { initial, editing, value: { ...item, ...patch } } });
   function submit(after?: GymItem) {
     if (stale || saving) return;
     const apply = () => {
@@ -176,7 +176,7 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close }: Props 
         {supported.map(id => (
           <button key={id} type="button" className="fit-button quiet" data-testid="item-unlink"
             aria-label={T(`Unlink ${nameOf(id)}`, `Отвязать ${nameOf(id)}`)}
-            onClick={() => setItem(unlinkExercise(item, id))}>
+            onClick={() => update(unlinkExercise(item, id))}>
             {nameOf(id)}{!item.exerciseIds.includes(id) && T(" · category", " · категория")} ×
           </button>
         ))}
@@ -199,14 +199,13 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close }: Props 
 
 const PREVIEW = 4;
 
-export function Inventory(props: Props & { onEdit: () => void }) {
+export function Inventory(props: Props & DraftProps) {
   const { lang, gym, catalog, canWrite } = props;
   const T = tr(lang);
   const items = inventoryItems(gym);
-  const [draft, setDraft] = useState<{ initial: GymItem; editing: boolean } | null>(null);
+  const draft = props.draft?.inventory;
   const begin = (initial: GymItem, editing: boolean) => {
-    props.onEdit();
-    setDraft({ initial, editing });
+    props.edit({ inventory: { initial, editing, value: initial } });
   };
   const [filter, setFilter] = useState<Status | "all">("all");
   const [category, setCategory] = useState("all");
@@ -239,7 +238,7 @@ export function Inventory(props: Props & { onEdit: () => void }) {
       {draft && canWrite ? <ItemForm {...props} {...draft}
         close={saved => {
           if (saved) { setQuery(""); setFilter("all"); setCategory("all"); }
-          setDraft(null);
+          props.edit({ inventory: undefined });
         }} /> : items.length > 0 && <>
         <div className="finv-filters">
           <input className="fit-gym-search" type="search" data-testid="inventory-search" value={query}

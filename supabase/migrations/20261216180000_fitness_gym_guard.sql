@@ -1,6 +1,9 @@
--- Apply as a single transaction. Existing rows, read policies and the timestamp trigger stay intact.
+-- One PostgreSQL statement. The migration runner owns the transaction and ledger.
+-- Never COMMIT the caller's transaction. Existing rows, reads and the trigger stay intact.
 -- Removing direct write privileges is essential: older clients replay unconditional upserts and deletes.
-BEGIN;
+DO $gym_migration$
+DECLARE app_role text;
+BEGIN
 SET LOCAL lock_timeout = '5s';
 -- Drain earlier gym writers before switching permissions. Abort if the table is busy.
 LOCK TABLE public.fitness_gyms IN ACCESS EXCLUSIVE MODE;
@@ -65,17 +68,13 @@ GRANT EXECUTE ON FUNCTION public.fitness_write_gym(uuid, uuid, timestamptz, json
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.fitness_gyms FROM PUBLIC, anon, authenticated;
 
 -- An inherited grant would leave a legacy path open. Abort the installation in that case.
-DO $$
-DECLARE app_role text;
-BEGIN
-  FOREACH app_role IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+FOREACH app_role IN ARRAY ARRAY['anon', 'authenticated'] LOOP
     IF has_any_column_privilege(app_role, 'public.fitness_gyms', 'INSERT, UPDATE')
        OR has_table_privilege(app_role, 'public.fitness_gyms', 'DELETE, TRUNCATE') THEN
       RAISE EXCEPTION 'Unexpected gym write grants for %', app_role;
     END IF;
-  END LOOP;
-END;
-$$;
+END LOOP;
 
 NOTIFY pgrst, 'reload schema';
-COMMIT;
+END;
+$gym_migration$;

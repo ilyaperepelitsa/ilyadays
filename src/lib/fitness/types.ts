@@ -407,6 +407,8 @@ export type RowOf<T extends Table> =
   : never;
 
 export type Snapshot = {
+  /** Server-backed gym IDs, separate from the user-editable spec. */
+  syncedGymIds?: string[];
   programs: Record<string, Program>;
   /** id of the active program (latest version) */
   activeProgramId: string | null;
@@ -426,12 +428,26 @@ export type Snapshot = {
 
 export type StoreMode = "loading" | "local" | "synced" | "viewer";
 
+export type GymConflict = {
+  id: string;
+  token: string;
+  local: Gym | null;
+  base?: Gym | null;
+  sent?: Gym | null;
+  remote: Gym | null;
+  stamp: string | null;
+};
+
 export interface FitnessStore {
   getSnapshot(): Snapshot;
   subscribe(onChange: () => void): () => void;
   /** Writes locally at once (and to the outbox in synced mode). No-op with a console warning in viewer mode. */
   upsert<T extends Table>(table: T, row: RowOf<T>): void;
   updateGym(id: string, change: (current: Gym) => Gym): boolean;
+  deleteGym(expected: Gym): boolean;
+  gymConflicts(): GymConflict[];
+  gymDraftKey(): string | null;
+  acceptRemoteGym(conflict: GymConflict): Promise<boolean>;
   remove(table: Exclude<Table, "settings">, id: string): void;
   /** Pull the viewed user's rows from Supabase and merge (last writer wins by updatedAt). */
   refresh(): Promise<void>;
