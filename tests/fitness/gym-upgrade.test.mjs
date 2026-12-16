@@ -38,7 +38,8 @@ test('new categories are distinct, opt-in and leave every program comparison int
   const paths = g => ['', ...TEMPLATES.map(t => t.id)].flatMap(id => compareGymOptions(program, [g], id)
     .flatMap(row => [row.direct, ...row.alternatives].map(o => [o.id, o.matches[0].mark, o.matches[0].available])));
   let gym = fixture;
-  for (const id of ['ghd-horizontal', 'medicine-ball', 'gymnastic-rings', 'stability-ball', 'foam-roller']) {
+  for (const id of ['ghd-horizontal', 'medicine-ball', 'gymnastic-rings', 'stability-ball', 'foam-roller',
+    'rebounder', 'aerial-hammock']) {
     const category = categoryById(id);
     assert.equal(category.id, id);
     assert.ok(category.name.en && category.name.ru);

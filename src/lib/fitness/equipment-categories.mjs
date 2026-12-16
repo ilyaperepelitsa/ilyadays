@@ -172,6 +172,8 @@ export const EQUIPMENT_GROUPS = Object.freeze([
     category("stability-ball", "Stability ball", "Фитбол"),
     category("medicine-ball", "Medicine ball", "Медбол"),
     category("gymnastic-rings", "Gymnastic rings", "Гимнастические кольца"),
+    category("rebounder", "Rebounder · mini-trampoline", "Мини-батут · ребаундер"),
+    category("aerial-hammock", "Aerial hammock · suspended fabric", "Подвесной тканевый гамак"),
     category("foam-roller", "Foam roller", "Массажный ролик"),
   ]),
   group("Cardio and accessories", "Кардио и аксессуары", [
