@@ -73,7 +73,15 @@ export function unreviewedAddition(base, next) {
 export function changeItem(gym, before, after, at) {
   const id = before?.id ?? after?.id;
   if (!id || (after && after.id !== id) || !sameValue(before, inventoryItems(gym).find(i => i.id === id))) return gym;
-  return after ? saveItem(gym, after, at) : removeItem(gym, id, at);
+  if (!after) return removeItem(gym, id, at);
+  if (!after.distinctFrom?.length) return saveItem(gym, after, at);
+  // A distinct-unit decision applies only while the two observations still
+  // resemble each other. Reclassification must allow a later fresh decision.
+  const matches = new Set(similarItems(gym, after).map(i => i.id));
+  const distinctFrom = after.distinctFrom.filter(other => matches.has(other));
+  const next = /** @type {GymItem} */ ({ ...after, distinctFrom });
+  if (!distinctFrom.length) delete next.distinctFrom;
+  return saveItem(gym, next, at);
 }
 
 /** @param {Gym} gym @param {string} id */

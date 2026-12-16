@@ -250,6 +250,16 @@ describe("gym inventory conflicts", () => {
     assert.ok(add(c, separate));
     await c.flush();
     assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [separate, station, item]);
+    const unrelated = { ...separate, categoryId: "flat-bench", name: "Flat unit" };
+    assert.ok(c.updateGym(id, g => changeItem(g, separate, unrelated, at(2))));
+    await c.flush();
+    const [changed] = db.tables.fitness_gyms[0].spec.inventory;
+    assert.equal(changed.distinctFrom, undefined);
+    assert.equal(c.updateGym(id, g => changeItem(g, changed, other, at(3))), false);
+    assert.ok(c.updateGym(id, g => changeItem(g, changed, separate, at(3))));
+    await c.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [separate, station, item]);
+    assert.equal(c.getSnapshot().pending, 0);
     a.dispose();
     c.dispose();
   });
