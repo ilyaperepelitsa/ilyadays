@@ -1,16 +1,17 @@
 /**
  * "Equipment here" (stream 05): every catalog exercise grouped by coarse muscle group, then equipment, each a 44 px
- * row with one chip (here / not here / not sure). A group lists only what the plan uses until "All N" is tapped,
+ * row with a three-way inventory control. A group lists only what the plan uses until "All N" is tapped,
  * so every program exercise is one tap away; search lists matches from every group. The switch at the bottom says
- * what unmarked machines mean (counted as here, or skipped: a checklist).
+ * whether the planner can suggest unverified machines.
  */
 import { useMemo, useState } from "react";
 import type { Gym, Lang } from "@/lib/fitness/types";
 import { t2 } from "@/lib/fitness/i18n";
 import { EQUIPMENT, equipmentShort, searchItems } from "@/lib/fitness/catalog-core.mjs";
 import {
-  effectiveAvailability, isChecklist, nextMark, setAvailability, setChecklist, type GymCatalog, type GymExercise,
+  effectiveAvailability, inventoryView, isChecklist, setAvailability, setChecklist, type GymCatalog, type GymExercise, type Mark,
 } from "@/lib/fitness/gyms-core.mjs";
+import { EquipmentMark } from "./EquipmentMark";
 import { type GroupInfo, type PlanUse, type SectionProps, exerciseName, planUses, tr } from "./shared";
 
 const EQUIPMENT_ORDER: string[] = EQUIPMENT.map((e) => e.id);
@@ -37,15 +38,14 @@ type RowProps = {
   use: PlanUse | undefined;
   groupName?: string;
   canWrite: boolean;
-  onMark: (id: string) => void;
+  onMark: (id: string, value: Mark) => void;
 };
 
 function MachineRow({ lang, ex, gym, catalog, use, groupName, canWrite, onMark }: RowProps) {
   const T = tr(lang);
   const a = effectiveAvailability(gym, ex.id);
   const name = exerciseName(catalog, ex.id, lang);
-  const state = a.mark === "missing" ? "missing" : a.available ? "here" : "unknown";
-  const label = state === "missing" ? T("Not here", "Нет") : state === "here" ? T("Here", "Есть") : T("Not sure", "Не знаю");
+  const state = a.mark === "has" ? "here" : a.mark;
   const meta: string[] = [];
   if (groupName) meta.push(groupName);
   meta.push(equipmentShort(ex.equipment, lang));
@@ -62,22 +62,7 @@ function MachineRow({ lang, ex, gym, catalog, use, groupName, canWrite, onMark }
         <span className="fit-gym-row-name">{name}</span>
         <span className="fit-gym-row-meta">{meta.join(" · ")}</span>
       </span>
-      <button
-        type="button"
-        className="fit-gym-chip"
-        data-state={state}
-        data-testid="machine-toggle"
-        data-exercise-id={ex.id}
-        data-available={a.available ? "true" : "false"}
-        data-mark={a.mark}
-        aria-pressed={state === "here" ? true : state === "missing" ? false : "mixed"}
-        aria-label={`${name}: ${label}`}
-        disabled={!canWrite}
-        onClick={() => onMark(ex.id)}
-      >
-        <span aria-hidden="true">{state === "here" ? "✓" : state === "missing" ? "✕" : "?"}</span>
-        <span>{label}</span>
-      </button>
+      <EquipmentMark lang={lang} gym={gym} id={ex.id} name={name} canWrite={canWrite} onMark={onMark} />
     </li>
   );
 }
@@ -108,7 +93,7 @@ export function EquipmentList({ lang, gym, catalog, plan, canWrite, write, group
   const groupNames = useMemo(() => new Map(grouped.map((g) => [g.id, t2(lang, g.name)])), [grouped, lang]);
   const results = useMemo(() => (query.trim() ? searchItems(catalog.exercises, query, lang) : null), [catalog, query, lang]);
 
-  const mark = (id: string) => write((g, now) => setAvailability(g, id, nextMark(g, id), now));
+  const mark = (id: string, value: Mark) => write((g, now) => setAvailability(inventoryView(g, catalog), id, value, now));
   const row = (e: GymExercise, withGroup = false) => (
     <MachineRow
       key={e.id}
@@ -125,17 +110,13 @@ export function EquipmentList({ lang, gym, catalog, plan, canWrite, write, group
 
   return (
     <section className="fit-gym-block" aria-labelledby="fit-gym-equipment">
-      <h3 id="fit-gym-equipment">{T("Equipment here", "Оборудование в этом зале")}</h3>
+      <h3 id="fit-gym-equipment">{T("Exercise availability", "Доступные упражнения")}</h3>
       <p className="fit-gym-hint">
         {checklist
-          ? T(
-              "Checklist: the plan uses only what is marked “Here”. A tap goes Here → Not here → Not sure.",
-              "Список: план использует только отмеченное «есть». Нажатие: есть → нет → не знаю.",
-            )
-          : T(
-              "Everything counts as here until you mark it “Not here”. The plan then swaps in the closest alternative.",
-              "Всё считается доступным, пока вы не отметите «нет». Тогда план подставит ближайшую замену.",
-            )}
+          ? T("The planner uses your checklist. Verify individual items here. Equipment outside a photo may still be in the gym.",
+              "Планировщик использует ваш список. Проверьте каждый пункт. Если тренажёра нет на фото, он всё равно может быть в зале.")
+          : T("The planner can suggest unverified equipment. Mark what you’ve seen and leave anything outside the photos unverified.",
+              "Планировщик может предложить непроверенное оборудование. Отмечайте то, что видели. Остальное оставьте без отметки.")}
       </p>
       <input
         className="fit-gym-search"
@@ -160,7 +141,7 @@ export function EquipmentList({ lang, gym, catalog, plan, canWrite, write, group
           const expanded = Boolean(open[group.id]);
           const relevant = group.list.filter((e) => uses.has(e.id));
           const missing = group.list.filter((e) => effectiveAvailability(gym, e.id).mark === "missing").length;
-          const unsure = checklist ? group.list.filter((e) => effectiveAvailability(gym, e.id).mark === "unknown").length : 0;
+          const unsure = group.list.filter((e) => effectiveAvailability(gym, e.id).mark === "unknown").length;
           const name = t2(lang, group.name);
           const listId = `fit-gym-group-${group.id}`;
           return (
@@ -169,7 +150,7 @@ export function EquipmentList({ lang, gym, catalog, plan, canWrite, write, group
                 <h4>
                   {name}
                   {missing ? <span className="fit-gym-count fit-num"> · {T(`${missing} not here`, `нет: ${missing}`)}</span> : null}
-                  {unsure ? <span className="fit-gym-count fit-num"> · {T(`${unsure} not sure`, `не знаю: ${unsure}`)}</span> : null}
+                  {unsure ? <span className="fit-gym-count fit-num"> · {T(`${unsure} unverified`, `не проверено: ${unsure}`)}</span> : null}
                 </h4>
                 <button
                   type="button"
@@ -211,7 +192,7 @@ export function EquipmentList({ lang, gym, catalog, plan, canWrite, write, group
             disabled={!canWrite}
             onClick={() => write((g, now) => setChecklist(g, false, now, catalog))}
           >
-            {T("Count as here", "Считать, что есть")}
+            {T("Allow in plans", "Включать в план")}
           </button>
           <button
             type="button"
@@ -221,7 +202,7 @@ export function EquipmentList({ lang, gym, catalog, plan, canWrite, write, group
             disabled={!canWrite}
             onClick={() => write((g, now) => setChecklist(g, true, now, catalog))}
           >
-            {T("Skip them (checklist)", "Не использовать (список)")}
+            {T("Skip in plans", "Пропускать")}
           </button>
         </div>
       </div> : null}

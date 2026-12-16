@@ -438,7 +438,7 @@ export function activePlan({ snapshot, session, program, swaps, catalog }) {
     const currentGym = sessionGym(snapshot, session);
     // Explicit equipment availability/preferences may change during training; load increments stay frozen.
     const baseGym = session.plan.gym ?? { id: "", name: "", available: [], missing: [], preferred: {}, updatedAt: DEFAULT_AT };
-    const gym = withPreferences(currentGym ? { ...baseGym, available: currentGym.available, missing: currentGym.missing, preferred: currentGym.preferred } : baseGym, prefs);
+    const gym = withPreferences(currentGym ? { ...currentGym, increments: baseGym.increments } : baseGym, prefs);
     for (const p of frozen.exercises) {
       const slot = dayOf(session.plan.program, session.dayKey)?.slots.find((s) => s.slotId === p.slotId);
       const toId = slot ? resolveExercise(slot, gym, catalog ?? DEFAULT_CATALOG, session.plan.program) : prefs[p.slotId];

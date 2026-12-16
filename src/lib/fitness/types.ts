@@ -165,11 +165,35 @@ export type Program = {
 
 /* ------------------------------------------------------------------ gyms */
 
+export type GymItem = {
+  id: string;
+  name: string;
+  /** Minimum seen in the source. Omitted if the number is unknown. */
+  visibleCount?: number | "multiple";
+  source?: string;
+  /** Source-specific details. A check names an unresolved setup and never grants coverage. */
+  sourceUrl?: string;
+  caveat?: Text2;
+  checks?: { exerciseId: string; reason: Text2 }[];
+  confidence: "confirmed" | "probable" | "unknown";
+  /** Exercises this specific item supports, independent of program membership. */
+  exerciseIds: string[];
+};
+
 export type Gym = {
   id: string;
   name: string;
-  /** Exercise ids this gym has. Empty list = assume everything is available. */
+  /** Planner allowlist. Older profiles use a nonempty list to turn on checklist mode. */
   available: string[];
+  /** Also keeps an empty checklist strict when the last item is cleared. */
+  checklist?: boolean;
+  /** Explicit equipment confirmations, independent of what the planner is allowed to try. */
+  checked?: string[];
+  /** Custom equipment and edits to entries read from photo Notes. */
+  inventory?: GymItem[];
+  hiddenInventoryIds?: string[];
+  /** Manual Unverified marks take precedence over equipment evidence. */
+  unverified?: string[];
   /** Exercise ids known to be missing (hidden from suggestions) */
   missing: string[];
   /** slotId or exerciseId → the exercise to use instead at this gym */

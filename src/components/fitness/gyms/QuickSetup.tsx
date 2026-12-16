@@ -1,32 +1,25 @@
-/**
- * Quick setup by equipment type (stream 05): one chip per type, on while anything of that type is here. Turning a
- * chip off marks every exercise on that equipment "not here"; turning it back on restores them (gyms-core quickSetup).
- */
 import { t2 } from "@/lib/fitness/i18n";
-import { QUICK_TYPES, presentTypes, quickSetup } from "@/lib/fitness/gyms-core.mjs";
+import { QUICK_TYPES, quickSetup } from "@/lib/fitness/gyms-core.mjs";
 import { type SectionProps, tr } from "./shared";
 
 export function QuickSetup({ lang, gym, catalog, canWrite, write }: Omit<SectionProps, "plan">) {
   const T = tr(lang);
-  const present = presentTypes(gym, catalog);
+  const excluded = (g: typeof gym, type: string) => catalog.exercises
+    .filter(ex => ex.equipment === type).every(ex => g.missing.includes(ex.id));
   const toggle = (type: string) =>
-    write((g, now) => {
-      const current: string[] = presentTypes(g, catalog);
-      const next = current.includes(type) ? current.filter((t) => t !== type) : [...current, type];
-      return quickSetup(g, next, now, catalog);
-    });
+    write((g, now) => quickSetup(g, excluded(g, type) ? [type] : [], now, catalog, type));
   return (
     <section className="fit-gym-block" aria-labelledby="fit-gym-quick">
-      <h3 id="fit-gym-quick">{T("Quick setup by equipment type", "Быстрая настройка по типу оборудования")}</h3>
+      <h3 id="fit-gym-quick">{T("Missing equipment types", "Чего нет в зале")}</h3>
       <p className="fit-gym-hint">
         {T(
-          "Untick what this gym does not have: every exercise on that equipment is marked “not here”. Tick it again to bring them back.",
-          "Снимите отметку с того, чего в зале нет: все упражнения на этом оборудовании станут «нет». Повторное нажатие вернёт их.",
+          "Select a type only if the whole category is missing. Select it again to clear that category’s missing marks.",
+          "Выберите тип, только если такого оборудования совсем нет. Повторное нажатие снимет отметки «Нет» для всего типа.",
         )}
       </p>
-      <div className="fit-seg fit-gym-types" role="group" aria-label={T("Equipment types at this gym", "Оборудование в этом зале")}>
+      <div className="fit-seg fit-gym-types" role="group" aria-label={T("Missing equipment types", "Чего нет в зале")}>
         {QUICK_TYPES.map((type) => {
-          const on = present.includes(type.id);
+          const on = excluded(gym, type.id);
           return (
             <button
               key={type.id}
@@ -38,7 +31,7 @@ export function QuickSetup({ lang, gym, catalog, canWrite, write }: Omit<Section
               disabled={!canWrite}
               onClick={() => toggle(type.id)}
             >
-              <span className="fit-gym-tick" aria-hidden="true">{on ? "✓" : "✕"}</span>
+              <span className="fit-gym-tick" aria-hidden="true">{on ? "✕" : "+"}</span>
               {t2(lang, type.short)}
             </button>
           );

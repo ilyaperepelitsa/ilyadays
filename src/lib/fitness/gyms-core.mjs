@@ -1,14 +1,15 @@
 // @ts-check
 /**
- * Gym profiles, pure and import-free (stream 05, plans/fitness/05-gym-profiles.md): which exercises a gym has,
+ * Gym profiles, independent of the full catalog (stream 05, plans/fitness/05-gym-profiles.md): which exercises a gym has,
  * quick setup by equipment type, preferred substitutes, weight-step overrides, and how the planner resolves every
  * program slot at a gym. Client components import THIS module; src/lib/fitness/gyms.mjs re-exports it with the
  * full catalog bound as the default (that one pulls the 576 KB exercises JSON, so it stays on the server).
  *
  * Every update returns a NEW gym stamped `updatedAt = now`, or the SAME object when nothing changed, so a caller can
- * skip the write. Availability follows catalog.isAvailable: `missing` wins; an empty `available` list means
- * "everything is here"; a non-empty one is a checklist (only listed exercises count).
+ * skip the write. Planning eligibility is independent of equipment verification.
  */
+
+import { linkedItems } from "./gym-inventory.mjs";
 
 /** @typedef {import("./types").Gym} Gym */
 /** @typedef {import("./types").Equipment} Equipment */
@@ -37,7 +38,7 @@
  * @typedef {object} Availability
  * @property {Mark} mark  what is stored for this exercise
  * @property {boolean} available  whether the planner may use it here
- * @property {boolean} assumed  unmarked and counted as here (the gym is not a checklist)
+ * @property {boolean} assumed  permitted by planning rules without explicit confirmation
  */
 /** @typedef {{ slotId: string, exerciseId: string, repRange?: readonly number[], rir?: number }} PlanSlot */
 /** @typedef {{ key: string, name?: Text2, slots: readonly PlanSlot[] }} PlanDay */
@@ -64,9 +65,9 @@
 /**
  * @typedef {object} GymSummary
  * @property {boolean} checklist
- * @property {number} here  catalog exercises the planner may use here
+ * @property {number} here  confirmed catalog exercises
  * @property {number} missing  catalog exercises marked missing
- * @property {number} unknown  checklist only: neither ticked nor missing (not used)
+ * @property {number} unknown  neither confirmed nor missing
  * @property {number} changed  program slots that use another exercise here
  * @property {number} stuck  program slots whose exercise is not here and has no alternative here
  */
@@ -135,7 +136,7 @@ export function newId() {
 /* ------------------------------------------------------------------ the gym row */
 
 /**
- * A new gym: everything counts as here until it is marked missing.
+ * A new gym starts unverified. The planner can still suggest exercises.
  * @param {string} name @param {Date | string | number} [now] @param {string} [id] @returns {Gym}
  */
 export function newGym(name, now, id) {
@@ -163,103 +164,92 @@ export function setNotes(gym, notes, now) {
 
 /* ------------------------------------------------------------------ availability */
 
-/** Same semantics as catalog.isAvailable. @param {Gym | null | undefined} gym @param {string} id */
+/** @param {Gym | null | undefined} gym */
+export const isChecklist = (gym) => Boolean(gym?.checklist || gym?.available?.length);
+
+/** Linked evidence stays live rather than being copied into the user's manual checklist.
+ * @param {Gym} gym @param {string} id */
+function confirmedLink(gym, id) {
+  return !gym.unverified?.includes(id) && linkedItems(gym, id).some(i => i.confidence === "confirmed");
+}
+
+/** @param {Gym | null | undefined} gym @param {string} id */
 export function isAvailableAt(gym, id) {
   if (!gym) return true;
   if (gym.missing?.includes(id)) return false;
-  return !gym.available?.length || gym.available.includes(id);
+  return !isChecklist(gym) || gym.available.includes(id) || confirmedLink(gym, id);
 }
 
-/** A checklist gym uses only the exercises listed in `available`. @param {Gym | null | undefined} gym */
-export const isChecklist = (gym) => Boolean(gym?.available?.length);
-
 /**
- * What the chip shows for an exercise: the stored mark, whether the planner may use it, and whether that is only
- * assumed (unmarked in a gym that is not a checklist). No gym = everything assumed.
- * @param {Gym | null | undefined} gym @param {string} id @returns {Availability}
+ * Older checklists were prefilled with the entire catalog minus exclusions. Keep
+ * their planning lists intact, but do not count a bulk default as verification.
+ * A partial legacy list supplies positive evidence only for its listed exercises.
+ * @param {Gym} gym @param {Pick<GymCatalog, "exercises">} catalog @returns {Gym}
  */
+export function inventoryView(gym, catalog) {
+  if (Array.isArray(gym.checked) || !gym.available.length) return gym;
+  const listed = new Set([...gym.available, ...gym.missing]);
+  return catalog.exercises.length && catalog.exercises.every(e => listed.has(e.id)) ? { ...gym, checked: [] } : gym;
+}
+
+/** @param {Gym | null | undefined} gym @param {string} id @returns {Availability} */
 export function effectiveAvailability(gym, id) {
   if (gym?.missing?.includes(id)) return { mark: "missing", available: false, assumed: false };
-  if (gym?.available?.includes(id)) return { mark: "has", available: true, assumed: false };
-  const assumed = !isChecklist(gym);
-  return { mark: "unknown", available: assumed, assumed };
-}
-
-/** @param {Set<string>} available @param {Set<string>} missing @param {string} id @param {Mark} mark @param {boolean} checklist */
-function applyMark(available, missing, id, mark, checklist) {
-  if (mark === "missing") {
-    missing.add(id);
-    available.delete(id);
-  } else if (mark === "has") {
-    missing.delete(id);
-    if (checklist) available.add(id);
-  } else {
-    missing.delete(id);
-    available.delete(id);
+  const available = isAvailableAt(gym, id);
+  if (gym && available && ((gym.checked ?? gym.available).includes(id) || confirmedLink(gym, id))) {
+    return { mark: "has", available, assumed: false };
   }
+  return { mark: "unknown", available, assumed: available };
 }
 
-/**
- * New lists → the same gym when nothing changed. A checklist never becomes empty, because `available: []` means
- * "everything is here": the ids this change removed stay listed and are marked missing (missing wins), so
- * "nothing ticked" still means "nothing available".
- * @param {Gym} gym @param {Set<string>} availableSet @param {Set<string>} missingSet @param {Date | string | number | undefined} now
- * @returns {Gym}
- */
-function commitLists(gym, availableSet, missingSet, now) {
-  let available = [...availableSet];
-  const missing = [...missingSet];
-  if (gym.available.length > 0 && available.length === 0) {
-    available = [...new Set(gym.available)];
-    for (const id of available) if (!missingSet.has(id)) missing.push(id);
-  }
-  if (sameList(available, gym.available) && sameList(missing, gym.missing)) return gym;
-  return { ...gym, available, missing, updatedAt: toIso(now) };
+/** @param {Gym} gym @param {Set<string>} allowed @param {Set<string>} missing @param {Set<string>} confirmed
+ * @param {Date | string | number | undefined} now @returns {Gym} */
+function commitLists(gym, allowed, missing, confirmed, now) {
+  const available = [...allowed];
+  const checked = [...confirmed];
+  if (sameList(available, gym.available) && sameList([...missing], gym.missing)
+      && sameList(checked, gym.checked ?? gym.available)) return gym;
+  return { ...gym, available, missing: [...missing], checked, checklist: isChecklist(gym), updatedAt: toIso(now) };
 }
 
-/**
- * Mark one exercise: `missing` adds it to `missing`; `has` removes it from `missing` and, in a checklist, ticks it
- * (an empty `available` list stays empty: everything is assumed anyway); `unknown` removes it from both lists.
+/** Record evidence without changing how unrelated unmarked exercises are planned.
  * @param {Gym} gym @param {string} exerciseId @param {Mark} mark @param {Date | string | number} [now] @returns {Gym}
  */
 export function setAvailability(gym, exerciseId, mark, now) {
   if (typeof exerciseId !== "string" || !exerciseId) throw new TypeError("setAvailability: exerciseId must be a non-empty string");
   if (!MARKS.includes(mark)) throw new TypeError(`setAvailability: unknown mark "${String(mark)}"`);
-  const available = new Set(gym.available);
+  const allowed = new Set(gym.available);
   const missing = new Set(gym.missing);
-  applyMark(available, missing, exerciseId, mark, isChecklist(gym));
-  return commitLists(gym, available, missing, now);
+  const checked = new Set(gym.checked ?? gym.available.filter(id => !missing.has(id)));
+  if (mark === "has") checked.add(exerciseId);
+  else checked.delete(exerciseId);
+  if (mark === "missing") missing.add(exerciseId);
+  else missing.delete(exerciseId);
+  if (mark === "has" && isChecklist(gym)) allowed.add(exerciseId);
+  else allowed.delete(exerciseId);
+  const next = commitLists(gym, allowed, missing, checked, now);
+  // A user can explicitly question a link without deleting the observation.
+  const unverified = new Set(gym.unverified);
+  if (mark === "unknown" && linkedItems(gym, exerciseId).length) unverified.add(exerciseId);
+  else unverified.delete(exerciseId);
+  if (sameList([...unverified], gym.unverified ?? [])) return next;
+  return { ...next, unverified: [...unverified], updatedAt: toIso(now) };
 }
 
-/**
- * The mark one tap on the chip sets. Not a checklist: here ⇄ missing. Checklist: has → missing → unknown → has
- * (straight back to has when unmarking would empty the checklist).
- * @param {Gym | null | undefined} gym @param {string} id @returns {Mark}
- */
+/** @param {Gym | null | undefined} gym @param {string} id @returns {Mark} */
 export function nextMark(gym, id) {
-  const { mark, available } = effectiveAvailability(gym, id);
-  if (!gym || !isChecklist(gym)) return available ? "missing" : "has";
-  if (mark === "has") return "missing";
-  if (mark === "missing") return gym.available.every((x) => x === id) ? "has" : "unknown";
-  return "has";
+  const { mark } = effectiveAvailability(gym, id);
+  return mark === "unknown" ? "has" : mark === "has" ? "missing" : "unknown";
 }
 
-/**
- * Switch between "unmarked counts as here" (off: `available: []`) and a checklist (on). Turning it on ticks every
- * catalog exercise that is not missing, so the plan does not change at the switch; afterwards unmarked exercises
- * (new catalog entries, "not sure") are skipped. Turning it off keeps the missing marks.
+/** Only explicit confirmations enter a new checklist. Switching modes keeps the evidence.
  * @param {Gym} gym @param {boolean} on @param {Date | string | number | undefined} now @param {GymCatalog} catalog @returns {Gym}
  */
 export function setChecklist(gym, on, now, catalog) {
-  if (on === isChecklist(gym)) return gym;
-  if (!on) return { ...gym, available: [], updatedAt: toIso(now) };
-  const ids = catalog.exercises.map((e) => e.id);
-  const missing = new Set(gym.missing);
-  const kept = ids.filter((id) => !missing.has(id));
-  // everything missing: list it all anyway (all of it stays missing), so the meaning "nothing here" survives
-  const available = kept.length ? kept : ids;
-  if (!available.length) return gym;
-  return { ...gym, available, updatedAt: toIso(now) };
+  if (on === isChecklist(gym) || !catalog.exercises.length) return gym;
+  const view = inventoryView(gym, catalog);
+  const checked = (view.checked ?? view.available).filter(id => !gym.missing.includes(id));
+  return { ...gym, checked, checklist: on, available: on ? [...checked] : [], updatedAt: toIso(now) };
 }
 
 /* ------------------------------------------------------------------ quick setup by equipment type */
@@ -281,23 +271,33 @@ export const presentTypes = (gym, catalog) => QUICK_TYPES.map((t) => t.id).filte
 
 /**
  * Quick setup: `types` are the equipment types this gym has. Every exercise of an unticked type is marked missing;
- * a ticked type that was absent (none of its exercises available) is restored (`has`); a ticked type that is already
+ * a ticked type that was absent (none of its exercises available) is allowed again; a ticked type that is already
  * present keeps its individual marks. Bodyweight exercises are never touched. Idempotent.
- * @param {Gym} gym @param {readonly string[]} types @param {Date | string | number | undefined} now @param {GymCatalog} catalog
+ * Pass a single type for an isolated edit so an incomplete inventory never marks other types missing.
+ * @param {Gym} gym @param {readonly string[]} types @param {Date | string | number | undefined} now @param {GymCatalog} catalog @param {string} [onlyType]
  * @returns {Gym}
  */
-export function quickSetup(gym, types, now, catalog) {
+export function quickSetup(gym, types, now, catalog, onlyType) {
   const want = new Set(types);
   const checklist = isChecklist(gym);
+  const view = inventoryView(gym, catalog);
+  const checked = new Set(view.checked ?? gym.available.filter(id => !gym.missing.includes(id)));
   const available = new Set(gym.available);
   const missing = new Set(gym.missing);
   for (const { id: type } of QUICK_TYPES) {
+    if (onlyType && type !== onlyType) continue;
     const list = exercisesOfType(catalog, type);
     if (!list.length) continue;
-    if (!want.has(type)) for (const e of list) applyMark(available, missing, e.id, "missing", checklist);
-    else if (!typePresent(gym, type, catalog)) for (const e of list) applyMark(available, missing, e.id, "has", checklist);
+    if (!want.has(type)) {
+      for (const e of list) missing.add(e.id);
+    } else if (onlyType || !typePresent(gym, type, catalog)) {
+      for (const e of list) {
+        missing.delete(e.id);
+        if (checklist && !onlyType) available.add(e.id);
+      }
+    }
   }
-  return commitLists(gym, available, missing, now);
+  return commitLists(gym, available, missing, checked, now);
 }
 
 /* ------------------------------------------------------------------ preferences and weight steps */
@@ -521,16 +521,17 @@ export function gymSummary(gym, program, catalog) {
   const ids = catalog.exercises.map((e) => e.id);
   const marked = new Set(gym.missing);
   const missing = ids.filter((id) => marked.has(id)).length;
-  const here = ids.filter((id) => isAvailableAt(gym, id)).length;
+  const view = inventoryView(gym, catalog);
+  const here = ids.filter((id) => effectiveAvailability(view, id).mark === "has").length;
   const checklist = isChecklist(gym);
   let changed = 0;
   let stuck = 0;
   for (const day of program?.days ?? []) {
     for (const slot of day.slots) {
-      const id = resolveSlot(slot, gym, catalog);
+      const id = resolveSlot(slot, gym, catalog, program);
       if (id !== slot.exerciseId) changed += 1;
       else if (!isAvailableAt(gym, id)) stuck += 1;
     }
   }
-  return { checklist, here, missing, unknown: checklist ? Math.max(0, ids.length - here - missing) : 0, changed, stuck };
+  return { checklist, here, missing, unknown: ids.length - here - missing, changed, stuck };
 }

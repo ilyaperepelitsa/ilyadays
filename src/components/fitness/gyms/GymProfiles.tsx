@@ -8,7 +8,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { Gym, Lang, Settings } from "@/lib/fitness/types";
 import { defaultSettings } from "@/lib/fitness/store-core.mjs";
-import { gymCatalog, gymSummary, newGym, type GymCatalog, type GymExercise, type PlanLike } from "@/lib/fitness/gyms-core.mjs";
+import { gymCatalog, gymSummary, inventoryView, newGym, type GymCatalog, type GymExercise, type PlanLike } from "@/lib/fitness/gyms-core.mjs";
 import { useFitness } from "../Provider";
 import { GymEditor } from "./GymEditor";
 import { type GroupInfo, type GymWrite, type PreviewDays, tr } from "./shared";
@@ -25,11 +25,9 @@ function summaryText(lang: Lang, gym: Gym, program: PlanLike, catalog: GymCatalo
   const T = tr(lang);
   const s = gymSummary(gym, program, catalog);
   const parts = [
-    s.checklist
-      ? T(`${s.here} ticked · ${s.missing} missing`, `есть: ${s.here} · нет: ${s.missing}`)
-      : s.missing
-        ? T(`${s.missing} missing`, `нет в зале: ${s.missing}`)
-        : T("nothing missing", "всё на месте"),
+    T(`Exercises · ${s.here} confirmed`, `Упражнения · есть — ${s.here}`),
+    T(`${s.missing} missing`, `Нет — ${s.missing}`),
+    T(`${s.unknown} unverified`, `Не проверено — ${s.unknown}`),
   ];
   if (s.changed) parts.push(T(`${s.changed} ${s.changed === 1 ? "swap" : "swaps"} in your plan`, `замен в плане: ${s.changed}`));
   if (s.stuck) parts.push(T(`${s.stuck} without an alternative`, `без замены: ${s.stuck}`));
@@ -151,8 +149,8 @@ export function GymProfiles({ lang, exercises, groups, previews }: Props) {
         {gyms.length === 0 ? (
           <p className="fit-gym-hint">
             {T(
-              "Name the gym you train in. Every machine counts as here until you mark it missing; the plan then uses the closest alternative.",
-              "Назовите зал, где тренируетесь. Все тренажёры считаются доступными, пока вы не отметите отсутствующие; тогда план возьмёт ближайшую замену.",
+              "Add a gym to check it against your program. Equipment starts unverified.",
+              "Добавьте зал, чтобы сравнить его с программой. Сначала оборудование отмечено как непроверенное.",
             )}
           </p>
         ) : (
@@ -196,7 +194,7 @@ export function GymProfiles({ lang, exercises, groups, previews }: Props) {
         <GymEditor
           key={selected.id}
           lang={lang}
-          gym={selected}
+          gym={inventoryView(selected, catalog)}
           catalog={catalog}
           groups={groups}
           program={program}

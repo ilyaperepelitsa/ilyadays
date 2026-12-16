@@ -7,6 +7,7 @@ import type { Gym, Lang } from "@/lib/fitness/types";
 import { planAtGym, renameGym, type GymCatalog, type PlanLike } from "@/lib/fitness/gyms-core.mjs";
 import { EquipmentList } from "./EquipmentList";
 import { GymNotes } from "./GymNotes";
+import { Inventory } from "./Inventory";
 import { PlanAtGym } from "./PlanAtGym";
 import { QuickSetup } from "./QuickSetup";
 import { WeightSteps } from "./WeightSteps";
@@ -127,6 +128,7 @@ export function GymEditor({ lang, gym, catalog, groups, program, preview, isActi
           ? T(`Your plan here: ${plan.changed} ${plan.changed === 1 ? "swap" : "swaps"} ↓`, `Ваш план здесь: замен ${plan.changed} ↓`)
           : T("Your plan here ↓", "Ваш план здесь ↓")}
       </a>
+      <Inventory {...section} />
       {canWrite ? <QuickSetup lang={lang} gym={gym} catalog={catalog} canWrite={canWrite} write={write} /> : null}
       <EquipmentList {...section} groups={groups} />
       <PlanAtGym {...section} preview={preview} />

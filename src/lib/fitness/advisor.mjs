@@ -6,6 +6,7 @@
  * caller runs src/lib/trips/openai.mjs completeJson with the owner's own key.
  */
 import { adherence, dayKey } from "./analytics.mjs";
+import { isChecklist } from "./gyms-core.mjs";
 import { exerciseById as catalogExerciseById, isAvailable as catalogIsAvailable } from "./catalog.mjs";
 import { deloadDue, holdActive, holdDay, incrementFor, initialState, isAssisted, plateauOf, roundLoad, startingLoad } from "./progression.mjs";
 import { DEFAULT_CATALOG, sessionStatus, summarize } from "./session.mjs";
@@ -263,7 +264,7 @@ export function advisorContext({ program, states, sessions, sets, settings, body
       heightCm: settings?.heightCm ?? null,
       age: typeof birthYear === "number" ? new Date(at).getUTCFullYear() - birthYear : null,
       sex: settings?.sex ?? null,
-      gym: gym ? { name: gym.name, checklist: gym.available.length > 0, missing: gym.missing.length } : null,
+      gym: gym ? { name: gym.name, checklist: isChecklist(gym), missing: gym.missing.length } : null,
     },
     goalMode: {
       id: program.goal,

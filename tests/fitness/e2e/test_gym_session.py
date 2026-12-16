@@ -312,10 +312,10 @@ def wait_until(page, check, what, timeout_ms=10_000):
 
 
 def mark_missing(page, exercise_id):
-    """One tap on a machine's chip on the gyms page (not a checklist: here → not here)."""
+    """Explicitly exclude a machine without confirming anything else."""
     chip = page.locator(f"[data-testid='machine-toggle'][data-exercise-id='{exercise_id}']")
     expect(chip).to_have_count(1)
-    chip.tap()
+    chip.select_option("missing")
     expect(chip).to_have_attribute("data-available", "false")
 
 
@@ -536,6 +536,12 @@ def test_visitor_cannot_log(phone, fake_backend, base_url):
     page, probe = phone
     fake_backend.state = "public"
     fake_backend.rows = owner_log()
+    gym_id = str(uuid.uuid4())
+    fake_backend.rows["fitness_gyms"] = [{
+        "id": gym_id, "user_id": OWNER_ID, "updated_at": datetime.now(timezone.utc).isoformat(),
+        "spec": {"id": gym_id, "name": "Public gym", "available": ["pec-deck"], "missing": [], "preferred": {},
+                 "notes": "Photo-based inventory. Confirmed: 7 skipping ropes."},
+    }]
     block_realtime(page)
 
     seen = {}
@@ -545,7 +551,14 @@ def test_visitor_cannot_log(phone, fake_backend, base_url):
         page.wait_for_load_state("networkidle")
         page.wait_for_timeout(300)
         seen[path] = write_controls(page)
+        if path == "/fitness/gyms":
+            expect(tid(page, "inventory-item")).to_have_count(1)
+            for control in ("inventory-add", "item-edit", "item-remove"):
+                expect(tid(page, control)).to_have_count(0)
         if path == "/fitness/program":
+            tid(page, "program-gym").tap()
+            expect(tid(page, "program-gym-use")).to_have_count(0)
+            expect(tid(page, "machine-toggle").first).to_be_disabled()
             tid(page, "program-settings-toggle").click()
             expect(tid(page, "goal-select")).to_be_visible()
             pressable = page.locator("[data-testid='goal-select'] input:enabled, [data-testid='days-select'] button:enabled").count()
@@ -706,6 +719,166 @@ def test_a_session_left_open_for_6_hours_is_closed_on_load(phone, fake_backend, 
     expect(tid(page, "next-session")).to_have_attribute("data-day-key", "B")
     page.wait_for_load_state("networkidle")
     assert stored(page, "exerciseState")[exercise] == state, "applied once"
+    probe.assert_clean()
+
+
+def test_structured_inventory_and_photo_notes(small_phone, base_url):
+    page, probe = small_phone
+    missing_tables(page)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "local")
+    tid(page, "gym-create-name").fill("A")
+    tid(page, "gym-create").tap()
+    note = ("Photo-based inventory (example). Confirmed: 6+ ski trainers, 2+ lat pulldown, cones, "
+            "multiple weighted vests. Probable: seated cable row. End of test list.")
+    tid(page, "gym-notes").fill(note)
+    tid(page, "gym-notes").blur()
+    tid(page, "inventory-expand").tap()
+    expect(tid(page, "inventory-item")).to_have_count(5)
+    tid(page, "inventory-filter").select_option("probable")
+    expect(tid(page, "inventory-item")).to_have_count(1)
+    tid(page, "inventory-add").tap()
+    tid(page, "item-name").fill("Custom station")
+    expect(tid(page, "item-confidence")).to_have_value("unknown")
+    tid(page, "item-count").fill("2")
+    tid(page, "item-source").fill("In person")
+    tid(page, "item-exercise").select_option("pec-deck")
+    no_horizontal_scroll(page)
+    tid(page, "item-save").tap()
+    expect(tid(page, "inventory-item")).to_have_count(6)
+    tid(page, "inventory-search").fill("Custom")
+    tid(page, "item-edit").tap()
+    expect(tid(page, "item-count")).to_have_value("2")
+    tid(page, "item-confidence").select_option("confirmed")
+    tid(page, "item-save").tap()
+    first_id = stored(page, "settings")["activeGymId"]
+    first = stored(page, "gyms")[first_id]
+    assert first["notes"] == note and first["inventory"][0]["source"] == "In person"
+    tid(page, "gym-add").tap()
+    tid(page, "gym-create-name").fill("B")
+    tid(page, "gym-create").tap()
+    expect(tid(page, "inventory-item")).to_have_count(0)
+    tid(page, "inventory-add").tap()
+    tid(page, "item-name").fill("Ski trainer")
+    tid(page, "item-save").tap()
+    assert stored(page, "gyms")[first_id] == first
+    page.goto(base_url + "/fitness/program")
+    a = page.locator(f"[data-testid='program-gym'][data-gym-id='{first_id}']")
+    expect(a).to_contain_text("2/20")
+    expect(page.locator("[data-testid='program-gym'][data-active='false']")).to_contain_text("0/20")
+    a.tap()
+    expect(tid(page, "gym-evidence")).to_have_count(3)
+    no_horizontal_scroll(page)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "gym-notes")).to_have_value(note)
+    for query in ("Custom", "lat pulldown"):
+        tid(page, "inventory-search").fill(query)
+        tid(page, "item-edit").tap()
+        tid(page, "item-remove").tap()
+        tid(page, "item-confirm-remove").tap()
+    page.reload()
+    expect(tid(page, "inventory-item")).to_have_count(4)
+    expect(tid(page, "gym-notes")).to_have_value(note)
+    page.goto(base_url + "/fitness/program")
+    expect(a).to_contain_text("0/20")
+    expect(a).to_have_attribute("data-coverage", "unknown")
+    assert stored(page, "settings")["activeGymId"] == first_id
+    probe.assert_clean()
+
+
+def test_gym_coverage_comparison_switch_and_reload(small_phone, base_url):
+    page, probe = small_phone
+    missing_tables(page)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "local")
+    tid(page, "gym-create-name").fill("Central")
+    tid(page, "gym-create").tap()
+    pec = page.locator("[data-testid='machine-toggle'][data-exercise-id='pec-deck']")
+    expect(pec).to_have_value("unknown")
+    expect(pec).to_have_attribute("data-available", "true")
+    pec.select_option("has")
+    expect(pec).to_have_value("has")
+    tid(page, "gym-add").tap()
+    tid(page, "gym-create-name").fill("Hotel")
+    tid(page, "gym-create").tap()
+    expect(tid(page, "gym-card")).to_have_count(2)
+    before = stored(page, "gyms")
+    ids = {g["name"]: g["id"] for g in before.values()}
+    page.goto(base_url + "/fitness/program")
+    central, hotel = [page.locator(f"[data-testid='program-gym'][data-gym-id='{ids[name]}']") for name in ("Central", "Hotel")]
+    expect(central).to_contain_text("1/20")
+    expect(central).to_have_attribute("data-active", "true")
+    expect(hotel).to_contain_text("0/20")
+    expect(hotel).to_have_attribute("data-coverage", "unknown")
+    programs = stored(page, "programs")
+    hotel.tap()
+    expect(tid(page, "gym-requirement")).to_have_count(20)
+    assert stored(page, "settings")["activeGymId"] == ids["Central"]
+    assert stored(page, "gyms") == before
+    mark_missing(page, "pec-deck")
+    expect(hotel).to_have_attribute("data-coverage", "missing")
+    tid(page, "gym-report").locator("button[data-mark='missing']").tap()
+    expect(tid(page, "gym-requirement")).to_have_count(1)
+    expect(tid(page, "gym-requirement")).to_have_attribute("data-exercise-id", "pec-deck")
+    no_horizontal_scroll(page)
+    tid(page, "program-gym-use").tap()
+    expect(hotel).to_have_attribute("data-active", "true")
+    page.reload()
+    expect(hotel).to_have_attribute("data-active", "true")
+    hotel.tap()
+    expect(pec).to_have_value("missing")
+    assert stored(page, "gyms")[ids["Central"]] == before[ids["Central"]]
+    assert stored(page, "programs") == programs
+    open_train(page, base_url, "A")
+    expect(page.get_by_role("button", name="Hotel", exact=True)).to_have_attribute("aria-pressed", "true")
+    page.get_by_role("button", name="Central", exact=True).tap()
+    page.goto(base_url + "/fitness/program")
+    expect(central).to_have_attribute("data-active", "true")
+    central.tap()
+    expect(pec).to_have_value("has")
+    tid(page, "program-gym-use").tap()
+    expect(central).to_have_attribute("data-active", "false")
+    assert stored(page, "settings")["activeGymId"] is None
+    probe.assert_clean()
+
+
+def test_gym_inventory_partial_legacy_and_program_draft(phone, base_url):
+    page, probe = phone
+    missing_tables(page)
+    open_train(page, base_url, "A")
+    gym = dict(id=str(uuid.uuid4()), name="Photo list", available=["pec-deck"], missing=["machine-row"],
+               preferred={"A3": "pec-deck"}, increments={"cable": 5}, notes="Photo import",
+               updatedAt=datetime.now(timezone.utc).isoformat())
+    page.evaluate(r"""gym => {
+      for (const key of Object.keys(localStorage).filter(k => /^ilyadays-fitness:[^:]+:snapshot$/.test(k))) {
+        const data = JSON.parse(localStorage[key]), snapshot = data.snapshot || data;
+        snapshot.gyms[gym.id] = gym;
+        localStorage.setItem(key, JSON.stringify(data));
+      }
+    }""", gym)
+    page.goto(base_url + "/fitness/program")
+    bubble = tid(page, "program-gym")
+    expect(bubble).to_contain_text("1/20")
+    expect(bubble).to_have_attribute("data-coverage", "missing")
+    bubble.tap()
+    report = tid(page, "gym-report")
+    report.locator("button[data-mark='unknown']").tap()
+    expect(tid(report, "gym-requirement")).to_have_count(18)
+    assert stored(page, "gyms")[gym["id"]] == gym
+    programs = stored(page, "programs")
+    tid(page, "slot-edit").first.tap()
+    tid(page, "slot-remove").first.tap()
+    expect(bubble).to_contain_text("1/19")
+    tid(report, "machine-toggle").first.select_option("has")
+    expect(bubble).to_contain_text("2/19")
+    expect(tid(page, "program-save")).to_be_visible()
+    page.reload()
+    expect(bubble).to_contain_text("2/19")
+    saved = stored(page, "gyms")[gym["id"]]
+    assert "pec-deck" in saved["available"] and len(saved["available"]) == 2
+    for key in ("id", "name", "missing", "preferred", "notes", "increments"):
+        assert saved[key] == gym[key]
+    assert stored(page, "programs") == programs
     probe.assert_clean()
 
 

@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { Gym, Lang } from "@/lib/fitness/types";
 import { t2 } from "@/lib/fitness/i18n";
 import { equipmentShort } from "@/lib/fitness/catalog-core.mjs";
-import { preferForSlot, resolveSlot, type GymCatalog, type SlotAtGym } from "@/lib/fitness/gyms-core.mjs";
+import { effectiveAvailability, preferForSlot, resolveSlot, type GymCatalog, type SlotAtGym } from "@/lib/fitness/gyms-core.mjs";
 import { type SectionProps, exerciseName, tr } from "./shared";
 
 type SlotProps = {
@@ -26,15 +26,17 @@ function SlotRow({ lang, slot, gym, catalog, canWrite, open, onToggle, onChoose 
   const name = (id: string) => exerciseName(catalog, id, lang);
   const planned = name(slot.programExerciseId);
   const notes: string[] = [];
-  if (slot.status === "swapped") notes.push(T(`${planned} is not here`, `«${planned}» нет в зале`));
-  if (slot.status === "preferred") {
-    notes.push(
-      slot.programAvailable
-        ? T(`your choice here instead of ${planned}`, `ваш выбор вместо «${planned}»`)
-        : T(`your choice; ${planned} is not here`, `ваш выбор; «${planned}» нет в зале`),
-    );
+  const mark = effectiveAvailability(gym, slot.exerciseId).mark;
+  if (mark === "unknown") notes.push(T("Unverified", "Не проверено"));
+  if (mark === "missing") notes.push(T("Missing", "Нет в зале"));
+  if (slot.status === "preferred" || slot.status === "swapped") {
+    const original = effectiveAvailability(gym, slot.programExerciseId).mark;
+    notes.push(slot.status === "preferred" ? T(`Your choice instead of ${planned}`, `Ваш выбор вместо «${planned}»`)
+      : T(`Replaces ${planned}`, `Вместо «${planned}»`));
+    if (original === "unknown") notes.push(T("Original unverified", "Исходное упражнение не проверено"));
+    if (original === "missing") notes.push(T("Original missing", "Исходного тренажёра нет"));
   }
-  if (slot.status === "stuck") notes.push(T("not here, and no alternative is either: kept as planned", "нет в зале, замен тоже нет: остаётся как в плане"));
+  if (slot.status === "stuck") notes.push(T("No eligible swap", "Нет подходящей замены"));
   if (slot.preferenceIgnored && slot.preference) {
     notes.push(T(`preferred ${name(slot.preference)} cannot be used here`, `предпочтение «${name(slot.preference)}» здесь недоступно`));
   }
@@ -94,7 +96,7 @@ export function PlanAtGym({ lang, gym, catalog, plan, canWrite, write, preview }
   };
   const summary =
     plan.changed === 0 && plan.stuck === 0
-      ? T("Every exercise of your plan is used as written here.", "Все упражнения плана выполняются здесь как написано.")
+      ? T("No planned swaps. Check unverified items before training.", "Замен в плане нет. Проверьте оборудование перед тренировкой.")
       : [
           plan.changed ? T(`${plan.changed} of ${total} exercises change here.`, `Замены в этом зале: ${plan.changed} из ${total}.`) : "",
           plan.stuck ? T(`${plan.stuck} have no alternative here and stay as planned.`, `Без замены: ${plan.stuck} — останутся как в плане.`) : "",

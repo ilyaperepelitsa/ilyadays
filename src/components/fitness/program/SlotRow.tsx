@@ -13,6 +13,7 @@ import {
   REST_STEP_SEC, moveSlot, removeSlot, setSlot, slotBounds, swapCandidates, swapSlot, templateSlotOf,
 } from "@/lib/fitness/program-edit.mjs";
 import { exerciseAllowed } from "@/lib/fitness/plan-preferences.mjs";
+import { effectiveAvailability } from "@/lib/fitness/gyms-core.mjs";
 import { holdOf, holdText, noteHasHold } from "@/lib/fitness/tracker.mjs";
 import { prescriptionText, rangeLabels, restText, targetText, unitOfExercise } from "./format";
 import { Stepper } from "../train/Stepper";
@@ -105,7 +106,8 @@ export function SlotRow({
           {hold && !(open && noteHasHold(planned?.note, hold, lang)) ? <span className="fpr-slot-hold fit-num">{holdText(hold, lang)}</span> : null}
           {used ? (
             <span className="fpr-slot-sub">
-              {pick(lang, "At your gym", "В вашем зале")}: {name(used.id, lang)}
+              {pick(lang, "Planned swap", "Замена в плане")} · {name(used.id, lang)}
+              {gym && effectiveAvailability(gym, used.id).mark === "unknown" && pick(lang, " · unverified", " · не проверено")}
             </span>
           ) : null}
           <span className="fpr-tags">
@@ -237,6 +239,7 @@ export function SlotRow({
                   {candidates.length === 0 ? <li className="fit-muted">{pick(lang, "No alternatives in the catalog.", "В каталоге нет замен.")}</li> : null}
                   {candidates.map((c) => {
                     const ex = exerciseById(c.id);
+                    const mark = gym && effectiveAvailability(gym, c.id).mark;
                     return (
                       <li key={c.id}>
                         <button
@@ -253,7 +256,8 @@ export function SlotRow({
                           <span className="fpr-swap-name">{name(c.id, lang)}</span>
                           <span className="fit-muted fpr-small">
                             {ex ? equipmentLabel(ex.equipment, lang) : ""}
-                            {c.available ? "" : ` · ${pick(lang, "not at your gym", "нет в вашем зале")}`}
+                            {mark === "missing" && pick(lang, " · missing", " · нет в зале")}
+                            {mark === "unknown" && pick(lang, " · unverified", " · не проверено")}
                           </span>
                         </button>
                       </li>

@@ -10,10 +10,12 @@
  */
 import registry from "../../../content/fitness/registry.json" with { type: "json" };
 import {
+  EXERCISES,
   alternativesFor as catalogAlternativesFor,
   exerciseById as catalogExerciseById,
   isAvailable as catalogIsAvailable,
 } from "./catalog.mjs";
+import { effectiveAvailability, inventoryView } from "./gyms-core.mjs";
 import { enforcePlanPreferences, exerciseAllowed } from "./plan-preferences.mjs";
 import { effectiveLoad } from "./analytics.mjs";
 import { RULES, WARMUP, directGroups, finisherMinutes, slotParams, toIso, toMs, unitOf } from "./templates.mjs";
@@ -66,11 +68,7 @@ export const DEFAULT_CATALOG = {
 export function catalogFrom(exercises) {
   const byId = new Map(exercises.map((e) => [e.id, e]));
   /** @param {string} id @param {Gym | null | undefined} [gym] */
-  const isAvailable = (id, gym) => {
-    if (!gym) return true;
-    if (gym.missing?.includes(id)) return false;
-    return gym.available.length === 0 || gym.available.includes(id);
-  };
+  const isAvailable = catalogIsAvailable;
   return {
     exerciseById: (id) => byId.get(id),
     alternativesFor: (id, gym) => {
@@ -205,6 +203,47 @@ export function resolveExercise(slot, gym, catalog = DEFAULT_CATALOG, program) {
     ? program.days.flatMap((d) => d.slots).filter((s) => s.slotId !== slot.slotId && (!sameRange(s.repRange, slot.repRange) || s.rir !== slot.rir)).map((s) => s.exerciseId)
     : []);
   return options.find((id) => !taken.has(id)) ?? options[0] ?? slot.exerciseId;
+}
+
+// A bodyweight exercise may still need a bar, wheel, bench or captain's chair.
+const NO_EQUIPMENT = new Set(["push-up", "diamond-push-up", "neck-isometrics", "bird-dog", "dead-bug",
+  "plank", "side-plank", "bicycle-crunch", "mcgill-curl-up", "reverse-crunch"]);
+
+/**
+ * Count each distinct program exercise once, across the whole draft. Check every
+ * resolved slot separately because different days can have different gym preferences.
+ * @param {Program} program @param {Gym} saved
+ */
+export function gymCoverage(program, saved) {
+  const gym = inventoryView(saved, { exercises: EXERCISES });
+  const plan = enforcePlanPreferences(program, DEFAULT_CATALOG);
+  /** @type {Map<string, Set<string>>} */
+  const requirements = new Map();
+  const slots = plan.days.flatMap(day => day.slots);
+  let hasSwap = false;
+  for (const slot of slots) {
+    const use = resolveExercise(slot, gym, DEFAULT_CATALOG, plan);
+    // A preferred machine in place of a floor exercise is itself the item to verify.
+    const id = NO_EQUIPMENT.has(slot.exerciseId) ? use : slot.exerciseId;
+    if (NO_EQUIPMENT.has(id)) continue;
+    if (use !== slot.exerciseId) hasSwap = true;
+    const actual = requirements.get(id) ?? new Set();
+    actual.add(use);
+    requirements.set(id, actual);
+  }
+  /** @param {string} id */
+  const mark = (id) => NO_EQUIPMENT.has(id) ? "has" : effectiveAvailability(gym, id).mark;
+  const rows = Array.from(requirements, ([id, actual]) => ({
+    id, mark: mark(id), swaps: [...actual].filter(use => use !== id).map(use => ({ id: use, mark: mark(use) })),
+    covered: [...actual].every(use => mark(use) === "has"),
+  }));
+  const missing = rows.filter(r => r.mark === "missing").length;
+  const unknown = rows.filter(r => r.mark === "unknown").length;
+  const confirmed = rows.length - missing - unknown;
+  const status = !slots.length ? "empty" : !rows.length ? "none"
+    : rows.every(r => r.covered) ? hasSwap ? "swaps" : "ready"
+    : rows.some(r => r.mark === "missing" && !r.covered) ? "missing" : "unknown";
+  return { gym, rows, confirmed, missing, unknown, status };
 }
 
 /**

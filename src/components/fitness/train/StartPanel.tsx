@@ -186,7 +186,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
             </div>
           ) : (
             <p className="fit-muted">
-              {pick(lang, "No gym profile yet: every machine counts as available. ", "Профиля зала пока нет: считаем, что все тренажёры есть. ")}
+              {pick(lang, "Equipment hasn’t been checked yet. ", "Оборудование ещё не проверено. ")}
               <Link prefetch={false} href={localPath(lang, "/fitness/gyms")}>{pick(lang, "Set up your gym", "Настроить зал")}</Link>
             </p>
           )}

@@ -14,7 +14,8 @@ import Link from "next/link";
 import type { Lang, PlannedSession, Program, Text2 } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { pick, pluralRu, t2 } from "@/lib/fitness/i18n";
-import { GROUPS, exerciseById } from "@/lib/fitness/catalog.mjs";
+import { EXERCISES, GROUPS, exerciseById } from "@/lib/fitness/catalog.mjs";
+import { inventoryView } from "@/lib/fitness/gyms-core.mjs";
 import { GOAL_MODES, newId } from "@/lib/fitness/templates.mjs";
 import { deloadDue, weeklySets, weeklySetsTarget } from "@/lib/fitness/progression.mjs";
 import { nextDayKey, planSession } from "@/lib/fitness/session.mjs";
@@ -29,6 +30,7 @@ import { useClock } from "../train/hooks";
 import { clearProgramDraft, readProgramDraft, writeProgramDraft } from "./draftStore";
 import { AdvisorPanel, PlanHistory } from "./AdvisorPanel";
 import { DayCard } from "./DayCard";
+import { GymCoverage } from "./GymCoverage";
 import { DaysSwitch } from "./DaysSwitch";
 import { ModeSwitch } from "./ModeSwitch";
 import { ProgressionSettings } from "./ProgressionSettings";
@@ -119,7 +121,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
 
   const states = snapshot.exerciseState;
   const gymId = settings?.activeGymId ?? null;
-  const gym = gymId ? (snapshot.gyms[gymId] ?? null) : null;
+  const gym = useMemo(() => gymId && snapshot.gyms[gymId] ? inventoryView(snapshot.gyms[gymId], { exercises: EXERCISES }) : null, [gymId, snapshot.gyms]);
 
   const plans = useMemo(() => {
     if (now == null) return null;
@@ -240,6 +242,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
           <p className="fit-note" data-testid="program-loading">{pick(lang, "Loading your program from your account…", "Загружаем программу из аккаунта…")}</p>
         ) : null}
       </section>
+      <GymCoverage lang={lang} program={program} editable={editable} exercises={EXERCISES} />
       <button type="button" className="fit-button quiet fpr-settings-toggle" data-testid="program-settings-toggle" aria-expanded={showSettings} aria-controls="fpr-settings" onClick={() => setShowSettings(!showSettings)}><ActionIcon name="edit" />{showSettings ? pick(lang, "Close plan settings", "Закрыть настройки плана") : pick(lang, "Plan settings", "Настройки плана")}</button>
       {emptyDays.length ? <p className="fit-note warn" role="status" data-testid="empty-plan-days">{pick(lang, `Add an exercise to each empty day before saving: ${emptyDays.map((d) => d.key).join(", ")}.`, `Добавьте упражнение в каждый пустой день перед сохранением: ${emptyDays.map((d) => d.key).join(", ")}.`)}</p> : null}
       <div className="fpr-workspace">

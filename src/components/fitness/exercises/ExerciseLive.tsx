@@ -8,7 +8,8 @@ import { useMemo } from "react";
 import { localPath } from "@/lib/i18n";
 import { useFitness } from "@/components/fitness/Provider";
 import { LineChart } from "@/components/fitness/progress/charts";
-import { isAvailable } from "@/lib/fitness/catalog-core.mjs";
+import { effectiveAvailability, isAvailableAt } from "@/lib/fitness/gyms-core.mjs";
+import { linkedItems } from "@/lib/fitness/gym-inventory.mjs";
 import { fmtDate, fmtKg, kgLabel, pick, pluralRu } from "@/lib/fitness/i18n";
 import type { Lang, LoggedSet } from "@/lib/fitness/types";
 import { exerciseHistory, type HistoryFacts } from "./history.mjs";
@@ -23,10 +24,11 @@ const href = (lang: Lang, id: string) => localPath(lang, `/fitness/exercises/${i
 export function ProgramStatus({ lang, exerciseId, template, alternatives }: { lang: Lang; exerciseId: string; template: TemplateDays; alternatives: AltItem[] }) {
   const { gym, slots } = useActive(template);
   const mine = slots[exerciseId] ?? [];
-  const missing = gym ? !isAvailable(exerciseId, gym) : false;
+  const { available, mark } = effectiveAvailability(gym, exerciseId);
   const preferred = gym?.preferred?.[exerciseId];
-  const swap = missing ? (alternatives.find((a) => a.id === preferred) ?? alternatives.find((a) => isAvailable(a.id, gym))) : undefined;
-  if (!mine.length && !missing) return null;
+  const options = available ? [] : alternatives.filter(a => isAvailableAt(gym, a.id));
+  const swap = options.find(a => a.id === preferred) ?? options[0];
+  if (!mine.length && available) return null;
   return (
     <div className="fx-status">
       {mine.length ? (
@@ -34,12 +36,13 @@ export function ProgramStatus({ lang, exerciseId, template, alternatives }: { la
           {pick(lang, "In my program", "В моей программе")} · <span className="fit-num">{mine.join(", ")}</span>
         </span>
       ) : null}
-      {missing && gym ? (
+      {!available && gym ? (
         <p className="fit-note warn">
-          {pick(lang, `Not available at ${gym.name}.`, `Нет в зале «${gym.name}».`)}{" "}
+          {mark === "missing" ? pick(lang, `Not available at ${gym.name}.`, `Нет в зале «${gym.name}».`)
+            : pick(lang, `Unverified at ${gym.name}.`, `Не проверено в зале «${gym.name}».`)}{" "}
           {swap ? (
             <>
-              {pick(lang, "Use instead:", "Замена:")}{" "}
+              {pick(lang, "Suggested swap", "Возможная замена")}{" "}
               <Link prefetch={false} href={href(lang, swap.id)}>
                 {swap.name}
               </Link>
@@ -59,21 +62,22 @@ export function AlternativesList({ lang, exerciseId, items }: { lang: Lang; exer
     <>
       <ol className="fx-alts">
         {items.map((a) => {
-          const ok = gym ? isAvailable(a.id, gym) : null;
+          const { mark, available } = effectiveAvailability(gym, a.id);
+          const verified = gym && mark === "has" && (gym.checked || linkedItems(gym, a.id).some(i => i.confidence === "confirmed"));
           return (
-            <li key={a.id} data-available={ok === null ? undefined : String(ok)}>
+            <li key={a.id} data-available={gym ? String(available) : undefined}>
               <Link prefetch={false} href={href(lang, a.id)} className="fx-alt">
                 <span className="fx-alt-name">{a.name}</span>
                 <span className="fx-alt-meta">
                   {a.className} · {a.equipment}
                 </span>
-                {ok === null ? null : (
-                  <span className={ok ? "fx-mark ok" : "fx-mark no"}>
-                    {!ok
-                      ? pick(lang, "✕ not at your gym", "✕ нет в вашем зале")
-                      : a.id === preferred
-                        ? pick(lang, "★ your choice at this gym", "★ ваш выбор в этом зале")
-                        : pick(lang, "✓ at your gym", "✓ есть в вашем зале")}
+                {gym && (
+                  <span className={mark === "missing" ? "fx-mark no" : verified ? "fx-mark ok" : "fx-mark"}>
+                    {available && a.id === preferred && pick(lang, "★ Your choice · ", "★ Ваш выбор · ")}
+                    {mark === "missing" ? pick(lang, "Missing", "Нет в зале")
+                      : mark === "unknown" ? pick(lang, "Unverified", "Не проверено")
+                      : verified ? pick(lang, "✓ at your gym", "✓ есть в вашем зале")
+                      : pick(lang, "On your gym checklist", "В списке зала")}
                   </span>
                 )}
               </Link>

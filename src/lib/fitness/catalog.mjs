@@ -10,7 +10,8 @@
 import exercisesData from "../../../content/fitness/exercises.json" with { type: "json" };
 import registry from "../../../content/fitness/registry.json" with { type: "json" };
 import imagesData from "../../../content/fitness/images.json" with { type: "json" };
-import { classLabel, equipmentLabel as coreEquipmentLabel, isAvailable as coreIsAvailable, searchItems } from "./catalog-core.mjs";
+import { classLabel, equipmentLabel as coreEquipmentLabel, searchItems } from "./catalog-core.mjs";
+import { isAvailableAt } from "./gyms-core.mjs";
 
 export {
   CLASS_NAMES, EQUIPMENT, MACHINE_EQUIPMENT, PATTERNS, classLabel, equipmentShort, facetCounts, filterItems, foldText,
@@ -83,11 +84,11 @@ export const groupById = (id) => GROUPS.find((g) => g.id === id);
 
 /** @param {string} id @param {Gym | null | undefined} [gym] */
 export function isAvailable(id, gym) {
-  return coreIsAvailable(id, gym);
+  return isAvailableAt(gym, id);
 }
 
 /**
- * Alternatives for an exercise, best first, filtered by what a gym has (empty `available` = everything).
+ * Alternatives for an exercise, best first, filtered by what a gym permits in the plan.
  * @param {string} id @param {Gym | null | undefined} [gym] @returns {string[]}
  */
 export function alternativesFor(id, gym) {

@@ -8,8 +8,9 @@ Status: done (2026-11-08). Contract: `00-master-plan.md` §4–§8, §12, §15 (
 ## Scope
 
 - Name gyms, pick the active one (`settings.activeGymId`), rename, delete (with a confirm step).
-- Per gym: quick setup by equipment type, the "Equipment here" list (grouped by coarse muscle group, then
-  equipment) with a three-state chip per exercise, search, "Your plan at this gym" with swaps marked and a
+- Record physical equipment independently of exercises, including custom items outside the program.
+- Each gym offers quick setup by equipment type, the "Exercise availability" list (grouped by coarse muscle group,
+  then equipment) with a three-state select per exercise, search, "Your plan at this gym" with swaps marked and a
   per-slot "Preferred at this gym" picker, weight-step overrides (2.5 / 5 kg) for pin-loaded machines, notes.
 - Read-only for visitors (viewer mode) and while the store is loading. EN + RU. Phone first.
 
@@ -17,7 +18,9 @@ Status: done (2026-11-08). Contract: `00-master-plan.md` §4–§8, §12, §15 (
 
 ```
 plans/fitness/05-gym-profiles.md            this plan
-src/lib/fitness/gyms-core.mjs               pure, import-free: every gym operation (client bundles import THIS)
+src/lib/fitness/gyms-core.mjs               client-safe gym operations
+src/lib/fitness/gym-inventory.mjs           equipment entries, evidence and photo list interpretation
+src/components/fitness/gyms/Inventory.tsx   searchable equipment list and editor
 src/lib/fitness/gyms.mjs                    server/engine: re-exports gyms-core with the full catalog as default,
                                             GYM_EXERCISES (trimmed catalog for the client), previewDays()
 src/components/fitness/gyms/GymProfiles.tsx "use client" root: list, create, select, writes
@@ -27,26 +30,43 @@ src/views/fitness/GymsView.tsx              server view (FitnessShell + h1 + Fit
 src/app/(en)/fitness/gyms/page.tsx, src/app/ru/fitness/gyms/page.tsx   thin routes (gymsMeta)
 src/styles/fitness/gyms.css                 fit-gym-* classes
 tests/fitness/gyms.test.mjs
+tests/fitness/gym-inventory.test.mjs
 ```
 
 ## Contract / API
 
-`gyms-core.mjs` (no imports; every function returns a NEW gym with `updatedAt = now`, or the SAME object when
-nothing changed, so callers can skip the write):
+Gym edits return a new gym with `updatedAt = now` or keep the same object when nothing changed.
 
-- `newGym(name, now, id?)` → `Gym` (UUID id, `available: []` = everything assumed, `missing: []`, `preferred: {}`);
-  `renameGym`, `setNotes(gym, text, now)` (empty clears).
-- `effectiveAvailability(gym, id)` → `{ mark: "has" | "missing" | "unknown", available, assumed }`; `isAvailableAt`
-  (same semantics as `catalog.isAvailable`), `isChecklist(gym)` (= `available` non-empty), `nextMark(gym, id)`.
-- `setAvailability(gym, id, "has" | "missing" | "unknown", now)`: `missing` adds to `missing` (and leaves
-  `available`); `has` removes from `missing` and adds to `available` only when that list is non-empty; `unknown`
-  removes from both. A checklist never becomes empty (empty would mean "everything"): ids removed by the last change
-  stay listed and are added to `missing` (missing wins).
-- `setChecklist(gym, on, now, catalog)`: on = `available` ← every catalog exercise not missing (the plan does not
-  change at the switch); off = `available: []`.
-- `QUICK_TYPES` (9 equipment types, bodyweight excluded), `typePresent`, `presentTypes`,
-  `quickSetup(gym, types, now, catalog)`: every exercise of an unticked type → missing; a ticked type that was
-  absent (no exercise available) is restored (`has`); ticked types already present keep their individual marks.
+- `inventoryItems(gym)` combines stored entries with the first equipment paragraph in Notes. It accepts
+  labelled photo lists and reviewed observations from the Amiryan tour and the July 31, 2026 Armenpress
+  article. Each prose format requires both the source URL and positive labels. Pricing and later paragraphs
+  stay outside the parser. The observations describe the time of the image. Current condition and loads are unknown.
+  Counts are minimums. "Multiple" stays nonnumeric. No count means unknown. The source and confidence belong
+  to the individual entry. Ordinary freeform Notes stay freeform.
+- `saveItem` records a custom item or correction under a stable ID. `removeItem` hides deleted photo entries by
+  ID so they stay removed after reload. Neither operation modifies Notes or implies that equipment is missing.
+- Only confirmed items with specific exercise links contribute to coverage. Generic equipment and probable
+  matches require review. Manual Missing and Unverified marks override photo evidence. An explicit Here mark
+  stands even if the underlying photo is removed. A strict checklist evaluates linked evidence on each read.
+- A confirmed plain dumbbell entry supports hammer curls. Weight range remains unknown. Class dumbbells,
+  generic cable rigs and probable machines do not establish additional exercise coverage.
+- A confirmed crossover still needs paired grips to count for cable flies. Magnum's reviewed Yandex gallery
+  details apply only to its matching gym and photo source. The high stack and rope support a pushdown.
+  The pulldown bar and face-pull height remain setup checks. These checks grant no coverage.
+- The seated leg curl and 45° back-extension bench in the article map to their catalog entries only.
+  A bench never counts for seated machine lumbar extension.
+
+- `newGym(name, now, id?)` starts with every exercise unverified and the planner free to suggest it.
+- `inventoryView(gym, catalog)` interprets legacy data without a write. A partial checklist confirms listed
+  exercises. Older checklists prefilled with the entire catalog except missing items keep their planning rules
+  and require individual verification. An exercise omitted from a photo inventory remains unverified.
+- `effectiveAvailability(gym, id)` returns the inventory mark and whether the planner can use the exercise.
+  `setAvailability` records explicit confirmations in `checked`, exclusions in `missing`, and clears both for
+  `unknown`. An exclusion takes priority. The store syncs these fields inside the existing gym JSON.
+- `setChecklist` limits suggestions to confirmed items when enabled. The `checklist` flag keeps an empty
+  checklist strict. Older gyms with a nonempty `available` list still use their original planning allowlist.
+- `quickSetup(gym, types, now, catalog, onlyType)` lets the gym page apply a category exclusion to one
+  equipment type without changing other categories.
 - `setPreferred(gym, key, exerciseId | null, now)` (key = slot id or exercise id); `preferForSlot(gym, slot, id |
   null, now)` stores the choice under the slot's exercise id and clears the slot-id key that would shadow it.
 - `setIncrement(gym, key, kg | null, now)` (null / ≤ 0 / NaN clears); `effectiveIncrement(gym, exercise)` mirrors
@@ -62,7 +82,7 @@ nothing changed, so callers can skip the write):
 `GYM_EXERCISES` (`GymExercise[]`: id, name, aka, equipment, group, alternatives, registry classes, increment) and
 `previewDays(daysPerWeek)` (the template days `buildProgram` makes when no program is saved yet).
 
-Test hooks (§15): `gym-card` (button; `data-gym-id`, `data-active`), `machine-toggle` (the chip button;
+Test hooks (§15): `gym-card` (button, `data-gym-id`, `data-active`), `machine-toggle` (three-state select,
 `data-exercise-id`, `data-available` = true/false, `data-mark`). Also `gym-create-name`, `gym-create`, `gym-use`,
 `gym-rename`, `gym-delete`, `gym-delete-confirm`, `quick-type` (`data-type`), `gym-search`, `group-toggle`
 (`data-group`), `plan-slot` (`data-slot-id`, `data-exercise-id`, `data-program-exercise-id`, `data-status`),
@@ -73,21 +93,20 @@ Test hooks (§15): `gym-card` (button; `data-gym-id`, `data-active`), `machine-t
 ## Design decisions
 
 - **Two modules, like catalog / catalog-core.** `catalog.mjs`, `session.mjs` and `templates.mjs` import the 576 KB
-  exercises JSON; client code must not (stream 02 rule). `gyms-core.mjs` is import-free and takes a small catalog
+  exercises JSON; client code must not (stream 02 rule). `gyms-core.mjs` takes a small catalog
   (`GymExercise[]`, ~60 KB) that the server view passes as props; the program preview for "no program yet" is
   built on the server too. `resolveSlot` duplicates `session.resolveExercise` (10 lines) instead of importing it;
   a seeded test compares both over every template slot and 300 random gyms, so they cannot drift silently.
-- **Everything is assumed until marked** (Fitbod's "large gym" default, the QA script "untick a machine, see the
-  plan swap it"). In that mode `has` and `unknown` are the same stored state, so the chip toggles Here ⇄ Not here.
-  A per-gym **checklist** switch ("unmarked machines: count as here / skip them") gives the third state meaning:
-  "Not sure" machines are skipped by the planner. Seeding the checklist with everything not missing keeps the plan
-  unchanged at the switch.
+- **Program compares all registered gyms.** `GymCoverage` uses `session.gymCoverage` on the current draft.
+  Counts refer to distinct exercises requiring equipment across all days. Only confirmed replacements can
+  satisfy a requirement through a swap. Opening a bubble only inspects the gym. Switching gyms and editing
+  equipment save immediately, independently of saving the draft.
 - **Preferences are keyed by the slot's exercise id**, not the slot id: slot ids differ between the 2-, 3- and
   4-day templates (A2 is a pulldown in one, a row in another), exercise ids do not. `session.resolveExercise`
   reads both keys and ignores a preference that is missing here or not in the slot's class / alternatives, so the
   picker offers exactly those exercises (`slotChoices`).
-- **Quick setup is a set of toggles, not a wizard.** A chip is "on" while any exercise of that type is available;
-  turning it off marks the type missing, turning it on restores it. Bodyweight is never touched (no chip).
+- **Missing equipment types.** Selecting a category excludes all its exercises. Deselecting it clears the
+  category's missing marks without confirming any new equipment. Bodyweight has no category toggle.
 - **Equipment list stays short on a phone.** Each muscle group shows only the exercises the program uses (or the
   plan resolves to) until "All N" is tapped; search shows a flat list across groups. So `machine-toggle` for every
   program exercise is visible without extra taps and appears once per exercise (no duplicate test ids).
@@ -130,8 +149,6 @@ Done 2026-11-08.
 
 ## Open questions
 
-- In "everything assumed" gyms a confirmed `has` cannot be stored (it equals `unknown`). A `Gym.checked?:
-  string[]` field would let the chip keep three states without the checklist switch.
 - `Gym` has no `createdAt`; the list sorts by name.
 - Stack steps other than 2.5 / 5 kg (4.5 kg lb stacks, 7 kg) have no chip yet; `setIncrement` accepts any value, so a
   free "other" input can be added when a gym needs it.

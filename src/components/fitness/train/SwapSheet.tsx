@@ -9,7 +9,8 @@ import { useId, useMemo, useState } from "react";
 import type { ExerciseState, Gym, Lang, PlannedExercise, PlannedSession, Program, Settings } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { pick } from "@/lib/fitness/i18n";
-import { equipmentLabel, exerciseById } from "@/lib/fitness/catalog.mjs";
+import { EXERCISES, equipmentLabel, exerciseById } from "@/lib/fitness/catalog.mjs";
+import { effectiveAvailability, inventoryView } from "@/lib/fitness/gyms-core.mjs";
 import { exerciseName, muscleTags, prescriptionText, swapChoices, swapInSession } from "@/lib/fitness/tracker.mjs";
 import { Sheet } from "./Sheet";
 
@@ -68,6 +69,7 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
     });
   }, [planned, choices, ctx, lang]);
   const gymName = ctx.gym?.name || null;
+  const inventory = ctx.gym && inventoryView(ctx.gym, { exercises: EXERCISES });
   const missingNames = choices.missing.map((id) => exerciseName(id, lang));
 
   return (
@@ -81,8 +83,8 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
             <>
               <p className="fit-muted trk-sheet-lede">
                 {gymName
-                  ? pick(lang, `Same movement and muscles, available at ${gymName}, best match first.`, `То же движение и мышцы, есть в зале «${gymName}»; лучшие варианты сверху.`)
-                  : pick(lang, "Same movement and muscles, best match first. No gym is chosen, so every machine counts as available.", "То же движение и мышцы; лучшие варианты сверху. Зал не выбран, поэтому все тренажёры считаются доступными.")}
+                  ? pick(lang, `Closest matches at ${gymName}`, `Похожие упражнения в зале «${gymName}»`)
+                  : pick(lang, "Best matches across all equipment", "Похожие упражнения · Все тренажёры")}
               </p>
               <ul className="trk-options">
                 {options.map((o) => (
@@ -95,7 +97,9 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
                         {o.name}
                         {o.original ? <span className="trk-tag">{pick(lang, "in the plan", "по плану")}</span> : null}
                       </span>
-                      <span className="trk-option-meta">{[o.equipment, o.muscles].filter(Boolean).join(" · ")}</span>
+                      <span className="trk-option-meta">{[o.equipment, o.muscles].filter(Boolean).join(" · ")}
+                        {inventory && effectiveAvailability(inventory, o.id).mark === "unknown" && pick(lang, " · unverified", " · не проверено")}
+                      </span>
                       {o.start ? (
                         <span className="trk-option-start fit-num">
                           {o.known ? pick(lang, "Your target: ", "Ваша цель: ") : pick(lang, "Starts at ", "Старт: ")}
@@ -121,8 +125,8 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
                 {missingNames.length
                   ? pick(
                       lang,
-                      `Nothing here can replace it: ${missingNames.join(", ")} ${missingNames.length === 1 ? "is" : "are"} marked “not here”${gymName ? ` at ${gymName}` : ""}.`,
-                      `Здесь нечем заменить: ${missingNames.join(", ")} — отмечено «нет в зале»${gymName ? ` («${gymName}»)` : ""}.`,
+                      `No eligible swap. Missing or unverified equipment for ${missingNames.join(", ")}.`,
+                      `Нет подходящей замены. Оборудование отсутствует или не проверено для упражнений ${missingNames.join(", ")}.`,
                     )
                   : pick(lang, "The catalog has no alternative for this exercise yet.", "Для этого упражнения в каталоге пока нет замен.")}
               </p>

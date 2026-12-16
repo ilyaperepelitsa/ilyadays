@@ -13,6 +13,38 @@
 .fpr-summary .fpr-title { margin: 0; font-size: 1.35rem; }
 .fpr-next a { color: var(--accent); font-weight: 600; }
 
+/* ---------- gym comparison */
+.fpr-gyms, #fpr-gym-report { min-width: 0; display: grid; gap: 10px; }
+.fpr-gym-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.fpr-gym-head h2, .fpr-gym-head h3 { font-size: 1.05rem; margin: 0; overflow-wrap: anywhere; }
+.fpr-gym-head a { color: var(--cool); font-size: .9rem; font-weight: 650; }
+.fpr-gyms p { font-size: .9rem; margin: 0; }
+.fpr-gym-bubbles { display: flex; gap: 8px; flex-wrap: wrap; }
+.fpr-gym-bubble {
+  max-width: 100%; display: grid; gap: 3px; padding: 10px 16px; text-align: left;
+  border-radius: 24px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+@media (hover: hover) { .fpr-gym-bubble:hover { border-color: var(--cool); } }
+.fpr-gym-bubble[aria-expanded="true"] { border-color: var(--cool); background: var(--cool-soft); }
+.fpr-gym-bubble:focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
+.fpr-gym-name { font: 700 .96rem/1.35 var(--sans); overflow-wrap: anywhere; }
+.fpr-gym-name small { margin-left: 8px; color: var(--cool); font-size: .78rem; }
+.fpr-gym-result { display: flex; align-items: center; gap: 6px; font: 600 .82rem/1.35 var(--sans); color: var(--muted); }
+.fpr-gym-result::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.fpr-gym-bubble[data-coverage="ready"] .fpr-gym-result { color: var(--ok); }
+.fpr-gym-bubble[data-coverage="swaps"] .fpr-gym-result { color: var(--cool); }
+.fpr-gym-bubble[data-coverage="missing"] .fpr-gym-result { color: var(--accent); }
+#fpr-gym-report { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.fpr-gym-filters { flex-wrap: wrap; }
+.fpr-gyms .fit-gym-row[data-state="missing"] .fit-gym-row-name { text-decoration: none; color: var(--ink); }
+.fpr-gym-swap { color: var(--cool); font-size: .85rem; line-height: 1.35; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .fpr-gym-bubble { flex: 1 1 auto; }
+  .fpr-gym-bubbles { gap: 6px; }
+  .fit-seg.fpr-gym-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fit-seg.fpr-gym-filters button { font-size: .84rem; padding-inline: 3px; text-align: center; }
+}
+
 /* ---------- shared bits */
 .fpr-kv { margin: 12px 0; }
 /* phones: half and half, so a value such as "10 → 13 → 16" or "5 weeks + deload week" is not squeezed into a third */

@@ -9,12 +9,12 @@ import {
   planDiff, preferForSlot, presentTypes, previewDays, quickSetup, renameGym, resolveSlot, setAvailability, setChecklist,
   setIncrement, setNotes, setPreferred, slotChoices, typePresent,
 } from '../../src/lib/fitness/gyms.mjs';
-import { planSession, resolveExercise } from '../../src/lib/fitness/session.mjs';
+import { gymCoverage, planSession, resolveExercise } from '../../src/lib/fitness/session.mjs';
 import { buildProgram, withLegs } from '../../src/lib/fitness/templates.mjs';
 import { incrementFor } from '../../src/lib/fitness/progression.mjs';
 import { EXERCISES, exerciseById, groupsOf, isAvailable } from '../../src/lib/fitness/catalog.mjs';
 import { EQUIPMENT } from '../../src/lib/fitness/catalog-core.mjs';
-import { isRow, isUuid, remoteProblem } from '../../src/lib/fitness/store-core.mjs';
+import { fromRemote, isRow, isUuid, remoteProblem, toRemote } from '../../src/lib/fitness/store-core.mjs';
 
 const T0 = '2026-11-08T10:00:00.000Z';
 const T1 = '2026-11-08T10:01:00.000Z';
@@ -108,7 +108,7 @@ test('renameGym and setNotes clean the text and return the same gym when nothing
 
 /* ------------------------------------------------------------------ availability */
 
-test('without a checklist, missing ⇄ here; "has" and "unknown" are the same stored state', () => {
+test('open gyms track confirmations without restricting unverified items', () => {
   const g0 = frozen(gym());
   const g1 = setAvailability(g0, 'pec-deck', 'missing', T1);
   assert.deepEqual([g1.missing, g1.available, g1.updatedAt], [['pec-deck'], [], T1]);
@@ -117,16 +117,18 @@ test('without a checklist, missing ⇄ here; "has" and "unknown" are the same st
   assert.deepEqual(effectiveAvailability(g1, 'cable-fly'), { mark: 'unknown', available: true, assumed: true });
   const has = setAvailability(frozen(g1), 'pec-deck', 'has', T2);
   assert.deepEqual([has.missing, has.available], [[], []], 'an empty available list stays empty (everything assumed)');
-  assert.deepEqual(setAvailability(frozen(g1), 'pec-deck', 'unknown', T2), has);
-  assert.equal(setAvailability(g0, 'pec-deck', 'has', T1), g0);
-  assert.equal(nextMark(g0, 'pec-deck'), 'missing');
-  assert.equal(nextMark(g1, 'pec-deck'), 'has');
-  assert.equal(nextMark(null, 'pec-deck'), 'missing');
+  assert.equal(effectiveAvailability(has, 'pec-deck').mark, 'has');
+  assert.equal(effectiveAvailability(has, 'machine-row').mark, 'unknown');
+  assert.equal(isAvailableAt(has, 'machine-row'), true);
+  assert.equal(setAvailability(has, 'pec-deck', 'has', T3), has);
+  assert.equal(effectiveAvailability(setAvailability(has, 'pec-deck', 'unknown', T3), 'pec-deck').mark, 'unknown');
+  assert.equal(nextMark(g0, 'pec-deck'), 'has');
+  assert.equal(nextMark(g1, 'pec-deck'), 'unknown');
   assert.throws(() => setAvailability(g0, 'pec-deck', 'maybe', T1), TypeError);
   assert.throws(() => setAvailability(g0, '', 'missing', T1), TypeError);
 });
 
-test('a checklist has three distinct states, and the list never empties (empty would mean everything)', () => {
+test('removing the last confirmation preserves strict mode without inventing a missing mark', () => {
   const g0 = frozen(gym({ available: ['pec-deck', 'cable-fly'] }));
   assert.ok(isChecklist(g0));
   const g1 = setAvailability(g0, 'lat-pulldown', 'has', T1);
@@ -137,18 +139,18 @@ test('a checklist has three distinct states, and the list never empties (empty w
   assert.deepEqual([g2.available, g2.missing], [['cable-fly', 'lat-pulldown'], ['pec-deck']]);
   const g3 = setAvailability(setAvailability(g2, 'cable-fly', 'unknown', T3), 'pec-deck', 'unknown', T3);
   assert.deepEqual([g3.available, g3.missing], [['lat-pulldown'], []]);
-  // the last ticked exercise: unticking keeps it listed and marks it missing, so nothing counts as available
   const last = setAvailability(g3, 'lat-pulldown', 'missing', T3);
-  assert.deepEqual([last.available, last.missing], [['lat-pulldown'], ['lat-pulldown']]);
-  assert.equal(isAvailableAt(last, 'lat-pulldown'), false);
-  assert.equal(IDS.some((id) => isAvailableAt(last, id)), false);
-  assert.deepEqual(setAvailability(g3, 'lat-pulldown', 'unknown', T3).available, ['lat-pulldown']);
-  assert.equal(isAvailableAt(setAvailability(g3, 'lat-pulldown', 'unknown', T3), 'lat-pulldown'), false);
-  // chip cycle: has → missing → unknown → has; the last listed one goes straight back to has
+  assert.deepEqual([last.available, last.missing], [[], ['lat-pulldown']]);
+  assert.equal(isChecklist(last), true);
+  assert.equal(IDS.some(id => isAvailableAt(last, id)), false);
+  const empty = setAvailability(g3, 'lat-pulldown', 'unknown', T3);
+  assert.deepEqual([empty.available, empty.missing], [[], []]);
+  assert.equal(IDS.some(id => isAvailable(id, empty)), false);
+  assert.equal(effectiveAvailability(empty, 'lat-pulldown').mark, 'unknown');
   assert.equal(nextMark(g1, 'lat-pulldown'), 'missing');
   assert.equal(nextMark(g2, 'pec-deck'), 'unknown');
   assert.equal(nextMark(g1, 'machine-row'), 'has');
-  assert.equal(nextMark(last, 'lat-pulldown'), 'has');
+  assert.equal(nextMark(last, 'lat-pulldown'), 'unknown');
   assert.equal(effectiveAvailability(setAvailability(last, 'lat-pulldown', 'has', T3), 'lat-pulldown').mark, 'has');
 });
 
@@ -164,25 +166,23 @@ test('isAvailableAt and effectiveAvailability agree with catalog.isAvailable on 
   assert.equal(isAvailableAt(null, 'pec-deck'), true);
 });
 
-test('setChecklist on keeps the plan as it was; off counts unmarked machines as here again and keeps missing', () => {
-  const g0 = frozen(setAvailability(setAvailability(gym(), 'pec-deck', 'missing', T1), 'lat-pulldown', 'missing', T1));
-  const on = setChecklist(g0, true, T2);
-  assert.ok(isChecklist(on));
-  assert.equal(on.available.length, IDS.length - 2);
-  const ids = (g) => slotsOf(PROGRAM).map((s) => resolveSlot(s, g));
-  assert.deepEqual(ids(on), ids(g0));
-  for (const id of IDS) assert.equal(isAvailableAt(on, id), isAvailableAt(g0, id), id);
-  assert.equal(setChecklist(on, true, T3), on);
-  const unsure = setAvailability(on, 'cable-fly', 'unknown', T3);
-  assert.equal(isAvailableAt(unsure, 'cable-fly'), false);
-  const off = setChecklist(unsure, false, T3);
-  assert.deepEqual([off.available, off.missing], [[], ['pec-deck', 'lat-pulldown']]);
-  assert.equal(isAvailableAt(off, 'cable-fly'), true);
+test('checklist mode never manufactures confirmations and toggling preserves evidence and settings', () => {
+  const original = frozen(gym({ missing: ['pec-deck'], preferred: { A3: 'cable-fly' }, notes: 'Photos', increments: { cable: 5 } }));
+  const empty = setChecklist(original, true, T1);
+  assert.ok(isChecklist(empty));
+  assert.deepEqual(empty.available, []);
+  assert.equal(IDS.some(id => isAvailable(id, empty)), false);
+  const ticked = setAvailability(original, 'cable-fly', 'has', T1);
+  const strict = setChecklist(ticked, true, T2);
+  assert.deepEqual(strict.available, ['cable-fly']);
+  assert.equal(isAvailable('machine-row', strict), false);
+  assert.equal(setChecklist(strict, true, T3), strict);
+  const off = setChecklist(strict, false, T3);
+  assert.equal(isAvailable('machine-row', off), true);
+  assert.deepEqual(off.checked, ['cable-fly']);
+  for (const key of ['id', 'missing', 'preferred', 'notes', 'increments']) assert.deepEqual(off[key], original[key]);
   assert.equal(setChecklist(off, false, T3), off);
-  const allMissing = setChecklist(gym({ missing: [...IDS] }), true, T1);
-  assert.equal(allMissing.available.length, IDS.length);
-  assert.equal(IDS.some((id) => isAvailableAt(allMissing, id)), false, 'everything missing stays nothing here');
-  assert.equal(core.setChecklist(g0, true, T1, core.gymCatalog([])), g0, 'empty catalog: no change');
+  assert.equal(core.setChecklist(original, true, T1, core.gymCatalog([])), original);
 });
 
 /* ------------------------------------------------------------------ quick setup */
@@ -395,12 +395,12 @@ test('planDiff lists exactly the slots that change between two gyms', () => {
 
 test('gymSummary counts marks and plan changes for the gym cards', () => {
   const noPecDeck = setAvailability(gym(), 'pec-deck', 'missing', T1);
-  assert.deepEqual(gymSummary(noPecDeck, PROGRAM), { checklist: false, here: IDS.length - 1, missing: 1, unknown: 0, changed: 1, stuck: 0 });
+  assert.deepEqual(gymSummary(noPecDeck, PROGRAM), { checklist: false, here: 0, missing: 1, unknown: IDS.length - 1, changed: 1, stuck: 0 });
   const list = gym({ available: ['pec-deck', 'cable-fly', 'lat-pulldown'], missing: ['cable-fly', 'not-in-catalog'] });
   const s = gymSummary(list, PROGRAM);
   assert.deepEqual([s.checklist, s.here, s.missing, s.unknown], [true, 2, 1, IDS.length - 3]);
   assert.ok(s.changed > 0);
-  assert.deepEqual(gymSummary(gym(), null), { checklist: false, here: IDS.length, missing: 0, unknown: 0, changed: 0, stuck: 0 });
+  assert.deepEqual(gymSummary(gym(), null), { checklist: false, here: 0, missing: 0, unknown: IDS.length, changed: 0, stuck: 0 });
 });
 
 /* ------------------------------------------------------------------ data for the client */
@@ -453,4 +453,66 @@ test('every operation keeps a valid, uploadable row and never mutates its input'
   assert.equal(g.name, 'Flow gym');
   assert.equal(g.updatedAt, T3);
   assert.deepEqual(JSON.parse(JSON.stringify(g)), g, 'JSON round trip (jsonb spec column)');
+});
+
+test('equipment coverage separates incomplete inventories, confirmed substitutions and exact matches', () => {
+  const ids = [...new Set(slotsOf(PROGRAM).map(s => s.exerciseId))];
+  const blank = gymCoverage(PROGRAM, newGym('Hotel', T0));
+  assert.deepEqual([blank.status, blank.confirmed, blank.unknown, blank.missing], ['unknown', 0, ids.length, 0]);
+  assert.ok(blank.rows.some(r => r.id === 'captains-chair-knee-raise'));
+  const photos = frozen(gym({ available: ['pec-deck'], missing: ['lat-pulldown'], notes: 'From photos' }));
+  const partial = gymCoverage(PROGRAM, photos);
+  assert.deepEqual([partial.status, partial.confirmed, partial.unknown, partial.missing], ['missing', 1, ids.length - 2, 1]);
+  assert.equal(isAvailable('machine-row', photos), false);
+  assert.equal(partial.rows.find(r => r.id === 'machine-row').mark, 'unknown');
+  const ready = gym({ available: ids });
+  assert.equal(gymCoverage(PROGRAM, ready).status, 'ready');
+  const withSwap = setAvailability(ready, 'pec-deck', 'missing', T1);
+  const report = gymCoverage(PROGRAM, withSwap);
+  assert.equal(report.status, 'swaps');
+  assert.equal(report.missing, 1);
+  assert.deepEqual(report.rows.find(r => r.id === 'pec-deck').swaps, [{ id: 'cable-fly', mark: 'has' }]);
+  const assumed = gym({ checked: ids.filter(id => id !== 'cable-fly'), missing: ['pec-deck'] });
+  assert.equal(gymCoverage(PROGRAM, assumed).status, 'missing');
+  assert.equal(gymCoverage(PROGRAM, gym({ checked: ids, preferred: { A3: 'dumbbell-fly' } })).status, 'unknown');
+});
+
+test('legacy bulk checklist remains usable without treating the defaults as verification', () => {
+  const legacy = frozen(gym({ available: IDS.filter(id => id !== 'pec-deck'), missing: ['pec-deck'] }));
+  const report = gymCoverage(PROGRAM, legacy);
+  assert.equal(report.confirmed, 0);
+  assert.equal(report.missing, 1);
+  assert.equal(isAvailable('machine-row', report.gym), true);
+  assert.equal(gymSummary(legacy, PROGRAM).unknown, IDS.length - 1);
+  const changed = setAvailability(report.gym, 'machine-row', 'has', T1);
+  assert.equal(gymCoverage(PROGRAM, changed).confirmed, 1);
+  assert.deepEqual(changed.available, legacy.available);
+  assert.ok(!Object.hasOwn(legacy, 'checked'));
+});
+
+test('draft needs are distinct across days and floor exercises need no machine', () => {
+  const plan = ids => ({ ...PROGRAM, days: ids.map((id, i) => ({
+    ...PROGRAM.days[i], slots: [{ ...slot('A1'), slotId: 's' + i, exerciseId: id }],
+  })) });
+  assert.equal(gymCoverage(plan([]), gym()).status, 'empty');
+  assert.equal(gymCoverage(plan(['plank']), gym()).status, 'none');
+  const pushUp = plan(['push-up']);
+  const preferred = gym({ preferred: { s0: 'machine-chest-press' } });
+  const replaced = gymCoverage(pushUp, preferred);
+  assert.deepEqual(replaced.rows.map(r => [r.id, r.mark]), [['machine-chest-press', 'unknown']]);
+  assert.equal(replaced.status, 'unknown');
+  assert.equal(gymCoverage(pushUp, setAvailability(preferred, 'machine-chest-press', 'has', T1)).status, 'swaps');
+  const report = gymCoverage(plan(['machine-row', 'machine-row', 'plank']), gym());
+  assert.deepEqual(report.rows.map(row => row.id), ['machine-row']);
+});
+
+test('editing one type in a partial checklist leaves all other equipment untouched through sync', () => {
+  const before = frozen(gym({ available: ['pec-deck'], missing: ['machine-row'], notes: 'photos', custom: 'keep' }));
+  const excluded = core.quickSetup(before, [], T1, GYM_CATALOG, 'cable');
+  assert.deepEqual(excluded.missing, ['machine-row', ...byType('cable')]);
+  const changed = core.quickSetup(excluded, ['cable'], T2, GYM_CATALOG, 'cable');
+  assert.deepEqual(changed.missing, before.missing);
+  assert.equal(effectiveAvailability(changed, 'cable-fly').mark, 'unknown');
+  const { record } = toRemote('gyms', changed, { userId: 'a' });
+  assert.deepEqual(fromRemote('gyms', record), changed);
 });

@@ -12,7 +12,7 @@ import { localPath } from "@/lib/i18n";
 import type { Equipment, GoalMode, Lang, MovementPattern, Text2 } from "@/lib/fitness/types";
 import { pick, pluralRu, t2 } from "@/lib/fitness/i18n";
 import {
-  EQUIPMENT, PATTERNS, equipmentShort, facetCounts, filterItems, isAvailable, machinesFirst, patternShort, searchItems,
+  EQUIPMENT, PATTERNS, equipmentShort, facetCounts, filterItems, machinesFirst, patternShort, searchItems,
 } from "@/lib/fitness/catalog-core.mjs";
 import { SelectionGroup } from "../SelectionGroup";
 import { GOAL_IDS } from "@/lib/fitness/goal-ids.mjs";
@@ -195,7 +195,7 @@ export function ExercisesBrowser({ lang, items, groups, goals, template }: { lan
       <ul className="fx-list">
         {visible.map((item) => {
           const mine = slots[item.id] ?? [];
-          const missing = gym ? !isAvailable(item.id, gym) : false;
+          const missing = gym?.missing.includes(item.id);
           return (
             <li key={item.id}>
               <Link prefetch={false} href={localPath(lang, `/fitness/exercises/${item.id}`)} className="fx-card" data-testid="exercise-tile" data-exercise-id={item.id}>

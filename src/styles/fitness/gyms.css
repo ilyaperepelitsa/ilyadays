@@ -56,10 +56,9 @@
 .fit-gym-block h3 { margin: 0; font-size: 1.2rem; }
 .fit-gym-block h4 { margin: 0; font: 700 1rem/1.3 var(--sans); }
 
-/* ---------- quick setup: green tick = here, orange cross = not here (same language as the machine chips) */
+/* ---------- quick setup: only selected exclusions are marked missing */
 .fit-gym-types button { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.fit-seg.fit-gym-types button[aria-pressed="true"] { border-color: var(--ok); background: var(--surface); color: var(--ok); box-shadow: none; }
-.fit-seg.fit-gym-types button[aria-pressed="false"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.fit-seg.fit-gym-types button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 .fit-gym-tick { font-weight: 700; }
 .fit-gyms .fit-seg button:disabled { cursor: default; }
 .fit-gyms .fit-seg button:disabled:hover { border-color: var(--line); }
@@ -92,13 +91,13 @@
 .fit-gym-row-meta { color: var(--muted); font-size: .8rem; line-height: 1.3; overflow-wrap: anywhere; }
 .fit-gym-row[data-state="missing"] .fit-gym-row-name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--accent); }
 .fit-gym-chip {
-  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 6.9rem;
-  min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface);
+  flex: none; max-width: 55%; min-height: 44px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface);
   color: var(--ink); font: 700 .9rem var(--sans); cursor: pointer; touch-action: manipulation; white-space: nowrap;
 }
 .fit-gym-chip[data-state="here"] { border-color: var(--ok); color: var(--ok); }
 .fit-gym-chip[data-state="missing"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .fit-gym-chip[data-state="unknown"] { border-style: dashed; background: var(--surface-2); color: var(--muted); }
+.fit-gym-chip option { background: var(--surface); color: var(--ink); }
 .fit-gym-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fit-gym-chip:disabled { cursor: default; }
 .fit-gym-mode { display: grid; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
@@ -143,3 +142,32 @@
 .fit-gym-danger { padding-top: 16px; border-top: 1px solid var(--line); }
 .fit-note.fit-gym-confirm { display: grid; gap: 10px; margin: 0; }
 .fit-gym-confirm p { margin: 0; }
+
+/* Physical equipment can be recorded even when no catalog exercise uses it. */
+.finv-heading, .finv-meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+.finv-heading { justify-content: space-between; }
+.finv-heading h3 span { font-size: .88rem; color: var(--muted); }
+.finv select {
+  min-height: 48px; width: 100%; min-width: 0; padding: 8px; font: 16px/1.4 var(--sans);
+  border-radius: 12px; border: 1px solid var(--line); color: var(--ink); background-color: var(--surface);
+}
+.finv select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.finv-filters, .finv-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .82fr); gap: 8px; }
+.finv-filters select { font-size: .9rem; }
+.finv-row { display: flex; align-items: center; gap: 10px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.finv-info { flex: 1; min-width: 0; display: grid; gap: 4px; line-height: 1.35; overflow-wrap: anywhere; }
+.finv-info strong::first-letter { text-transform: uppercase; }
+.finv-meta, .finv-source, .finv-links { font-size: .86rem; color: var(--muted); }
+.finv-links { color: var(--cool); }
+.finv-status { font-weight: 650; }
+.finv-status::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: currentColor; }
+.finv-row[data-confidence="confirmed"] .finv-status { color: var(--ok); }
+.finv-row[data-confidence="probable"] .finv-status { color: var(--cool); }
+.finv-form { scroll-margin-top: 116px; border-top: 1px solid var(--line); padding-top: 12px; grid-template-columns: minmax(0, 1fr); }
+.finv-multiple { display: flex; gap: 8px; min-height: 44px; align-items: center; font-size: .93rem; cursor: pointer; }
+.finv-multiple input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+@media (max-width: 540px) {
+  .finv-filters, .finv-fields { grid-template-columns: minmax(0, 1fr); }
+  .finv-filters select { font-size: 16px; }
+  .finv-row { align-items: flex-start; }
+}
