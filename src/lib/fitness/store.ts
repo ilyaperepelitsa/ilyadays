@@ -1250,33 +1250,41 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     setStatus({ lastError: describe(kind, error), online: kind === "offline" ? false : status.online });
   }
 
-  /** An inventory removal also writes spec. Guard the UPDATE/DELETE itself with the exact server
-   * timestamp (including microseconds). Never fall back to upsert, even for a missing gym. */
+  /** Read to rebase disjoint edits. Only the guarded RPC can write, matching both the original
+   * jsonb and the raw server timestamp (including microseconds) inside the UPDATE/DELETE. */
   async function writeGym(db: SupabaseClient, entry: OutboxEntry, uid: string): Promise<{ saved?: Gym; error?: PgError }> {
     const { id, row, gymBase, kind } = entry;
     const table = REMOTE_TABLE.gyms;
     const conflict = { error: gymConflict };
     const read = await db.from(table).select("id,spec,updated_at").eq("user_id", uid).eq("id", id).maybeSingle();
     if (read.error) return { error: { ...read.error, status: read.status } };
-    if (!read.data) {
+    let saved: Gym | null = null;
+    const prior = read.data;
+    if (!prior) {
       if (kind === "remove") return {};
       if (gymBase !== null) return conflict;
-      const created = await db.from(table).insert(toRemote("gyms", row, { userId: uid }).record);
-      if (created.error?.code === "23505") return conflict;
-      return created.error ? { error: { ...created.error, status: created.status } } : { saved: row };
+      saved = row;
+    } else {
+      const current = fromRemote("gyms", prior);
+      if (!current || typeof prior.updated_at !== "string" || !prior.updated_at) return conflict;
+      if (kind === "upsert" && sameValue(current, row)) return { saved: current };
+      if (!gymBase || !isRow("gyms", gymBase)) return conflict;
+      if (kind === "remove") {
+        if (!sameValue(gymBase, current)) return conflict;
+      } else {
+        saved = rebaseGym(gymBase, row, current);
+        if (!saved) return conflict;
+        if (saved === current) return { saved };
+      }
     }
-    const current = fromRemote("gyms", read.data);
-    const stamp = read.data.updated_at;
-    if (!current || typeof stamp !== "string" || !stamp) return conflict;
-    if (kind === "upsert" && sameValue(current, row)) return { saved: current };
-    if (!gymBase || !isRow("gyms", gymBase)) return conflict;
-    const saved = kind === "remove" ? null : rebaseGym(gymBase, row, current);
-    if (kind === "remove" ? !sameValue(gymBase, current) : !saved) return conflict;
-    if (saved === current) return { saved };
-    const mutation = saved ? db.from(table).update({ spec: saved }) : db.from(table).delete();
-    const answer = await mutation.eq("user_id", uid).eq("id", id).eq("updated_at", stamp).select("id");
+    const answer = await db.rpc("fitness_write_gym", {
+      expected_user_id: uid, gym_id: id, expected_stamp: prior?.updated_at ?? null,
+      expected_spec: prior?.spec ?? null, next_spec: saved,
+    });
+    // An older database must never trigger a direct write fallback or stall non-gym tables.
+    if (answer.error?.code === "PGRST202") return { error: { code: "gym-upgrade", message: "Gym sync needs the database upgrade." } };
     if (answer.error) return { error: { ...answer.error, status: answer.status } };
-    if (answer.data?.length !== 1) return conflict;
+    if (answer.data !== true) return conflict;
     return saved ? { saved } : {};
   }
 

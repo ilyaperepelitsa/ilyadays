@@ -116,6 +116,20 @@ export function fakeSupabase({ uid = OWNER, writers = [OWNER], admins = [OWNER],
       if (db.offline) return { data: null, error: offlineError, status: 0 };
       const uid = db.actor();
       if (name === "fitness_can_write") return { data: db.writers.has(uid) || db.admins.has(uid) || db.tables.fitness_profiles.some((p) => p.user_id === uid), error: null, status: 200 };
+      if (name === "fitness_write_gym") {
+        const { expected_user_id, gym_id, expected_stamp, expected_spec, next_spec } = args;
+        if (!uid || expected_user_id !== uid || !(db.writers.has(uid) || db.admins.has(uid) || db.tables.fitness_profiles.some(p => p.user_id === uid))) {
+          return { data: null, error: { code: "42501", message: "Gym owner session required" }, status: 403 };
+        }
+        const rows = db.tables.fitness_gyms;
+        const existing = rows.find(r => r.id === gym_id);
+        if (expected_spec === null && !existing && next_spec) db.seed("fitness_gyms", { id: gym_id, user_id: uid, spec: structuredClone(next_spec) });
+        else if (existing?.user_id === uid && expected_stamp === existing.updated_at && JSON.stringify(expected_spec) === JSON.stringify(existing.spec)) {
+          if (next_spec) Object.assign(existing, { spec: structuredClone(next_spec), updated_at: db.stamp() });
+          else rows.splice(rows.indexOf(existing), 1);
+        } else return { data: false, error: null, status: 200 };
+        return { data: true, error: null, status: 200 };
+      }
       if (name === "fitness_owner_id") {
         const owner = db.ownerId !== undefined ? db.ownerId : db.tables.fitness_profiles.find((p) => p.is_owner && (p.is_public !== false || p.user_id === uid))?.user_id ?? null;
         return { data: owner, error: null, status: 200 };
@@ -276,20 +290,19 @@ export function fakeSupabase({ uid = OWNER, writers = [OWNER], admins = [OWNER],
         const targets = rows.filter((r) => match(r) && r.user_id === uid);
         const at = db.stamp();
         for (const r of targets) Object.assign(r, structuredClone(q.values), { updated_at: at });
-        return { data: q.returning ? targets.map((r) => ({ user_id: r.user_id, id: r.id })) : null, error: null, status: 200 };
+        return { data: q.returning ? targets.map((r) => ({ user_id: r.user_id })) : null, error: null, status: 200 };
       }
 
       if (q.op === "delete") {
         if (!canWrite) return { data: null, error: null, status: 204 };
-        const removed = rows.filter((r) => match(r) && r.user_id === uid);
-        const keep = rows.filter((r) => !removed.includes(r));
+        const keep = rows.filter((r) => !(match(r) && r.user_id === uid));
         rows.splice(0, rows.length, ...keep);
         if (q.table === "fitness_sessions") {
           const ids = new Set(rows.map((r) => r.id));
           const sets = db.tables.fitness_sets.filter((s) => ids.has(s.session_id));
           db.tables.fitness_sets.splice(0, db.tables.fitness_sets.length, ...sets);
         }
-        return { data: q.returning ? removed.map(r => ({ id: r.id })) : null, error: null, status: q.returning ? 200 : 204 };
+        return { data: null, error: null, status: 204 };
       }
       throw new Error(`unsupported op ${q.op}`);
     },

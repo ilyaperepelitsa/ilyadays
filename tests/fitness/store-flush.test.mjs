@@ -78,7 +78,7 @@ const tries = (storage, id) => queued(storage).find((e) => e.id === id)?.tries ?
 
 /** Refuse one insert with 42501. A duplicate gym id now raises a separate conflict, never an upsert. */
 function refusedGym(db) {
-  db.interceptors.push(call => call.table === "fitness_gyms" && call.op === "insert" && call.records[0].id === uuid(2)
+  db.interceptors.push(call => call.rpc === "fitness_write_gym" && call.args.gym_id === uuid(2)
     ? { data: null, error: { code: "42501", message: "insert refused" }, status: 403 } : undefined);
 }
 

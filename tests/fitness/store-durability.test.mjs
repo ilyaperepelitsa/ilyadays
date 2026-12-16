@@ -245,18 +245,18 @@ describe("gym inventory conflicts", () => {
       const a = await device(db), b = await device(db);
       assert.ok(change(a, first));
       assert.ok(change(b, second));
-      const execute = db.execute.bind(db);
+      const rpc = db.rpc.bind(db);
       let release, entered;
       const blocked = new Promise(resolve => { entered = resolve; });
       const ready = new Promise(resolve => { release = resolve; });
       let pause = true;
-      db.execute = async q => {
-        if (pause && q.table === "fitness_gyms" && q.op === "update") {
+      db.rpc = async (name, args) => {
+        if (pause && name === "fitness_write_gym") {
           pause = false;
           entered();
           await ready;
         }
-        return execute(q);
+        return rpc(name, args);
       };
       const losing = b.flush();
       await blocked;
@@ -296,6 +296,51 @@ describe("gym inventory conflicts", () => {
     assert.match(c.getStatus().lastError, /^gym-conflict:/);
     a.dispose();
     c.dispose();
+  });
+
+  it("keeps a newer edit queued when the first reply arrives late, even with an identical client clock", async () => {
+    const db = prepare();
+    const a = await device(db);
+    const rpc = db.rpc.bind(db);
+    let saved, release;
+    const wrote = new Promise(resolve => { saved = resolve; });
+    const resume = new Promise(resolve => { release = resolve; });
+    db.rpc = async (name, args) => {
+      const result = await rpc(name, args);
+      if (name === "fitness_write_gym") {
+        saved();
+        await resume;
+      }
+      return result;
+    };
+    change(a, latest);
+    const first = a.flush();
+    await wrote;
+    a.updateGym(id, g => changeItem(g, latest, draft, at(1)));
+    release();
+    await first;
+    assert.equal(a.getSnapshot().pending, 1);
+    assert.deepEqual(a.getSnapshot().gyms[id].inventory, [draft]);
+    await a.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [draft]);
+    assert.equal(a.getSnapshot().pending, 0);
+    a.dispose();
+  });
+
+  it("keeps gym writes local if the gate is absent without holding other tables or trying direct writes", async () => {
+    const db = prepare();
+    const a = await device(db);
+    db.interceptors.push(call => call.rpc === "fitness_write_gym"
+      ? { error: { code: "PGRST202", message: "function unavailable" }, status: 404 } : undefined);
+    change(a, draft);
+    a.upsert("bodyweight", weighIn());
+    await a.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec, gym);
+    assert.deepEqual(a.getSnapshot().gyms[id].inventory, [draft]);
+    assert.equal(db.tables.fitness_bodyweight.length, 1);
+    assert.equal(a.getSnapshot().pending, 1);
+    assert.equal(db.calls.some(c => c.table === "fitness_gyms" && c.op !== "select"), false);
+    a.dispose();
   });
 
   it("merges different item IDs while retaining concurrent marks, sources, Notes, and hidden imports", async () => {
