@@ -600,12 +600,16 @@ describe("browser events", () => {
     globalThis.window = target();
     globalThis.document = { ...target(), visibilityState: "visible" };
     try {
-      const { store } = setup({ configured: false });
+      const { store, storage } = setup({ configured: false });
       const stop = store.start();
       const stopAgain = store.start();
       assert.equal(listeners.get("storage").length, 1, "reference-counted: one set of listeners");
       const other = applyUpsert(store.getSnapshot(), "bodyweight", weighIn());
+      storage.setItem(LOCAL.snapshot, serializeSnapshot(other));
       for (const fn of listeners.get("storage")) fn({ key: LOCAL.snapshot, newValue: serializeSnapshot(other) });
+      assert.ok(store.getSnapshot().bodyweight[uuid(5)]);
+      // The event can arrive after a newer write. It must not rewind the stored log.
+      for (const fn of listeners.get("storage")) fn({ key: LOCAL.snapshot, newValue: serializeSnapshot(emptySnapshot()) });
       assert.ok(store.getSnapshot().bodyweight[uuid(5)]);
       for (const fn of listeners.get("offline")) fn();
       assert.equal(store.getStatus().online, false);

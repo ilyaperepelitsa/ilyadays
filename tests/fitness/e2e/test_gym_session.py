@@ -1489,3 +1489,19 @@ def test_snapshot_quota_keeps_item_open_until_durable(phone, base_url):
     page.reload()
     expect(tid(page, "inventory-item")).to_contain_text("Pending observation")
     probe.assert_clean()
+
+
+def test_stale_rename_survives_reload_without_overwriting_new_name(small_phone, base_url):
+    page, probe = small_phone
+    other = _editing_tabs(page, base_url)
+    for tab, name in ((page, "Earlier draft"), (other, "Latest saved name")):
+        tid(tab, "gym-rename").click()
+        tid(tab, "gym-rename-input").fill(name)
+    tid(other, "gym-rename-save").click()
+    expect(tid(page, "gym-rename-save")).to_be_disabled()
+    page.reload()
+    expect(tid(page, "gym-rename-input")).to_have_value("Earlier draft")
+    expect(tid(page, "gym-rename-save")).to_be_disabled()
+    assert next(iter(stored(page, "gyms").values()))["name"] == "Latest saved name"
+    other.close()
+    probe.assert_clean()

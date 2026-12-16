@@ -490,4 +490,100 @@ describe("gym inventory conflicts", () => {
     }
     a.dispose();
   });
+
+  it("projects a durable queued gym over a stale snapshot before another tab deletes or edits", async () => {
+    const db = prepare(), storage = memoryStorage();
+    const a = await device(db, storage), b = await device(db, storage);
+    const old = b.getSnapshot().gyms[id];
+    const set = storage.setItem.bind(storage);
+    storage.setItem = (key, value) => {
+      if (key === HOME.snapshot) throw Error("Only the larger snapshot is full");
+      set(key, value);
+    };
+    assert.ok(change(a, latest));
+    storage.setItem = set;
+    assert.equal(b.deleteGym(old), false);
+    assert.deepEqual(b.getSnapshot().gyms[id].inventory, [latest]);
+    assert.ok(b.updateGym(id, g => ({ ...g, notes: "Second tab" })));
+    await b.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [latest]);
+    assert.equal(db.tables.fitness_gyms[0].spec.notes, "Second tab");
+    a.dispose();
+    b.dispose();
+  });
+
+  it("a rejected duplicate replay cannot erase the other tab's lost success before an offline undo", async () => {
+    const db = prepare(), storage = memoryStorage();
+    const a = await device(db, storage), b = await device(db, storage);
+    const extra = { ...draft, id: "station" };
+    const rpc = db.rpc.bind(db);
+    let sent, release, first = true;
+    const paused = new Promise(resolve => { sent = resolve; });
+    const ready = new Promise(resolve => { release = resolve; });
+    db.rpc = async (name, args) => {
+      if (name !== "fitness_write_gym") return rpc(name, args);
+      if (first) {
+        first = false;
+        sent();
+        await ready;
+        const result = await rpc(name, args);
+        assert.equal(result.data, false);
+        return result;
+      }
+      assert.equal((await rpc(name, args)).data, true);
+      return { data: null, error: { message: "reply lost" }, status: 0 };
+    };
+    assert.ok(a.updateGym(id, g => changeItem(g, undefined, extra, at(1))));
+    const replay = b.refresh();
+    await paused;
+    await a.flush();
+    release();
+    await replay;
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [extra, item]);
+    db.offline = true;
+    assert.ok(a.updateGym(id, g => changeItem(g, extra, undefined, at(2))));
+    assert.ok(parseOutbox(storage.getItem(HOME.outbox))[0].gymFlight);
+    a.dispose();
+    b.dispose();
+    db.offline = false;
+    db.rpc = rpc;
+    const c = await device(db, storage);
+    await c.refresh();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [item]);
+    assert.deepEqual(c.getSnapshot().gyms[id].inventory, [item]);
+    assert.equal(c.getSnapshot().pending, 0);
+    c.dispose();
+  });
+
+  it("retains a timed-out submission that commits in between the same client's retry read and write", async () => {
+    const db = prepare(), storage = memoryStorage();
+    const a = await device(db, storage);
+    const rpc = db.rpc.bind(db);
+    let delayed;
+    db.rpc = async (name, args) => {
+      if (name !== "fitness_write_gym") return rpc(name, args);
+      if (!delayed) {
+        delayed = args;
+        return { data: null, error: { message: "timeout" }, status: 0 };
+      }
+      assert.equal((await rpc(name, delayed)).data, true);
+      const retried = await rpc(name, args);
+      assert.equal(retried.data, false);
+      return retried;
+    };
+    assert.ok(change(a, latest));
+    await a.flush();
+    await a.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [latest]);
+    db.offline = true;
+    assert.ok(a.updateGym(id, g => changeItem(g, latest, item, at(2))));
+    a.dispose();
+    db.offline = false;
+    db.rpc = rpc;
+    const next = await device(db, storage);
+    await next.refresh();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [item]);
+    assert.equal(next.getSnapshot().pending, 0);
+    next.dispose();
+  });
 });

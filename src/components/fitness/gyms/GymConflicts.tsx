@@ -6,6 +6,7 @@ export type Draft = {
   name: string;
   inventory?: { initial: GymItem; editing: boolean; value: GymItem };
   notes?: { original: string; text: string };
+  rename?: { original: string; text: string };
 };
 export type DraftProps = { draft?: Draft; edit: (patch: Partial<Draft>) => void };
 type Drafts = Record<string, Draft>;
@@ -26,7 +27,7 @@ export function useGymDrafts(scope: string | null) {
     if (!scope) return;
     const entry = { ...latest.current[id], name, ...patch };
     const next = { ...latest.current };
-    if (entry.inventory || entry.notes) next[id] = entry;
+    if (entry.inventory || entry.notes || entry.rename) next[id] = entry;
     else delete next[id];
     latest.current = next;
     setDrafts(next);
@@ -104,7 +105,8 @@ export function GymConflicts({ lang, store, gyms, state, select }: {
           "Зала больше нет в списке. Здесь можно скопировать несохранённые изменения.")}</p>
         {entry.inventory && <Copy title={T("Equipment draft", "Черновик оборудования")} value={entry.inventory.value} />}
         {entry.notes && <Copy title={T("Notes draft", "Черновик заметок")} value={entry.notes.text} />}
-        <button type="button" className="fit-button quiet" onClick={() => state.update(id, entry.name, { notes: undefined, inventory: undefined })}>
+        {entry.rename && <Copy title={T("New name", "Новое название")} value={entry.rename.text} />}
+        <button type="button" className="fit-button quiet" onClick={() => state.update(id, entry.name, { notes: undefined, inventory: undefined, rename: undefined })}>
           {T("Discard draft", "Удалить черновик")}</button>
       </section>)}
     {store.gymConflicts().map(c => <Review key={c.token + c.stamp} conflict={c} lang={lang} store={store} />)}

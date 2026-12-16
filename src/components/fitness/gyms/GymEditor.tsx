@@ -31,43 +31,58 @@ type Props = DraftProps & {
   onDelete: (expected: Gym) => boolean;
 };
 
-function GymHeader({ lang, gym, isActive, canWrite, write, onUse }: Pick<Props, "lang" | "gym" | "isActive" | "canWrite" | "write" | "onUse">) {
+function GymHeader({ lang, gym, isActive, canWrite, write, onUse, draft, edit }: DraftProps & Pick<Props, "lang" | "gym" | "isActive" | "canWrite" | "write" | "onUse">) {
   const T = tr(lang);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const rename = draft?.rename;
+  const stale = !!rename && rename.original !== gym.name;
   return (
     <div className="fit-gym-head">
       <div className="fit-gym-title">
         <h2 id="fit-gym-name">{gym.name}</h2>
-        {canWrite && draft == null ? (
-          <button type="button" className="fit-gym-link" data-testid="gym-rename" onClick={() => setDraft(gym.name)}>
+        {canWrite && !rename ? (
+          <button type="button" className="fit-gym-link" data-testid="gym-rename" onClick={() => {
+            setFailed(false);
+            edit({ rename: { original: gym.name, text: gym.name } });
+          }}>
             {T("Rename", "Переименовать")}
           </button>
         ) : null}
       </div>
-      {draft != null && canWrite ? (
+      {rename && canWrite ? (
         <form
           className="fit-gym-form"
           onSubmit={(e) => {
             e.preventDefault();
-            write((g, now) => renameGym(g, draft, now));
-            setDraft(null);
+            if (stale) return;
+            let identical = false;
+            const saved = write((g, now) => {
+              if (g.name !== rename.original) return g;
+              const next = renameGym(g, rename.text, now);
+              identical = next === g;
+              return next;
+            });
+            if (saved || identical) edit({ rename: undefined });
+            else setFailed(true);
           }}
         >
           <label className="fit-gym-field">
             <span>{T("New name", "Новое название")}</span>
             <input
               type="text"
-              value={draft}
+              value={rename.text}
               maxLength={60}
               autoComplete="off"
               enterKeyHint="done"
               data-testid="gym-rename-input"
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => edit({ rename: { ...rename, text: e.target.value } })}
             />
           </label>
           <div className="fit-gym-actions">
-            <button type="submit" className="fit-button" disabled={!draft.trim()}>{T("Save", "Сохранить")}</button>
-            <button type="button" className="fit-button quiet" onClick={() => setDraft(null)}>{T("Cancel", "Отмена")}</button>
+            {(stale || failed) && <p role="alert">{T("The name changed or could not be saved. Your draft is here.",
+              "Название изменилось или его не удалось сохранить. Черновик здесь.")}</p>}
+            <button type="submit" className="fit-button" data-testid="gym-rename-save" disabled={stale || !rename.text.trim()}>{T("Save", "Сохранить")}</button>
+            <button type="button" className="fit-button quiet" onClick={() => edit({ rename: undefined })}>{T("Cancel", "Отмена")}</button>
           </div>
         </form>
       ) : null}
@@ -130,7 +145,7 @@ export function GymEditor({ lang, gym, catalog, groups, program, preview, isActi
   const section = { lang, gym, catalog, plan, canWrite, write };
   return (
     <section className="fit-card fit-gym-editor" aria-labelledby="fit-gym-name" data-gym-id={gym.id}>
-      <GymHeader lang={lang} gym={gym} isActive={isActive} canWrite={canWrite} write={write} onUse={onUse} />
+      <GymHeader lang={lang} gym={gym} isActive={isActive} canWrite={canWrite} write={write} onUse={onUse} draft={draft} edit={edit} />
       <a className="fit-gym-jump" href="#fit-gym-plan">
         {plan.changed
           ? T(`Your plan here: ${plan.changed} ${plan.changed === 1 ? "swap" : "swaps"} ↓`, `Ваш план здесь: замен ${plan.changed} ↓`)

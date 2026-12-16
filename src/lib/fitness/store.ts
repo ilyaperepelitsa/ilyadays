@@ -201,7 +201,7 @@ type PushResult = {
   systemic?: boolean;
 };
 type Answer = { data: unknown; error: PgError | null; status?: number };
-type PullResult = { table: Table; rows: unknown[]; maxAt: string | null; found: boolean; profileDetails?: StoreStatus["profileDetails"]; error: PgError | null };
+type PullResult = { table: Table; rows: unknown[]; maxAt: string | null; found: boolean; partial?: boolean; profileDetails?: StoreStatus["profileDetails"]; error: PgError | null };
 type Cursor = { user: string; at: string | null; fullAt: string };
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -443,19 +443,34 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     const k = keys();
     let changed = false;
     const rawOutbox = read(k.outbox);
+    const priorGyms = mode === "synced" ? outbox.filter(e => e.table === "gyms" && mine(e)) : [];
     if (rawOutbox !== storedOutboxRaw) {
       storedOutboxRaw = rawOutbox;
       outbox = parseOutbox(rawOutbox);
       changed = true;
     }
     const raw = read(k.snapshot);
-    if (raw && raw !== storedSnapshotRaw) {
+    if (raw && (raw !== storedSnapshotRaw || (changed && priorGyms.length > 0))) {
       const other = parseSnapshot(raw);
       if (other.user === snapshotUser) {
-        storedSnapshotRaw = raw;
-        snapshot = withPending(other.snapshot, snapshot.pending);
+        if (raw !== storedSnapshotRaw) {
+          storedSnapshotRaw = raw;
+          snapshot = withPending(other.snapshot, snapshot.pending);
+        } else {
+          // An acknowledged rebase can arrive one event before queue settlement.
+          for (const old of priorGyms) {
+            if (outbox.some(e => e.table === "gyms" && e.id === old.id && mine(e))) continue;
+            const saved = other.snapshot.gyms[old.id];
+            snapshot = saved ? applyUpsert(snapshot, "gyms", saved) : applyRemove(snapshot, "gyms", old.id);
+          }
+        }
         changed = true;
       }
+    }
+    // The other tab may have persisted only its queue (for example, a quota
+    // error on the larger snapshot). Never use the older copy as an edit base.
+    if (changed && mode === "synced") {
+      snapshot = overlayOutbox(snapshot, outbox.filter(e => e.table === "gyms" && mine(e)));
     }
     return changed;
   }
@@ -1154,7 +1169,10 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
         from += data.length;
         if (table === "gyms") {
           // Never use a truncated, changing or partial result as evidence of deletion.
-          if (r.count == null || from > r.count || (from < r.count && (!data.length || page + 1 === MAX_PAGES))) {
+          // A proxy may omit Content-Range. Show observed rows but never use
+          // such a response to prune a cached gym.
+          if (r.count == null) return { table, rows, maxAt, found: true, partial: true, error: null };
+          if (from > r.count || (from < r.count && (!data.length || page + 1 === MAX_PAGES))) {
             throw new Error("Incomplete gym list");
           }
           if (from === r.count && new Set((rows as Gym[]).map(g => g.id)).size !== from) throw new Error("Duplicate gym page");
@@ -1215,7 +1233,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
           failure ??= r.error;
           continue;
         }
-        complete.push(r.table);
+        if (!r.partial) complete.push(r.table);
         at = maxIso(at, r.maxAt);
         if (r.table === "settings") {
           remote.settings = (r.rows[0] as Settings | undefined) ?? null;
@@ -1234,7 +1252,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
           // Legacy local-only rows have never been acknowledged by this server.
           if (kind === "synced" && !known.has(id) && !remote.gyms[id]) protect.add("gyms:" + id);
         }
-        prune.push("gyms");
+        if (complete.includes("gyms")) prune.push("gyms");
       }
       let merged = mergeRemote(snapshot, remote, { protect, prune, authoritativeGyms: true });
       if (remote.gyms && kind === "synced") {
@@ -1462,10 +1480,9 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       expected_spec: prior?.spec ?? null, next_spec: saved,
     });
     if (gen !== generation) return { error: gymConflict };
-    // A returned false is a definite rejection. A failed connection is ambiguous.
-    if (answer.data === false || (answer.error && answer.status >= 400 && answer.status < 500)) {
-      setGymMeta(entry, { gymFlight: undefined });
-    }
+    // A rejection describes only this request. Another tab may have sent the
+    // same operation and lost its success response. Retain the submitted value
+    // until we see it on the server or the user reviews the conflict.
     if (answer.error?.code === "PGRST202") return { error: { code: "gym-upgrade", message: "Gym sync needs the database upgrade." } };
     if (answer.error) return { error: { ...answer.error, status: answer.status } };
     if (answer.data !== true) return { error: gymConflict };
@@ -1496,7 +1513,8 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       if (pending) {
         if (entryTag(pending) === entryTag(entry)) {
           commit(serverGym(entry.id, saved ?? null));
-        } else if (saved && sameValue(pending.gymBase, entry.gymBase) && !pending.gymConflict) {
+        } else if (saved && sameValue(pending.gymBase, entry.gymBase) && !pending.gymConflict &&
+            sameValue(pending.gymFlight?.draft, entry.row) && sameValue(pending.gymFlight?.saved, saved)) {
           // Another edit arrived in flight. Carry its delta over the acknowledged version.
           const newer = pending.kind === "upsert" ? rebaseGym(entry.row, pending.row, saved) : null;
           if (newer || (pending.kind === "remove" && sameValue(entry.row, saved))) {
