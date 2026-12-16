@@ -15,7 +15,7 @@ import type { Lang, PlannedSession, Program, Text2 } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { pick, pluralRu, t2 } from "@/lib/fitness/i18n";
 import { EXERCISES, GROUPS, exerciseById } from "@/lib/fitness/catalog.mjs";
-import type { GymMix } from "@/lib/fitness/gym-options.mjs";
+import { blockedGymSwaps, draftGymRefs, type DraftGymRef, type GymMix } from "@/lib/fitness/gym-options.mjs";
 import { inventoryView } from "@/lib/fitness/gyms-core.mjs";
 import { GOAL_MODES, newId } from "@/lib/fitness/templates.mjs";
 import { deloadDue, weeklySets, weeklySetsTarget } from "@/lib/fitness/progression.mjs";
@@ -44,7 +44,7 @@ const EPOCH = "1970-01-01T00:00:00.000Z";
 
 /* ------------------------------------------------------------------ the editor */
 
-type Draft = { base: Program; program: Program };
+type Draft = { base: Program; program: Program; matrix: DraftGymRef[] };
 
 function Volume({ lang, program }: { lang: Lang; program: Program }) {
   const sets = useMemo(() => weeklySets(program), [program]);
@@ -111,13 +111,13 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
     // once, when the page can first edit: state derived during render, so the draft is there on the first editable paint
     setRestored(true);
     const kept = readProgramDraft(account, saved);
-    if (kept) setDraft({ base: saved, program: kept });
+    if (kept) setDraft({ base: saved, program: kept.program, matrix: draftGymRefs(saved, kept.program, kept.matrix) });
   }
   useEffect(() => {
     if (mode === "loading") return;
     if (!account) clearProgramDraft(); // read-only (signed out): nobody's draft stays behind in this tab
     else if (!restored) return; // not looked at yet: keep what is stored
-    else if (draft && dirty) writeProgramDraft(account, draft.base, draft.program);
+    else if (draft && dirty) writeProgramDraft(account, draft.base, draft.program, draft.matrix);
     else clearProgramDraft(); // saved, discarded, or the stored one no longer fits this account / program
   }, [mode, account, restored, draft, dirty]);
 
@@ -144,7 +144,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
   const nextDay = nextKey ? program.days.find((d) => d.key === nextKey) : undefined;
   const block = now != null && !isDefaultProgram(program) && program.createdAt !== EPOCH ? deloadDue(program, snapshot.sessions, now) : null;
 
-  const edit: Edit = (fn) => {
+  const edit = (fn: Parameters<Edit>[0], preview: GymMix | null = null) => {
     if (!editable) return;
     const at = new Date().toISOString();
     setFlash("");
@@ -152,7 +152,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
       const base = d?.base ?? saved;
       const cur = d?.program ?? saved;
       const next = fn(cur, at);
-      return next === cur ? d : { base, program: next };
+      return next === cur ? d : { base, program: next, matrix: draftGymRefs(base, next, d?.matrix, preview) };
     });
   };
 
@@ -167,8 +167,10 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
     return row;
   };
 
+  const blocked = blockedGymSwaps(snapshot.gyms, draft?.matrix);
   const save = () => {
     if (!draft || !dirty || !editable || emptyDays.length > 0 || stale) return;
+    if (blockedGymSwaps(store.getSnapshot().gyms, draft.matrix).length) return;
     const at = new Date().toISOString();
     const row = writeProgram(draft.program, at);
     store.upsert("adjustments", manualAdjustmentRow({ now: at, before: isSaved ? saved : null, after: row, lines: lines.map((l) => l.text) }));
@@ -245,7 +247,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
         ) : null}
       </section>
       <GymCoverage lang={lang} program={program} saved={dirty ? saved : undefined} editable={editable} exercises={EXERCISES}
-        mix={mix} setMix={setMix} onEdit={editable && !stale ? edit : undefined} />
+        mix={mix} setMix={setMix} onEdit={editable && !stale ? fn => edit(fn, mix) : undefined} />
       <button type="button" className="fit-button quiet fpr-settings-toggle" data-testid="program-settings-toggle" aria-expanded={showSettings} aria-controls="fpr-settings" onClick={() => setShowSettings(!showSettings)}><ActionIcon name="edit" />{showSettings ? pick(lang, "Close plan settings", "Закрыть настройки плана") : pick(lang, "Plan settings", "Настройки плана")}</button>
       {emptyDays.length ? <p className="fit-note warn" role="status" data-testid="empty-plan-days">{pick(lang, `Add an exercise to each empty day before saving: ${emptyDays.map((d) => d.key).join(", ")}.`, `Добавьте упражнение в каждый пустой день перед сохранением: ${emptyDays.map((d) => d.key).join(", ")}.`)}</p> : null}
       <div className="fpr-workspace">
@@ -313,6 +315,11 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
       ) : null}
       {dirty ? (
         <div className="fpr-savebar" role="region" aria-label={pick(lang, "Unsaved changes", "Несохранённые изменения")}>
+          {blocked.length > 0 && <p className="fpr-preview-notice" role="alert">
+            {pick(lang, "Change these swaps before saving. The equipment is marked missing or the gym was removed.",
+              "Измените замены перед сохранением. Оборудование отмечено как отсутствующее или зал удалён.")}
+            {" "}{blocked.map(r => [r.slotId, snapshot.gyms[r.gymId]?.name].filter(Boolean).join(" · ")).join(", ")}
+          </p>}
           {mix && <p className="fpr-preview-notice">{pick(lang,
             "Save excludes the matrix preview until you add it to the draft.",
             "Чтобы сохранить замены из матрицы, сначала добавьте их в черновик.")}</p>}
@@ -333,7 +340,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
             <button type="button" className="fit-button ghost" data-testid="program-discard" onClick={() => setDraft(null)}>
               {pick(lang, "Discard", "Отменить")}
             </button>
-            <button type="button" className="fit-button" data-testid="program-save" disabled={emptyDays.length > 0 || stale} onClick={save}>
+            <button type="button" className="fit-button" data-testid="program-save" disabled={emptyDays.length > 0 || stale || blocked.length > 0} onClick={save}>
               {mix ? pick(lang, "Save draft only", "Только черновик") : pick(lang, "Save", "Сохранить")}
             </button>
           </div>

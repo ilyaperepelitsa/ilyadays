@@ -3,7 +3,7 @@ import type { Gym, Lang, Program } from "@/lib/fitness/types";
 import { pick, t2 } from "@/lib/fitness/i18n";
 import { equipmentLabel } from "@/lib/fitness/catalog-core.mjs";
 import { categoriesForExercise } from "@/lib/fitness/equipment-categories.mjs";
-import { compareGymOptions, gymOverride, previewGymMix, type GymChoice, type GymMix } from "@/lib/fitness/gym-options.mjs";
+import { compareGymOptions, gymOverride, gymSetup, previewGymMix, reviewSetup, type GymChoice, type GymMix } from "@/lib/fitness/gym-options.mjs";
 import { LEGS_TEMPLATE_ID, TEMPLATES } from "@/lib/fitness/templates.mjs";
 import { exerciseName } from "@/lib/fitness/tracker.mjs";
 import { EquipmentEvidence } from "./EquipmentEvidence";
@@ -24,19 +24,26 @@ function setup(option: Option, lang: Lang) {
   return names.join(pick(lang, " or ", " или ")) || (option.equipment && equipmentLabel(option.equipment, lang));
 }
 
-function Evidence({ lang, match, id, open }: { lang: Lang; match: Match; id: string; open: boolean }) {
-  const { gym, evidence, available, items, checks, mark } = match;
-  const labels = {
+function evidenceLabel(lang: Lang, evidence: Match["evidence"]) {
+  return {
     has: pick(lang, "Confirmed", "Подтверждено"),
     probable: pick(lang, "Probable", "Вероятно"),
     unknown: pick(lang, "Unverified", "Не проверено"),
     missing: pick(lang, "Missing", "Нет"),
     free: pick(lang, "No equipment", "Без оборудования"),
-  };
-  const badge = <span className="fpr-mx-badge" data-state={evidence}>
+  }[evidence];
+}
+
+function Badge({ lang, evidence }: { lang: Lang; evidence: Match["evidence"] }) {
+  return <span className="fpr-mx-badge" data-state={evidence}>
     <span aria-hidden="true">{{ has: "✓", probable: "≈", unknown: "?", missing: "×", free: "○" }[evidence]}</span>
-    {labels[evidence]}
+    {evidenceLabel(lang, evidence)}
   </span>;
+}
+
+function Evidence({ lang, match, id, open }: { lang: Lang; match: Match; id: string; open: boolean }) {
+  const { gym, evidence, available, items, checks, mark } = match;
+  const badge = <Badge lang={lang} evidence={evidence} />;
   return <td data-testid="option-match" data-gym-id={gym.id} data-state={evidence}>
     <span className="fpr-visually-hidden">{gym.name}</span>
     {open && mark !== "free" && (items.length > 0 || checks.length > 0) ?
@@ -62,7 +69,7 @@ function SlotOptions({ row, lang, expandAll, focused, startDay, selected, taken,
   const score = (a: Option) => a.matches.some(m => m.feasible) ? 0
     : a.matches.some(m => m.evidence === "probable") ? 1 : 2;
   const sorted = [...alternatives].sort((a, b) => score(a) - score(b));
-  const count = sorted.filter(a => score(a) === 0 && !taken.has(a.id)).length;
+  const count = sorted.filter(a => a.matches.some(m => m.previewable) && !taken.has(a.id)).length;
   const chosen = alternatives.find(a => a.id === selected);
   const shown = !open && chosen ? chosen : direct;
   const name = (opt: Option) => exerciseName(opt.id, lang);
@@ -76,7 +83,7 @@ function SlotOptions({ row, lang, expandAll, focused, startDay, selected, taken,
           {name(shown)}
           <small>{chosen && !open ? pick(lang, "In preview", "В просмотре") : setup(direct, lang)}</small>
           {count > 0 && <small className="fpr-mx-hint">
-            {focused ? pick(lang, "Usable swaps", "Доступные замены") : pick(lang, "Swaps across gyms", "Замены по залам")} · {count}
+            {pick(lang, "Options to preview", "Варианты для просмотра")} · {count}
           </small>}
         </button>
       </th>
@@ -93,10 +100,13 @@ function SlotOptions({ row, lang, expandAll, focused, startDay, selected, taken,
           {taken.has(a.id) && <small className="fpr-mx-conflict">
             {pick(lang, "Same day", "Повтор в этот день")} · {taken.get(a.id)}
           </small>}
-          {choose && focused && a.matches[0].feasible && (!taken.has(a.id) || selected === a.id) &&
+          {choose && focused && (selected === a.id || (a.matches[0].previewable && !taken.has(a.id))) &&
             <button className="fpr-mx-action" type="button" data-testid="preview-swap"
-              aria-pressed={selected === a.id} aria-label={pick(lang, "Preview swap", "Примерить замену") + " · " + slotId + " · " + name(a)}
-              onClick={() => choose({ dayKey, slotId, from: direct.id, to: a.id })}>
+              aria-pressed={selected === a.id}
+              aria-label={[selected === a.id ? pick(lang, "Undo", "Отменить") : pick(lang, "Preview swap", "Примерить замену"),
+                slotId, name(a), evidenceLabel(lang, a.matches[0].evidence)].join(" · ")}
+              onClick={() => choose({ dayKey, slotId, from: direct.id, to: a.id,
+                reviewed: reviewSetup(a.matches[0]) })}>
               {selected === a.id ? pick(lang, "✓ Undo", "✓ Отменить") : pick(lang, "Preview", "Примерить")}
             </button>}
         </th>
@@ -122,6 +132,13 @@ export function GymOptions({ lang, program, saved, gyms, onEdit, activeId, mix, 
   const days = [...new Map(rows.map(row => [row.dayKey, row])).values()];
   const day = days.find(d => d.dayKey === dayKey);
   const shown = day ? rows.filter(row => row.dayKey === day.dayKey) : rows;
+  // Keep uncertainty visible after "Add to draft", including restored editor drafts.
+  // Recompute for the focused gym rather than annotating a program or inventory record.
+  const toCheck = gym && saved && !selection ? shown.filter(row => {
+    const previous = saved.days.find(d => d.key === row.dayKey)?.slots.find(s => s.slotId === row.slotId);
+    const match = row.direct.matches[0];
+    return previous && previous.exerciseId !== row.direct.id && (match.uncertain || !match.available);
+  }) : [];
   const target = gyms.find(g => g.id === mix?.gymId);
   const reviewing = !selection && !!gym && (!mix || target === gym);
   const candidate = useMemo(() => mix && target ? previewGymMix(program, target, mix, program.updatedAt) : null,
@@ -177,17 +194,33 @@ export function GymOptions({ lang, program, saved, gyms, onEdit, activeId, mix, 
         selection || !onEdit ? t("Read-only preview.", "Только просмотр.") :
         !gym ? t("Select a gym column to preview swaps. Your active gym stays the same.",
           "Выберите столбец для просмотра замен. Текущий зал не изменится.") :
-        t("Expand an exercise to try confirmed or equipment-free alternatives. Only Save changes your program.",
-          "Раскройте упражнение для выбора подтверждённых замен или вариантов без оборудования. Программа изменится только после сохранения.")}</p>
-      <p className="fit-muted">{t("Evidence may be historical. Unverified means more information is needed. Only explicit absences show as missing.",
-        "Данные могут устареть. Непроверенные позиции требуют уточнения. «Нет» означает явно отмеченное отсутствие.")}</p>
+        t("Expand an exercise to preview swaps. Check probable and unverified setups at the gym. Missing items can’t be selected.",
+          "Раскройте упражнение для выбора замен. Проверьте вероятные и непроверенные варианты в зале. Если отмечено «Нет», выбрать замену нельзя.")}</p>
+      <p className="fit-muted">{t("Evidence may be historical. Previewing or saving a swap never confirms equipment or changes your active gym.",
+        "Данные могут устареть. Просмотр и сохранение замены не подтверждают наличие оборудования и не меняют текущий зал.")}</p>
+      {gym && toCheck.length > 0 && <div className="fpr-mx-draft" data-testid="matrix-draft-checks" role="status">
+        <strong>{t("Draft", "Черновик")} · {gym.name}</strong>
+        {toCheck.map(row => <div className="fpr-mx-review" key={JSON.stringify([row.dayKey, row.slotId])}>
+          {row.slotId} · {exerciseName(row.direct.id, lang)}
+          <Badge lang={lang} evidence={row.direct.matches[0].evidence} />
+          {!row.direct.matches[0].available && row.direct.matches[0].evidence !== "missing" &&
+            t("Excluded by gym settings", "Исключено настройками зала")}
+        </div>)}
+      </div>}
       {mix && <section className="fpr-mx-preview" aria-label={t("Swap preview", "Просмотр замен")}>
         <strong aria-live="polite">{t("Preview", "Просмотр")} · {target?.name ?? t("Gym removed", "Зал удалён")} · {mix.choices.length}</strong>
         <ul>{mix.choices.map(c => {
+          const setup = target && gymSetup(target, c.to);
           const override = candidate && target && gymOverride(candidate, target, c);
           return <li key={JSON.stringify([c.dayKey, c.slotId])}>
             <span>{c.slotId} · {exerciseName(c.from, lang)} → <strong>{exerciseName(c.to, lang)}</strong>
-              {override && <small className="fpr-mx-conflict">{t("Train uses this gym’s preference", "Тренировка учитывает выбор зала")} · {exerciseName(override, lang)}</small>}
+              {setup && <span className="fpr-mx-review">
+                <Badge lang={lang} evidence={setup.evidence} />
+                {setup.uncertain && t("Check at the gym", "Проверьте в зале")}
+              </span>}
+              {setup && !setup.available && setup.evidence !== "missing" &&
+                <small className="fpr-mx-conflict">{t("Excluded by gym settings", "Исключено настройками зала")}</small>}
+              {override && <small className="fpr-mx-conflict">{t("Train would use", "На тренировке будет")} · {exerciseName(override, lang)}</small>}
             </span>
             <button type="button" className="fpr-mx-action" aria-label={t("Undo ", "Отменить ") + c.slotId}
               onClick={() => setMix(mix.choices.length === 1 ? null : { ...mix, choices: mix.choices.filter(x => x !== c) })}>
@@ -198,8 +231,8 @@ export function GymOptions({ lang, program, saved, gyms, onEdit, activeId, mix, 
         {program.id !== mix.programId ? <p role="alert">{t(
           "The saved program changed. Clear this preview and choose again.",
           "Сохранённая программа изменилась. Сбросьте просмотр и выберите замены заново.")}</p> :
-          !candidate ? <p role="alert">{t("Check for a repeated exercise on the same day or a change to the plan or equipment. Undo affected swaps.",
-          "Проверьте повторы в один день, изменения плана или оборудования. Отмените неподходящие замены.")}</p> :
+          !candidate ? <p role="alert">{t("Check for a repeated exercise or a change to the plan, evidence or gym settings. Undo the affected swap and preview it again.",
+          "Проверьте повторы и изменения плана, данных или настроек зала. Отмените затронутую замену и выберите её заново.")}</p> :
           !reviewing ? <button type="button" className="fpr-mx-action" onClick={() => { setTemplate(""); setGymId(mix.gymId); setDayKey(""); }}>
             {t("Return to preview", "К просмотру замен")}
           </button> :

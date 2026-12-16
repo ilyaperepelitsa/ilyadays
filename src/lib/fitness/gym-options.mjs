@@ -33,9 +33,12 @@ function match(gym, id) {
     items.some(item => item.confidence === "probable");
   /** @type {"free" | "missing" | "has" | "probable" | "unknown"} */
   const evidence = mark === "missing" ? mark : free ? "free" : probable ? "probable" : mark;
+  // Exploring an unverified setup is a program choice, never a gym mark.
+  const feasible = available && (evidence === "has" || evidence === "free");
+  const uncertain = evidence === "probable" || evidence === "unknown";
   return {
     gym, available, mark: free ? /** @type {const} */ ("free") : mark, items, evidence,
-    feasible: available && (evidence === "has" || evidence === "free"),
+    feasible, uncertain, previewable: feasible || uncertain,
     checks: !free && mark === "unknown" ? exerciseChecks(gym, id) : [],
   };
 }
@@ -64,8 +67,21 @@ export function compareGymOptions(program, gyms, templateId = "") {
   }));
 }
 
-/** @typedef {{dayKey:string, slotId:string, from:string, to:string}} GymChoice
+/** Ephemeral comparison only. Never copy observation details into a program or stored draft.
+ * @param {ReturnType<typeof match>} setup */
+export function reviewSetup({ evidence, available, items, checks }) {
+  return { evidence, available, details: JSON.stringify([items, checks]) };
+}
+
+/** @typedef {ReturnType<typeof reviewSetup>} ReviewedSetup
+ * @typedef {{dayKey:string, slotId:string, from:string, to:string, reviewed?:ReviewedSetup}} GymChoice
  * @typedef {{gymId:string, programId:string, choices:GymChoice[]}} GymMix */
+
+/** Read the current evidence for the original target even when browsing another gym.
+ * @param {Gym} gym @param {string} id */
+export function gymSetup(gym, id) {
+  return match(inventoryView(gym, { exercises: EXERCISES }), id);
+}
 
 /** Keep a preview tied to one gym and one version. Reject the whole mix if a slot,
  * preference or evidence changed, including rows hidden by a day filter.
@@ -78,8 +94,15 @@ export function previewGymMix(program, gym, mix, at) {
   let next = program;
   for (const change of mix.choices) {
     const row = rows.find(r => r.dayKey === change.dayKey && r.slotId === change.slotId);
-    if (!row || used.has(row) || row.direct.id !== change.from ||
-        !row.alternatives.some(a => a.id === change.to && a.matches[0].feasible)) return null;
+    if (!row || used.has(row) || row.direct.id !== change.from) return null;
+    const setup = row.alternatives.find(a => a.id === change.to)?.matches[0];
+    if (!setup?.previewable) return null;
+    // Require a deliberate preview of the current evidence. A previously confirmed
+    // selection cannot silently become an uncertain one on the way to the draft.
+    const seen = change.reviewed;
+    if (!seen && setup.uncertain) return null;
+    if (seen && (seen.evidence !== setup.evidence || seen.available !== setup.available ||
+        seen.details !== reviewSetup(setup).details)) return null;
     used.add(row);
     next = swapSlot(next, row.dayKey, row.slotId, change.to, at);
   }
@@ -93,7 +116,7 @@ export function previewGymMix(program, gym, mix, at) {
 }
 
 /** A program edit never rewrites the gym's own preferences. Surface the exercise
- * Train will actually resolve when the gym has a higher-priority preference.
+ * Train will actually resolve when gym settings cause a substitution.
  * @param {Program} candidate @param {Gym} gym @param {GymChoice} change */
 export function gymOverride(candidate, gym, change) {
   const slot = candidate.days.find(d => d.key === change.dayKey)?.slots.find(s => s.slotId === change.slotId);
@@ -101,4 +124,23 @@ export function gymOverride(candidate, gym, change) {
   const view = inventoryView(gym, { exercises: EXERCISES });
   const actual = resolveExercise(slot, view, undefined, candidate);
   return actual !== slot.exerciseId ? actual : null;
+}
+
+/** Only slot and gym references follow a swap through the tab's existing draft.
+ * @typedef {{gymId: string, dayKey: string, slotId: string, to: string}} DraftGymRef
+ * @param {Program} base @param {Program} next @param {DraftGymRef[]} [prior]
+ * @param {GymMix|null} [mix] @returns {DraftGymRef[]} */
+export function draftGymRefs(base, next, prior = [], mix = null) {
+  const added = mix?.choices.map(({ dayKey, slotId, to }) => ({ dayKey, slotId, to, gymId: mix.gymId })) ?? [];
+  return [...prior, ...added].filter(({ dayKey, slotId, to }) => {
+    const slot = next.days.find(d => d.key === dayKey)?.slots.find(s => s.slotId === slotId);
+    const original = base.days.find(d => d.key === dayKey)?.slots.find(s => s.slotId === slotId);
+    return slot?.exerciseId === to && original?.exerciseId !== to;
+  });
+}
+
+/** Check every draft day, regardless of which gym or filter is open.
+ * @param {Record<string,Gym>} gyms @param {DraftGymRef[]} [refs] */
+export function blockedGymSwaps(gyms, refs = []) {
+  return refs.filter(ref => !gyms[ref.gymId] || gyms[ref.gymId].missing.includes(ref.to));
 }

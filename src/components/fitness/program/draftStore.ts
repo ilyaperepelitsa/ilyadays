@@ -4,10 +4,12 @@
  * One draft per tab, tied to the account that made it and to the saved program it started from: it comes back only
  * for that account while that program is still the saved one. Every storage access is wrapped (private windows).
  */
+import type { DraftGymRef } from "@/lib/fitness/gym-options.mjs";
 import type { Program } from "@/lib/fitness/types";
 
 const KEY = "ilyadays-fitness:program-draft";
-type Stored = { v: 1; account: string; baseId: string; baseUpdatedAt: string; program: Program };
+type TabDraft = { program: Program; matrix?: DraftGymRef[] };
+type Stored = TabDraft & { v: 1; account: string; baseId: string; baseUpdatedAt: string };
 
 function read(): Stored | null {
   try {
@@ -24,14 +26,17 @@ function read(): Stored | null {
 }
 
 /** The draft `account` left on `base`, or null (none, another account's, or the saved program has changed since). */
-export function readProgramDraft(account: string, base: Program): Program | null {
+export function readProgramDraft(account: string, base: Program): TabDraft | null {
   const s = read();
-  return s && s.account === account && s.baseId === base.id && s.baseUpdatedAt === base.updatedAt ? s.program : null;
+  if (!s || s.account !== account || s.baseId !== base.id || s.baseUpdatedAt !== base.updatedAt) return null;
+  const matrix = Array.isArray(s.matrix) ? s.matrix.filter(r =>
+    r && [r.dayKey, r.slotId, r.gymId, r.to].every(x => typeof x === "string")) : [];
+  return { program: s.program, matrix };
 }
 
-export function writeProgramDraft(account: string, base: Program, program: Program) {
+export function writeProgramDraft(account: string, base: Program, program: Program, matrix?: DraftGymRef[]) {
   try {
-    const value: Stored = { v: 1, account, baseId: base.id, baseUpdatedAt: base.updatedAt, program };
+    const value: Stored = { v: 1, account, baseId: base.id, baseUpdatedAt: base.updatedAt, program, matrix };
     window.sessionStorage.setItem(KEY, JSON.stringify(value));
   } catch {
     // blocked or full: the draft lives in memory for this page, as before

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES, exerciseById } from '../../src/lib/fitness/catalog.mjs';
-import { compareGymOptions, gymOverride, previewGymMix, previewProgram } from '../../src/lib/fitness/gym-options.mjs';
+import { blockedGymSwaps, compareGymOptions, draftGymRefs, gymOverride, gymSetup, previewGymMix, previewProgram, reviewSetup } from '../../src/lib/fitness/gym-options.mjs';
 import { EQUIPMENT_GROUPS, categoryById, categoriesForExercise, supportedExercises, unlinkExercise } from '../../src/lib/fitness/equipment-categories.mjs';
 import { fromRemote, toRemote } from '../../src/lib/fitness/store-core.mjs';
 import { inventoryItems, removeItem, saveItem } from '../../src/lib/fitness/gym-inventory.mjs';
@@ -277,6 +277,7 @@ test('probable, questioned, strict, legacy, explicitly absent and no-equipment c
   const press = alt(row, id);
   assert.deepEqual(press.matches.map(m => m.evidence),
     ['probable', 'unknown', 'has', 'missing', 'has', 'unknown', 'unknown', 'unknown']);
+  assert.deepEqual(press.matches.map(m => m.previewable), [true, true, true, false, true, true, true, true]);
   assert.deepEqual(press.matches.map(m => m.feasible), [false, false, true, false, true, false, false, false]);
   const free = alt(row, 'push-up').matches;
   assert.equal(free[0].evidence, 'free');
@@ -331,4 +332,108 @@ test('preview warns about Train preferences without applying them to the plan or
   assert.equal(gymOverride(candidate, setAvailability(preference, preference.preferred.A1, 'missing', now), floor), null);
   assert.equal(candidate.days[0].slots[0].exerciseId, 'push-up');
   assert.deepEqual(preference.preferred, { A1: 'plate-loaded-chest-press' });
+});
+
+// Simulate the evidence snapshot on the Preview button, not a new availability mark.
+function reviewAt(g, ...choices) {
+  const rows = compareGymOptions(current, [g]);
+  return { ...mix, gymId: g.id, choices: choices.map(c => {
+    return { ...c, reviewed: reviewSetup(alt(slot(rows, c.slotId), c.to).matches[0]) };
+  }) };
+}
+
+test('uncertain previews mix with confirmed choices across days and never grant equipment coverage', () => {
+  const likely = saveItem(gym, { ...sample, confidence: 'probable', source: 'Synthetic observation' }, now);
+  const g = setAvailability(likely, pickPull.to, 'has', now);
+  const batch = reviewAt(g, pickPress, pickFly, pickPull);
+  const snapshot = structuredClone({ g, current, batch });
+  const before = gymCoverage(current, g);
+  const draft = previewGymMix(current, g, batch, now);
+  assert.deepEqual(programDiff(current, draft).filter(l => l.kind === 'swap').map(l => l.slotId), ['A1', 'A3', 'B1']);
+  const rows = compareGymOptions(draft, [g]);
+  assert.deepEqual(batch.choices.map(c => slot(rows, c.slotId).direct.matches[0].evidence), ['probable', 'unknown', 'has']);
+  for (const c of [pickPress, pickFly]) {
+    const m = gymSetup(g, c.to);
+    assert.ok(m.uncertain && m.previewable && !m.feasible);
+    assert.equal(m.mark, 'unknown');
+    assert.equal(gymCoverage(draft, g).rows.find(r => r.id === c.to).mark, 'unknown');
+  }
+  assert.deepEqual(gymCoverage(current, g), before);
+  assert.deepEqual({ g, current, batch }, snapshot);
+});
+
+test('a strict checklist can restrict Train without blocking tentative previews or becoming an absence', () => {
+  const strict = setAvailability(setChecklist(gym, true, now), 'machine-chest-press', 'has', now);
+  for (const g of [strict, saveItem(strict, { ...sample, confidence: 'probable' }, now)]) {
+    const old = structuredClone(g);
+    const choice = reviewAt(g, pickPress);
+    const m = gymSetup(g, pickPress.to);
+    assert.equal(m.available, false);
+    assert.equal(m.previewable, true);
+    assert.equal(m.feasible, false);
+    assert.equal(m.evidence, g === strict ? 'unknown' : 'probable');
+    const draft = previewGymMix(current, g, choice, now);
+    assert.equal(draft.days[0].slots[0].exerciseId, pickPress.to);
+    assert.equal(gymOverride(draft, g, pickPress), 'machine-chest-press');
+    assert.deepEqual(g, old);
+  }
+});
+
+test('a missing setup cannot be selected even with an explicit preview, including equipment-free movements', () => {
+  for (const c of [pickPress, { ...pickPress, to: 'push-up' }]) {
+    const blocked = setAvailability(targetGym, c.to, 'missing', now);
+    assert.equal(gymSetup(blocked, c.to).evidence, 'missing');
+    assert.equal(gymSetup(blocked, c.to).previewable, false);
+    assert.equal(previewGymMix(current, blocked, reviewAt(blocked, c), now), null);
+    assert.equal(previewGymMix(current, blocked, reviewAt(gym, c), now), null);
+  }
+});
+
+test('a stale preview stops the whole mix until the changed evidence or checklist is reviewed again', () => {
+  const likely = saveItem(gym, { ...sample, confidence: 'probable' }, now);
+  const prior = reviewAt(likely, pickPull, pickPress);
+  const questioned = setAvailability(likely, pickPress.to, 'unknown', now);
+  assert.equal(gymSetup(questioned, pickPress.to).evidence, 'unknown');
+  for (const changed of [questioned, setChecklist(likely, true, now), saveItem(likely, sample, now)]) {
+    assert.equal(previewGymMix(current, changed, prior, now), null);
+    assert.ok(previewGymMix(current, changed, reviewAt(changed, pickPull, pickPress), now));
+  }
+  const stale = reviewAt(targetGym, pickPress);
+  assert.equal(previewGymMix(current, likely, stale, now), null);
+  assert.equal(previewGymMix(current, gym, stale, now), null);
+});
+
+test('replacing a probable observation with a different source requires a fresh preview', () => {
+  const item = { ...sample, confidence: 'probable', source: 'Synthetic source A' };
+  const first = saveItem(gym, item, now);
+  const next = saveItem(first, { ...item, source: 'Synthetic source B' }, now);
+  const prior = reviewAt(first, pickPress);
+  assert.equal(gymSetup(next, pickPress.to).evidence, 'probable');
+  assert.equal(previewGymMix(current, next, prior, now), null);
+  assert.ok(previewGymMix(current, next, reviewAt(next, pickPress), now));
+  assert.ok(previewGymMix(current, setAvailability(first, 'pec-deck', 'missing', now), prior, now));
+});
+
+test('draft references recheck missing equipment across gyms without storing evidence or affecting manual edits', () => {
+  const first = saveItem(gym, { ...sample, confidence: 'probable', source: 'Synthetic fixture' }, now);
+  const a = reviewAt(first, pickPress);
+  const b = reviewAt(second, pickPull);
+  const one = previewGymMix(current, first, a, now);
+  const two = previewGymMix(one, second, b, now);
+  const refs = draftGymRefs(current, two, draftGymRefs(current, one, [], a), b);
+  assert.deepEqual(refs, [
+    { gymId: first.id, dayKey: 'A', slotId: 'A1', to: pickPress.to },
+    { gymId: second.id, dayKey: 'B', slotId: 'B1', to: pickPull.to },
+  ]);
+  const gyms = { [first.id]: first, [second.id]: second };
+  assert.deepEqual(blockedGymSwaps(gyms, refs), []);
+  const absent = { ...gyms, [second.id]: setAvailability(second, pickPull.to, 'missing', now) };
+  assert.deepEqual(blockedGymSwaps(absent, refs), [refs[1]]);
+  assert.deepEqual(blockedGymSwaps({ [first.id]: first }, refs), [refs[1]]);
+  const edited = swapSlot(two, 'B', 'B1', 'chin-up', now);
+  const manual = draftGymRefs(current, edited, refs);
+  assert.deepEqual(manual, [refs[0]]);
+  assert.deepEqual(blockedGymSwaps(absent, manual), []);
+  assert.deepEqual(draftGymRefs(current, current, refs), []);
+  assert.deepEqual(draftGymRefs(current, edited), []);
 });
