@@ -45,6 +45,47 @@
   .fit-seg.fpr-gym-filters button { font-size: .84rem; padding-inline: 3px; text-align: center; }
 }
 
+/* ---------- exercise options across gym inventories */
+.fpr-opt, .fpr-opt-fields, .fpr-opt-fields label, .fpr-opt-content, .fpr-opt-evidence {
+  display: grid; min-width: 0; gap: 10px; overflow-wrap: anywhere;
+}
+.fpr-opt-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.fpr-opt-fields label { gap: 4px; font: 600 .85rem var(--sans); }
+.fpr-opt-fields select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px; text-overflow: ellipsis;
+  background: var(--surface); color: var(--ink); font: 1rem var(--sans); border: 1px solid var(--line); border-radius: 10px;
+}
+.fpr-opt-slot { border-top: 1px solid var(--line); }
+.fpr-opt-toggle {
+  display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  color: var(--ink); font: inherit; padding: 13px 0; background: none; border: 0; text-align: left; cursor: pointer;
+}
+.fpr-opt-toggle:focus-visible, .fpr-opt-fields select:focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
+.fpr-opt-toggle[aria-expanded="true"] strong, .fpr-opt-arrow { color: var(--cool); }
+.fpr-opt-arrow { font: 600 1.25rem var(--sans); }
+.fpr-opt-id { border-radius: 9px; padding: 7px; color: var(--cool); background: var(--cool-soft); font-size: .85rem; font-weight: 700; }
+.fpr-opt-summary { display: flex; flex-wrap: wrap; gap: 1px 12px; margin-top: 4px; font: 600 .82rem/1.4 var(--sans); color: var(--cool); }
+.fpr-opt-summary [data-state="has"], .fpr-opt-state[data-state="has"] { color: var(--ok); }
+.fpr-opt-summary [data-state="missing"], .fpr-opt-state[data-state="missing"] { color: var(--accent); }
+.fpr-opt-summary [data-state="unknown"], .fpr-opt-state[data-state="unknown"] { color: var(--muted); }
+.fpr-opt-content { margin-bottom: 14px; }
+.fpr-opt-content h3, .fpr-opt-content h4 { margin: 0; font-size: .98rem; }
+.fpr-opt-content h3 { color: var(--cool); margin-top: 6px; }
+.fpr-opt-choice { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.fpr-opt-meta { display: block; grid-column: 1 / -1; color: var(--muted); font-size: .85rem; line-height: 1.4; }
+.fpr-opt-match {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 3px 10px;
+  border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: .9rem;
+}
+.fpr-opt-state { font: 650 .83rem/1.35 var(--sans); }
+.fpr-opt-evidence { grid-column: 1 / -1; gap: 4px; }
+@media (min-width: 800px) {
+  .fpr-opt-content { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .fpr-opt-content > :first-child, .fpr-opt-content h3 { grid-column: 1 / -1; }
+  .fpr-opt-content > :first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .fpr-opt-content > :first-child h4 { grid-column: 1 / -1; }
+}
+
 /* ---------- shared bits */
 .fpr-kv { margin: 12px 0; }
 /* phones: half and half, so a value such as "10 → 13 → 16" or "5 weeks + deload week" is not squeezed into a third */

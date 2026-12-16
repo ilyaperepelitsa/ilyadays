@@ -1,0 +1,249 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EXERCISES, exerciseById } from '../../src/lib/fitness/catalog.mjs';
+import { compareGymOptions, previewProgram } from '../../src/lib/fitness/gym-options.mjs';
+import { EQUIPMENT_GROUPS, categoryById, categoriesForExercise, supportedExercises, unlinkExercise } from '../../src/lib/fitness/equipment-categories.mjs';
+import { fromRemote, toRemote } from '../../src/lib/fitness/store-core.mjs';
+import { inventoryItems, removeItem, saveItem } from '../../src/lib/fitness/gym-inventory.mjs';
+import { newGym, setAvailability, setChecklist } from '../../src/lib/fitness/gyms.mjs';
+import { exerciseAllowed } from '../../src/lib/fitness/plan-preferences.mjs';
+import { defaultProgram, resetToTemplate, swapCandidates } from '../../src/lib/fitness/program-edit.mjs';
+import { TEMPLATES } from '../../src/lib/fitness/templates.mjs';
+import { gymCoverage, needsEquipment } from '../../src/lib/fitness/session.mjs';
+
+const now = '2026-01-01T00:00:00.000Z';
+const gym = newGym('Sample', now, 'gym-1');
+const second = newGym('Annex', now, 'gym-2');
+const base = defaultProgram();
+const current = {
+  ...base, preferences: { bodyScope: 'upper' },
+  days: base.days.map(d => ({ ...d, slots: d.slots.filter(s => s.slotId !== 'C7') })),
+};
+const sample = { id: 'entry', name: 'Trainer 42', exerciseIds: ['plate-loaded-chest-press'], confidence: 'confirmed' };
+const slot = (rows, id) => rows.find(s => s.slotId === id);
+const alt = (row, id) => row.alternatives.find(a => a.id === id);
+const marks = option => option.matches.map(m => m.mark);
+
+test('all editor previews use the real swap list and exclusions without mutating the 19-slot plan', () => {
+  const before = structuredClone(current);
+  for (const tpl of [null, ...TEMPLATES.filter(t => !t.addon)]) {
+    const plan = tpl ? resetToTemplate(tpl.id, current.goal, tpl.daysPerWeek, current.updatedAt, { from: current }) : current;
+    const rows = compareGymOptions(current, [gym], tpl?.id);
+    assert.deepEqual(rows.map(s => s.direct.id), plan.days.flatMap(d => d.slots.map(s => s.exerciseId)));
+    for (const row of rows) {
+      const choices = swapCandidates(row.direct.id).filter(c => exerciseAllowed(plan, exerciseById(c.id)));
+      assert.deepEqual(row.alternatives.map(a => a.id), choices.map(c => c.id));
+      for (const a of row.alternatives) {
+        assert.equal(a.programOnly, !exerciseById(row.direct.id).alternatives.includes(a.id));
+        assert.equal(a.equipment, exerciseById(a.id).equipment);
+      }
+    }
+  }
+  const rows = compareGymOptions(current, [gym]);
+  assert.equal(rows.length, 19);
+  assert.equal(alt(slot(rows, 'B6'), 'back-extension-45'), undefined);
+  assert.deepEqual(alt(slot(rows, 'C5'), 'machine-preacher-curl').alsoIn, ['C2']);
+  assert.deepEqual(marks(alt(slot(rows, 'A1'), 'push-up')), ['free']);
+  assert.deepEqual(marks(slot(rows, 'C6').direct), ['unknown']);
+  assert.deepEqual(current, before);
+  assert.deepEqual(compareGymOptions({ ...base, days: [] }, [gym]), []);
+});
+
+test('manual, missing, probable, legacy, and unknown remain distinct for original and optional exercises', () => {
+  const strict = setChecklist(gym, true, now);
+  const marked = setAvailability(strict, 'machine-chest-press', 'missing', now);
+  const linked = saveItem(marked, sample, now);
+  const gyms = [
+    linked,
+    saveItem(second, { ...sample, confidence: 'probable' }, now),
+    setAvailability(linked, sample.exerciseIds[0], 'unknown', now),
+    setAvailability(linked, sample.exerciseIds[0], 'missing', now),
+    { ...gym, available: EXERCISES.map(e => e.id), checked: undefined },
+    setAvailability(gym, 'machine-chest-press', 'has', now),
+    removeItem(linked, sample.id, now),
+    saveItem(gym, { ...sample, name: 'Plate-loaded chest press', exerciseIds: [] }, now),
+  ];
+  const before = structuredClone(gyms);
+  const row = slot(compareGymOptions(current, gyms), 'A1');
+  assert.deepEqual(marks(row.direct), ['missing', 'unknown', 'missing', 'missing', 'unknown', 'has', 'missing', 'unknown']);
+  const option = alt(row, sample.exerciseIds[0]);
+  assert.deepEqual(marks(option), ['has', 'unknown', 'unknown', 'missing', 'unknown', 'unknown', 'unknown', 'unknown']);
+  assert.equal(option.matches[1].items[0].confidence, 'probable');
+  assert.equal(option.matches[2].available, false);
+  assert.equal(option.matches[1].available, true);
+  assert.deepEqual(gyms, before);
+});
+
+test('an observed setup remains distinct from a configured preference and from an unsupported attachment', () => {
+  const profile = { ...gym, name: 'Magnum Gym', preferred: { A1: sample.exerciseIds[0] },
+    notes: 'Photo-based inventory. Yandex Maps and FitHub. Confirmed: cable crossover.',
+    inventory: [sample] };
+  const rows = compareGymOptions(current, [profile]);
+  assert.deepEqual(marks(slot(rows, 'A1').direct), ['unknown']);
+  assert.deepEqual(marks(alt(slot(rows, 'A1'), sample.exerciseIds[0])), ['has']);
+  const fly = slot(rows, 'B4').direct.matches[0];
+  assert.equal(fly.mark, 'unknown');
+  assert.match(fly.checks[0].reason.en, /pair of handles/);
+});
+
+// Synthetic notes include a supported source paragraph, then unrelated prices
+// and independently recorded observations. Explicit items have their own identities.
+const url = 'https://my.matterport.com/show/?m=gQhvfExUVHj';
+const notes = [
+  [url, 'Sample A. The official Amiryan 3D tour shows', 'Precor chest press machines.'].join(' '),
+  'Pricing. Confirmed: 33 benches.',
+  ['Sample tour floor 4. Assisted pull-up/dip tower with dip handles, knee-assist pad and overhead handles is visible.',
+    'Labeled Precor Biceps Curl', 'machine has a preacher arm pad.', 'See', url].join(' '),
+  ['Sample tour floor 4. Labeled Precor Prone Leg Curl and Leg Press machines are visible.', 'See', url].join(' '),
+].join('\n\n');
+const inventory = [
+  ['pad', 'Biceps curl', ['machine-preacher-curl']],
+  ['combo', 'Assisted tower', ['assisted-pull-up', 'assisted-dip']],
+  ['prone', 'Prone leg curl', ['lying-leg-curl']],
+  ['press', 'Leg press', []],
+].map(([id, name, exerciseIds]) => ({
+  id, name, exerciseIds, confidence: 'confirmed', source: 'Test tour, undated. Condition and weights unknown. ' + url,
+}));
+const profile = { ...gym, inventory, notes };
+
+test('four explicit items coexist with old imports exactly once, even with related follow-up notes', () => {
+  const before = structuredClone(profile);
+  const items = inventoryItems(profile);
+  assert.equal(items.length, 5);
+  assert.deepEqual(items.slice(0, 4), inventory);
+  assert.deepEqual(items[4].exerciseIds, ['machine-chest-press']);
+  const rows = compareGymOptions(current, [profile]);
+  assert.deepEqual(rows.filter(r => marks(r.direct)[0] === 'has').map(r => r.slotId), ['A1', 'B1', 'C2']);
+  assert.equal(gymCoverage(current, profile).confirmed, 3);
+  assert.deepEqual(marks(slot(rows, 'C1').direct), ['unknown']);
+  const dip = alt(slot(rows, 'C1'), 'assisted-dip');
+  assert.deepEqual(marks(dip), ['has']);
+  assert.deepEqual(dip.matches[0].items, [inventory[1]]);
+  assert.deepEqual(slot(rows, 'B1').direct.matches[0].items, [inventory[1]]);
+  assert.deepEqual(alt(slot(rows, 'C5'), 'machine-preacher-curl').matches[0].items, [inventory[0]]);
+  assert.deepEqual(marks(slot(rows, 'C5').direct), ['unknown']);
+  const lower = compareGymOptions(current, [profile], 'legs-addon');
+  assert.deepEqual(lower.map(r => r.slotId), previewProgram(current, 'legs-addon').days[0].slots.map(s => s.slotId));
+  assert.equal(lower.length, 5);
+  assert.deepEqual(marks(slot(lower, 'L2').direct), ['unknown']);
+  assert.deepEqual(alt(slot(lower, 'L2'), 'lying-leg-curl').matches[0].items, [inventory[2]]);
+  for (const option of [slot(lower, 'L1').direct, alt(slot(lower, 'L1'), 'seated-leg-press')]) {
+    assert.deepEqual(marks(option), ['unknown']);
+    assert.deepEqual(option.matches[0].items, []);
+  }
+  assert.deepEqual(profile, before);
+});
+
+test('manual marks, edits, unlinks and removals always win over repeated tour mentions', () => {
+  const missing = setAvailability(profile, 'assisted-pull-up', 'missing', now);
+  const marked = setAvailability(missing, 'machine-preacher-curl', 'unknown', now);
+  const manual = setAvailability(marked, 'seated-leg-press', 'has', now);
+  const before = structuredClone(manual);
+  const rows = compareGymOptions(current, [manual]);
+  assert.deepEqual(marks(slot(rows, 'B1').direct), ['missing']);
+  assert.deepEqual(marks(alt(slot(rows, 'C1'), 'assisted-dip')), ['has']);
+  assert.deepEqual(marks(slot(rows, 'C2').direct), ['unknown']);
+  const press = slot(compareGymOptions(current, [manual], 'legs-addon'), 'L1');
+  assert.deepEqual(marks(press.direct), ['unknown']);
+  assert.deepEqual(marks(alt(press, 'seated-leg-press')), ['has']);
+  assert.deepEqual(manual, before);
+  const renamed = saveItem(profile, { ...inventory[0], name: 'Unit 7', confidence: 'probable' }, now);
+  const unlinked = saveItem(renamed, { ...inventory[1], exerciseIds: ['assisted-pull-up'] }, now);
+  const removed = removeItem(unlinked, inventory[2].id, now);
+  const after = compareGymOptions(current, [removed]);
+  assert.equal(inventoryItems(removed).length, 4);
+  assert.equal(slot(after, 'C2').direct.matches[0].items[0].name, 'Unit 7');
+  assert.deepEqual(marks(slot(after, 'C2').direct), ['unknown']);
+  assert.deepEqual(marks(alt(slot(after, 'C1'), 'assisted-dip')), ['unknown']);
+  assert.deepEqual(marks(slot(after, 'B1').direct), ['has']);
+  assert.deepEqual(marks(alt(slot(compareGymOptions(current, [removed], 'legs-addon'), 'L2'), 'lying-leg-curl')), ['unknown']);
+  assert.equal(removed.notes, notes);
+});
+
+test('a previously edited photo rack remains one entry with two explicit links after classification', () => {
+  const rack = {
+    id: 'note:rack', name: 'Station R', confidence: 'confirmed', source: 'Example photograph, October',
+    exerciseIds: ['barbell-back-squat', 'pull-up'],
+  };
+  const existing = { ...gym, notes: 'Photo-based inventory. Confirmed: rack.', inventory: [rack] };
+  const before = structuredClone(existing);
+  assert.deepEqual(inventoryItems(existing), [rack]);
+  const classified = saveItem(existing, { ...rack, categoryId: 'rack' }, now);
+  for (const g of [existing, classified]) {
+    assert.equal(inventoryItems(g).length, 1);
+    assert.deepEqual(inventoryItems(g)[0].exerciseIds, rack.exerciseIds);
+    assert.equal(inventoryItems(g)[0].source, rack.source);
+    assert.deepEqual(marks(alt(slot(compareGymOptions(current, [g]), 'B1'), 'pull-up')), ['has']);
+    assert.deepEqual(marks(slot(compareGymOptions(current, [g]), 'B1').direct), ['unknown']);
+    assert.deepEqual(marks(alt(slot(compareGymOptions(current, [g], 'legs-addon'), 'L1'), 'barbell-back-squat')), ['has']);
+  }
+  assert.deepEqual(existing, before);
+  assert.equal(inventoryItems(removeItem(classified, rack.id, now)).length, 0);
+});
+
+test('stable category keys and exercise mappings are immutable, catalog-backed and localized', () => {
+  const entries = EQUIPMENT_GROUPS.flatMap(g => g.entries);
+  assert.equal(new Set(entries.map(c => c.id)).size, entries.length);
+  assert.ok(Object.isFrozen(EQUIPMENT_GROUPS));
+  for (const group of EQUIPMENT_GROUPS) {
+    assert.ok(Object.isFrozen(group) && Object.isFrozen(group.entries) && Object.isFrozen(group.name));
+  }
+  for (const c of entries) {
+    assert.match(c.id, /^[a-z][a-z0-9-]*$/);
+    assert.equal(categoryById(c.id), c);
+    assert.ok(c.name.en && c.name.ru);
+    assert.ok(Object.isFrozen(c) && Object.isFrozen(c.name) && Object.isFrozen(c.exerciseIds));
+    for (const id of c.exerciseIds) {
+      assert.ok(exerciseById(id));
+      assert.ok(categoriesForExercise(id).includes(c));
+    }
+  }
+  for (const exercise of EXERCISES) {
+    assert.equal(categoriesForExercise(exercise.id).length > 0, needsEquipment(exercise.id), exercise.id);
+  }
+  assert.deepEqual(categoriesForExercise('cable-fly').map(c => c.id), ['fly-pair']);
+  assert.deepEqual(categoriesForExercise('leg-press-45').map(c => c.id), ['leg-press-sled-45']);
+  assert.deepEqual(categoriesForExercise('pull-up').map(c => c.id), ['pull-up-bar']);
+  assert.throws(() => saveItem(gym, { ...sample, categoryId: 'made-up' }, now), /category/);
+});
+
+test('names never grant coverage and a broad setup is not an exercise match', () => {
+  for (const categoryId of [undefined, 'rack', 'leg-press', 'crossover', 'cable-station', 'flat-bench', 'barbell']) {
+    const item = { ...sample, name: 'Cable fly + pull-up + seated leg press', categoryId, exerciseIds: [] };
+    const g = saveItem(gym, item, now);
+    assert.equal(gymCoverage(current, g).confirmed, 0);
+    assert.deepEqual(supportedExercises(item), []);
+    for (const template of ['', 'legs-addon']) {
+      for (const row of compareGymOptions(current, [g], template)) {
+        assert.ok([row.direct, ...row.alternatives].every(o => !marks(o).includes('has')));
+      }
+    }
+  }
+  const unsupported = { ...sample, categoryId: 'future-key' };
+  assert.deepEqual(supportedExercises(unsupported), sample.exerciseIds);
+  const g = saveItem(gym, { ...sample, categoryId: 'high-rope', exerciseIds: [] }, now);
+  assert.deepEqual(gymCoverage(current, g).rows.filter(r => r.mark === 'has').map(r => r.id), ['cable-pushdown']);
+});
+
+test('category matches honor confidence, overrides, unlinks, reclassification and sync round trips', () => {
+  const tower = { id: 'one', name: '', categoryId: 'assisted-pull-dip', confidence: 'confirmed', exerciseIds: [] };
+  const g = saveItem(gym, tower, now);
+  const marked = setAvailability(g, 'assisted-dip', 'missing', now);
+  const unknown = setAvailability(g, 'assisted-dip', 'unknown', now);
+  const probable = saveItem(g, { ...tower, confidence: 'probable' }, now);
+  const unlinked = saveItem(g, unlinkExercise(tower, 'assisted-dip'), now);
+  const { record } = toRemote('gyms', unlinked, { userId: 'tester' });
+  const synced = fromRemote('gyms', record);
+  const gyms = [g, probable, marked, unknown, synced];
+  const rows = compareGymOptions(current, gyms);
+  assert.deepEqual(marks(slot(rows, 'B1').direct), ['has', 'unknown', 'has', 'has', 'has']);
+  assert.deepEqual(marks(alt(slot(rows, 'C1'), 'assisted-dip')), ['has', 'unknown', 'missing', 'unknown', 'unknown']);
+  assert.deepEqual(inventoryItems(synced), unlinked.inventory);
+  assert.deepEqual(gymCoverage(current, g).rows.filter(r => r.mark === 'has').map(r => r.id), ['assisted-pull-up']);
+  const explicit = { ...tower, exerciseIds: ['assisted-pull-up'] };
+  assert.deepEqual(supportedExercises(explicit), ['assisted-pull-up', 'assisted-dip']);
+  assert.deepEqual(supportedExercises({ ...explicit, categoryId: 'rack' }), ['assisted-pull-up']);
+  assert.deepEqual(supportedExercises(unlinkExercise(explicit, 'assisted-pull-up')), ['assisted-dip']);
+  assert.deepEqual(supportedExercises({ ...tower, categoryId: 'leg-curl-prone' }), ['lying-leg-curl']);
+  assert.deepEqual(supportedExercises({ ...tower, categoryId: 'extension-bench-45' }), ['back-extension-45']);
+});

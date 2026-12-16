@@ -167,7 +167,12 @@ export type Program = {
 
 export type GymItem = {
   id: string;
+  /** Observed name or model. Older entries have a name and no category. */
   name: string;
+  /** Stable catalog key selected by the user. Never inferred from the model. */
+  categoryId?: string;
+  /** Category matches explicitly unlinked for this particular item. */
+  excludedCategoryExerciseIds?: string[];
   /** Minimum seen in the source. Omitted if the number is unknown. */
   visibleCount?: number | "multiple";
   source?: string;
@@ -176,7 +181,7 @@ export type GymItem = {
   caveat?: Text2;
   checks?: { exerciseId: string; reason: Text2 }[];
   confidence: "confirmed" | "probable" | "unknown";
-  /** Exercises this specific item supports, independent of program membership. */
+  /** Explicit support, independent of the category and program membership. */
   exerciseIds: string[];
 };
 

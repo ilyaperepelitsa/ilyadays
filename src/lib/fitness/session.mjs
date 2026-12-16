@@ -209,6 +209,9 @@ export function resolveExercise(slot, gym, catalog = DEFAULT_CATALOG, program) {
 const NO_EQUIPMENT = new Set(["push-up", "diamond-push-up", "neck-isometrics", "bird-dog", "dead-bug",
   "plank", "side-plank", "bicycle-crunch", "mcgill-curl-up", "reverse-crunch"]);
 
+/** @param {string} id */
+export const needsEquipment = id => !NO_EQUIPMENT.has(id);
+
 /**
  * Count each distinct program exercise once, across the whole draft. Check every
  * resolved slot separately because different days can have different gym preferences.

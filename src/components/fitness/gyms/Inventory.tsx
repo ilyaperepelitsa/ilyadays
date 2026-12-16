@@ -1,11 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import type { GymItem, Lang } from "@/lib/fitness/types";
+import { categoryById, EQUIPMENT_GROUPS, supportedExercises, unlinkExercise } from "@/lib/fitness/equipment-categories.mjs";
 import { CONFIDENCE, inventoryItems, isPhotoDumbbellSet, pendingChecks, removeItem, saveItem } from "@/lib/fitness/gym-inventory.mjs";
 import { newId } from "@/lib/fitness/gyms-core.mjs";
 import { exerciseName, type SectionProps, tr } from "./shared";
 
 type Props = Omit<SectionProps, "plan">;
 type Status = GymItem["confidence"];
+
+function CategoryOptions({ lang, query = "", selected }: { lang: Lang; query?: string; selected?: string }) {
+  const words = query.toLowerCase().split(/\s+/);
+  return EQUIPMENT_GROUPS.map(group => {
+    const choices = group.entries.filter(c => c.id === selected ||
+      words.every(word => [c.name.en, c.name.ru, group.name[lang]].some(label => label.toLowerCase().includes(word))));
+    return choices.length > 0 && (
+      <optgroup key={group.name.en} label={group.name[lang]}>
+        {choices.map(c => <option key={c.id} value={c.id}>{c.name[lang]}</option>)}
+      </optgroup>
+    );
+  });
+}
 
 function statusName(lang: Lang, status: Status) {
   const T = tr(lang);
@@ -25,25 +39,45 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
 }) {
   const T = tr(lang);
   const [item, setItem] = useState(initial);
+  const [search, setSearch] = useState("");
   const [confirm, setConfirm] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { form.current?.scrollIntoView({ block: "nearest" }); }, []);
   const nameOf = (id: string) => exerciseName(catalog, id, lang);
+  const category = categoryById(item.categoryId);
+  const supported = supportedExercises(item);
+  const valid = !!category || !!item.name.trim();
   const options = catalog.exercises.map(e => ({ id: e.id, name: nameOf(e.id) }))
-    .filter(e => !item.exerciseIds.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name, lang));
+    .filter(e => !supported.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name, lang));
   const update = (patch: Partial<GymItem>) => setItem(prev => ({ ...prev, ...patch }));
   return (
     <form className="fit-gym-form finv-form" ref={form} data-testid="item-form" onSubmit={event => {
       event.preventDefault();
-      if (confirm || !item.name.trim()) return;
+      if (confirm || !valid) return;
       write((gym, now) => saveItem(gym, item, now));
       close(true);
     }}>
       <h4>{editing ? T("Edit equipment", "Изменить оборудование") : T("New equipment", "Новое оборудование")}</h4>
+      <input type="search" data-testid="category-search" className="fit-gym-search" value={search}
+        placeholder={T("Search categories", "Найти категорию")} aria-label={T("Search categories", "Найти категорию")}
+        onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }} />
       <label className="fit-gym-field">
-        <span>{T("Item name", "Название")}</span>
-        <input data-testid="item-name" value={item.name} required maxLength={160}
-          placeholder={T("e.g. Ski trainer", "Например, лыжный тренажёр")}
+        <span>{T("Equipment category", "Категория оборудования")}</span>
+        <select data-testid="item-category" value={category?.id ?? ""}
+          onChange={e => { update({ categoryId: e.target.value || undefined }); setSearch(""); }}>
+          <option value="">{T("Unclassified", "Без категории")}</option>
+          <CategoryOptions lang={lang} query={search} selected={category?.id} />
+        </select>
+      </label>
+      {category ? <p className="fit-gym-hint" aria-live="polite">
+        <strong>{category.name[lang]}</strong>
+        {category.exerciseIds.length > 0 && T(" · Verify the full setup before confirming.", " · Проверьте всю комплектацию перед подтверждением.")}
+      </p> : <p className="fit-gym-hint">{T("Choose only a setup you can identify. Model names never add exercise links.",
+        "Выберите только известную комплектацию. Название модели не добавляет связи с упражнениями.")}</p>}
+      <label className="fit-gym-field">
+        <span>{T("Observed name or model", "Название или модель")}</span>
+        <input data-testid="item-name" value={item.name} required={!category} maxLength={160}
+          placeholder={category ? T("Optional", "Необязательно") : T("e.g. Ski trainer", "Например, лыжный тренажёр")}
           onChange={e => update({ name: e.target.value })} />
       </label>
       <div className="finv-fields">
@@ -73,7 +107,7 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
           onChange={e => update({ source: e.target.value })} />
       </label>
       <label className="fit-gym-field">
-        <span>{T("Exercises supported (optional)", "Подходящие упражнения (необязательно)")}</span>
+        <span>{T("Exercise links", "Связанные упражнения")}</span>
         <select data-testid="item-exercise" value="" onChange={e => {
           if (e.target.value) update({ exerciseIds: [...item.exerciseIds, e.target.value] });
         }}>
@@ -81,11 +115,17 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
           {options.map(e => <option value={e.id} key={e.id}>{e.name}</option>)}
         </select>
       </label>
-      {!!item.exerciseIds.length && <div className="fit-gym-actions">
-        {item.exerciseIds.map(id => (
+      {category && !category.exerciseIds.length && <p className="fit-gym-hint">
+        {T("This category alone confirms no exercises. Link only verified setups.",
+          "Категория сама по себе не подтверждает упражнения. Добавляйте только проверенные связи.")}
+      </p>}
+      {!!supported.length && <div className="fit-gym-actions">
+        {supported.map(id => (
           <button key={id} type="button" className="fit-button quiet" data-testid="item-unlink"
             aria-label={T(`Unlink ${nameOf(id)}`, `Отвязать ${nameOf(id)}`)}
-            onClick={() => update({ exerciseIds: item.exerciseIds.filter(x => x !== id) })}>{nameOf(id)} ×</button>
+            onClick={() => setItem(unlinkExercise(item, id))}>
+            {nameOf(id)}{!item.exerciseIds.includes(id) && T(" · category", " · категория")} ×
+          </button>
         ))}
       </div>}
       <p className="fit-gym-hint">{T("Only confirmed items count toward linked exercises. Your exercise marks take priority.",
@@ -96,7 +136,7 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
           onClick={() => { write((gym, now) => removeItem(gym, item.id, now)); close(); }}>{T("Remove item", "Удалить")}</button>
         <button type="button" className="fit-button quiet" onClick={() => setConfirm(false)}>{T("Keep", "Оставить")}</button>
       </div> : <div className="fit-gym-actions">
-        <button className="fit-button" type="submit" data-testid="item-save" disabled={!item.name.trim()}>{T("Save item", "Сохранить")}</button>
+        <button className="fit-button" type="submit" data-testid="item-save" disabled={!valid}>{T("Save item", "Сохранить")}</button>
         <button className="fit-button quiet" type="button" onClick={() => close()}>{T("Cancel", "Отмена")}</button>
         {editing && <button className="fit-gym-link" type="button" data-testid="item-remove" onClick={() => setConfirm(true)}>{T("Remove", "Удалить")}</button>}
       </div>}
@@ -112,13 +152,16 @@ export function Inventory(props: Props) {
   const items = inventoryItems(gym);
   const [draft, setDraft] = useState<GymItem | null>(null);
   const [filter, setFilter] = useState<Status | "all">("all");
+  const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
   const matching = items.filter(i => (filter === "all" || filter === i.confidence)
-    && [i.name, i.source, ...i.exerciseIds.map(id => exerciseName(catalog, id, lang)),
+    && (category === "all" || (categoryById(i.categoryId)?.id ?? "") === category)
+    && [i.name, categoryById(i.categoryId)?.name[lang], i.source, ...supportedExercises(i).map(id => exerciseName(catalog, id, lang)),
       ...pendingChecks(i).map(c => exerciseName(catalog, c.exerciseId, lang))]
       .some(text => text?.toLowerCase().includes(query.trim().toLowerCase())));
-  const limited = !expanded && !query.trim() && filter === "all";
+  const canLimit = !query.trim() && filter === "all" && category === "all";
+  const limited = !expanded && canLimit;
   const visible = limited ? matching.slice(0, PREVIEW) : matching;
   const photos = items.some(item => item.id.startsWith("note:"));
   const counts = CONFIDENCE.map(value => ({ value, count: items.filter(i => i.confidence === value).length }));
@@ -138,7 +181,7 @@ export function Inventory(props: Props) {
           "Добавьте любое оборудование, даже если оно не входит в программу. Неизвестное количество можно не указывать.")}</p>}
       {draft && canWrite ? <ItemForm {...props} initial={draft} editing={items.some(i => i.id === draft.id)}
         close={saved => {
-          if (saved) { setQuery(""); setFilter("all"); }
+          if (saved) { setQuery(""); setFilter("all"); setCategory("all"); }
           setDraft(null);
         }} /> : items.length > 0 && <>
         <div className="finv-filters">
@@ -151,38 +194,50 @@ export function Inventory(props: Props) {
             {counts.map(({ value, count }) => <option key={value} value={value}>{statusName(lang, value)} · {count}</option>)}
           </select>
         </div>
+        <select data-testid="inventory-category" aria-label={T("Filter by category", "Фильтр по категории")}
+          value={category} onChange={e => setCategory(e.target.value)}>
+          <option value="all">{T("All categories", "Все категории")}</option>
+          <option value="">{T("Unclassified", "Без категории")}</option>
+          <CategoryOptions lang={lang} />
+        </select>
         <ul className="fit-gym-rows">
-          {visible.map(item => (
-            <li className="finv-row" data-testid="inventory-item" data-confidence={item.confidence} key={item.id}>
-              <div className="finv-info">
-                <strong>{item.name}</strong>
-                <div className="finv-meta">
-                  <span className="finv-status">{statusName(lang, item.confidence)}</span>
-                  <span>{countText(lang, item.visibleCount)}</span>
-                  {isPhotoDumbbellSet(item) && <span>{T("Weight range unknown", "Диапазон весов неизвестен")}</span>}
+          {visible.map(item => {
+            const label = categoryById(item.categoryId)?.name[lang];
+            const supported = supportedExercises(item);
+            return (
+              <li className="finv-row" data-testid="inventory-item" data-confidence={item.confidence} key={item.id}>
+                <div className="finv-info">
+                  <strong>{label || item.name}</strong>
+                  {label && item.name && <span className="finv-source">{item.name}</span>}
+                  <div className="finv-meta">
+                    {!label && <span>{T("Unclassified", "Без категории")}</span>}
+                    <span className="finv-status">{statusName(lang, item.confidence)}</span>
+                    <span>{countText(lang, item.visibleCount)}</span>
+                    {isPhotoDumbbellSet(item) && <span>{T("Weight range unknown", "Диапазон весов неизвестен")}</span>}
+                  </div>
+                  {(item.source || item.id.startsWith("note:")) && <span className="finv-source">
+                    {item.sourceUrl?.startsWith("https://")
+                      ? <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{item.source || T("Source", "Источник")}</a>
+                      : item.source || T("Photo Notes", "Заметки о фото")}
+                  </span>}
+                  {item.caveat && <span className="finv-source">{item.caveat[lang]}</span>}
+                  {!!supported.length && <span className="finv-links">
+                    → {supported.map(id => exerciseName(catalog, id, lang)).join(", ")}
+                  </span>}
+                  {pendingChecks(item).map(c => <span key={c.exerciseId} className="finv-source">
+                    {exerciseName(catalog, c.exerciseId, lang)} · {c.reason[lang]}
+                  </span>)}
                 </div>
-                {(item.source || item.id.startsWith("note:")) && <span className="finv-source">
-                  {item.sourceUrl?.startsWith("https://")
-                    ? <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{item.source || T("Source", "Источник")}</a>
-                    : item.source || T("Photo Notes", "Заметки о фото")}
-                </span>}
-                {item.caveat && <span className="finv-source">{item.caveat[lang]}</span>}
-                {!!item.exerciseIds.length && <span className="finv-links">
-                  → {item.exerciseIds.map(id => exerciseName(catalog, id, lang)).join(", ")}
-                </span>}
-                {pendingChecks(item).map(c => <span key={c.exerciseId} className="finv-source">
-                  {exerciseName(catalog, c.exerciseId, lang)} · {c.reason[lang]}
-                </span>)}
-              </div>
-              {canWrite && <button type="button" className="fit-gym-link" data-testid="item-edit"
-                aria-label={T(`Edit ${item.name}`, `Изменить ${item.name}`)} onClick={() => setDraft(item)}>
-                {T("Edit", "Изменить")}
-              </button>}
-            </li>
-          ))}
+                {canWrite && <button type="button" className="fit-gym-link" data-testid="item-edit"
+                  aria-label={T(`Edit ${item.name || label}`, `Изменить ${item.name || label}`)} onClick={() => setDraft(item)}>
+                  {T("Edit", "Изменить")}
+                </button>}
+              </li>
+            );
+          })}
         </ul>
         {!visible.length && <p className="fit-gym-hint">{T("No matching items.", "Совпадений нет.")}</p>}
-        {matching.length > PREVIEW && !query.trim() && filter === "all" &&
+        {matching.length > PREVIEW && canLimit &&
           <button type="button" className="fit-button quiet" data-testid="inventory-expand" aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}>
             {expanded ? T("Show fewer", "Свернуть") : T(`Show all ${items.length} items`, `Показать все записи (${items.length})`)}

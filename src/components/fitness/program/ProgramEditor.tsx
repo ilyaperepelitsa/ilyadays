@@ -242,7 +242,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
           <p className="fit-note" data-testid="program-loading">{pick(lang, "Loading your program from your account…", "Загружаем программу из аккаунта…")}</p>
         ) : null}
       </section>
-      <GymCoverage lang={lang} program={program} editable={editable} exercises={EXERCISES} />
+      <GymCoverage lang={lang} program={program} saved={dirty ? saved : undefined} editable={editable} exercises={EXERCISES} />
       <button type="button" className="fit-button quiet fpr-settings-toggle" data-testid="program-settings-toggle" aria-expanded={showSettings} aria-controls="fpr-settings" onClick={() => setShowSettings(!showSettings)}><ActionIcon name="edit" />{showSettings ? pick(lang, "Close plan settings", "Закрыть настройки плана") : pick(lang, "Plan settings", "Настройки плана")}</button>
       {emptyDays.length ? <p className="fit-note warn" role="status" data-testid="empty-plan-days">{pick(lang, `Add an exercise to each empty day before saving: ${emptyDays.map((d) => d.key).join(", ")}.`, `Добавьте упражнение в каждый пустой день перед сохранением: ${emptyDays.map((d) => d.key).join(", ")}.`)}</p> : null}
       <div className="fpr-workspace">

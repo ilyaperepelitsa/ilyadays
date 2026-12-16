@@ -6,6 +6,8 @@
  * @typedef {import("./types").GymItem} GymItem
  */
 
+import { categoryById, supportedExercises } from "./equipment-categories.mjs";
+
 export const CONFIDENCE = /** @type {const} */ (["confirmed", "probable", "unknown"]);
 
 /** Only unambiguous equipment matches. Generic racks, cable rigs and
@@ -158,7 +160,9 @@ export function photoItems(notes = "", gymName = "") {
 const validCount = n => Number.isSafeInteger(n) && n > 0;
 /** @param {GymItem} item */
 function validItem(item) {
-  return item && typeof item.id === "string" && !!item.id && typeof item.name === "string" && !!item.name.trim()
+  return item && typeof item.id === "string" && !!item.id && typeof item.name === "string"
+    && (!!item.name.trim() || !!categoryById(item.categoryId))
+    && (item.excludedCategoryExerciseIds == null || Array.isArray(item.excludedCategoryExerciseIds))
     && (item.source == null || typeof item.source === "string")
     && (item.visibleCount == null || item.visibleCount === "multiple" || validCount(item.visibleCount))
     && CONFIDENCE.includes(item.confidence) && Array.isArray(item.exerciseIds)
@@ -185,11 +189,11 @@ export function inventoryItems(gym) {
 }
 
 /** @param {Gym} gym @param {string} id */
-export const linkedItems = (gym, id) => inventoryItems(gym).filter(item => item.exerciseIds.includes(id));
+export const linkedItems = (gym, id) => inventoryItems(gym).filter(item => supportedExercises(item).includes(id));
 
 /** Setup questions remain separate from supported exercises, including in strict checklists.
  * @param {GymItem} item */
-export const pendingChecks = item => (item.checks ?? []).filter(check => !item.exerciseIds.includes(check.exerciseId));
+export const pendingChecks = item => (item.checks ?? []).filter(check => !supportedExercises(item).includes(check.exerciseId));
 
 /** @param {Gym} gym @param {string} id */
 export const exerciseChecks = (gym, id) => inventoryItems(gym).flatMap(item =>
@@ -203,6 +207,9 @@ export function saveItem(gym, item, now) {
   if (!validItem(item)) throw new TypeError("Invalid gym inventory item");
   const inventory = [...(gym.inventory ?? [])];
   const index = inventory.findIndex(i => i.id === item.id);
+  if (item.categoryId != null && !categoryById(item.categoryId) && inventory[index]?.categoryId !== item.categoryId) {
+    throw new TypeError("Unknown equipment category");
+  }
   const next = { ...item, name: item.name.trim(), exerciseIds: [...new Set(item.exerciseIds)] };
   if (item.source?.trim()) next.source = item.source.trim();
   else delete next.source;

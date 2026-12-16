@@ -6,7 +6,8 @@ import { pick } from "@/lib/fitness/i18n";
 import { equipmentLabel } from "@/lib/fitness/catalog-core.mjs";
 import { inventoryView, setAvailability, type Mark } from "@/lib/fitness/gyms-core.mjs";
 import { gymCoverage } from "@/lib/fitness/session.mjs";
-import { exerciseChecks, isPhotoDumbbellSet, linkedItems } from "@/lib/fitness/gym-inventory.mjs";
+import { EquipmentEvidence } from "./EquipmentEvidence";
+import { GymOptions } from "./GymOptions";
 import { exerciseName } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { EquipmentMark } from "../gyms/EquipmentMark";
@@ -28,15 +29,17 @@ function statusText(lang: Lang, report: Report) {
   }
 }
 
-export function GymCoverage({ lang, program, editable, exercises }: {
-  lang: Lang; program: Program; editable: boolean; exercises: Exercise[];
+export function GymCoverage({ lang, program, saved, editable, exercises }: {
+  lang: Lang; program: Program; saved?: Program; editable: boolean; exercises: Exercise[];
 }) {
   const { snapshot, store, mode } = useFitness();
+  const [comparing, setComparing] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Mark | "all">("all");
   const reports = useMemo(() => Object.values(snapshot.gyms)
     .sort((a, b) => a.name.localeCompare(b.name, lang) || a.id.localeCompare(b.id))
     .map(gym => gymCoverage(program, gym)), [snapshot.gyms, program, lang]);
+  const gyms = useMemo(() => reports.map(r => r.gym), [reports]);
   const active = snapshot.settings?.activeGymId;
   const selected = reports.find(r => r.gym.id === openId);
   const switchGym = (id: string | null) => {
@@ -62,8 +65,20 @@ export function GymCoverage({ lang, program, editable, exercises }: {
           {reports.length ? pick(lang, "Gyms", "Залы") : pick(lang, "Add a gym", "Добавить зал")}
         </Link>
       </div>
+      {gyms.length > 0 && (
+        <div className="fit-seg" role="group" aria-label={pick(lang, "Equipment view", "Сравнение оборудования")}>
+          <button type="button" aria-pressed={!comparing} onClick={() => setComparing(false)} data-testid="show-coverage">
+            {pick(lang, "Coverage", "Наличие")}
+          </button>
+          <button type="button" aria-pressed={comparing} onClick={() => setComparing(true)} data-testid="compare-options">
+            {pick(lang, "Compare options", "Сравнить варианты")}
+          </button>
+        </div>
+      )}
       {!reports.length ? (
         <p className="fit-muted">{pick(lang, "Add a gym to check which exercises you can do there.", "Добавьте зал, чтобы проверить, какие упражнения там можно выполнять.")}</p>
+      ) : comparing ? (
+        <GymOptions lang={lang} program={program} saved={saved} gyms={gyms} />
       ) : (
         <>
           <p className="fit-muted">{pick(lang,
@@ -90,7 +105,7 @@ export function GymCoverage({ lang, program, editable, exercises }: {
           </div>
         </>
       )}
-      {selected && (
+      {!comparing && selected && (
         <div id="fpr-gym-report" data-testid="gym-report">
           <div className="fpr-gym-head">
             <h3>{selected.gym.name}</h3>
@@ -126,22 +141,7 @@ export function GymCoverage({ lang, program, editable, exercises }: {
                     <span className="fit-gym-row-text">
                       <span className="fit-gym-row-name">{name(row.id)}</span>
                       {exercise && <span className="fit-gym-row-meta">{equipmentLabel(exercise.equipment, lang)}</span>}
-                      {linkedItems(selected.gym, row.id).map(item => (
-                        <span key={item.id} className="fit-gym-row-meta" data-testid="gym-evidence">
-                          {item.name} · {item.confidence === "confirmed" ? pick(lang, "confirmed", "подтверждено")
-                            : item.confidence === "probable" ? pick(lang, "probable", "вероятно") : pick(lang, "unverified", "не проверено")}
-                          {item.source && ` · ${item.source}`}
-                          {item.caveat && ` · ${item.caveat[lang]}`}
-                          {isPhotoDumbbellSet(item) && pick(lang, " · weight range unknown", " · диапазон весов неизвестен")}
-                          {item.confidence === "confirmed" && row.mark !== "has" &&
-                            pick(lang, " · excluded by exercise settings", " · исключено настройками упражнения")}
-                        </span>
-                      ))}
-                      {row.mark === "unknown" && exerciseChecks(selected.gym, row.id).map(({ item, reason }) => (
-                        <span key={item.id} className="fit-gym-row-meta" data-testid="gym-setup-check">
-                          {item.source && `${item.source} · `}{reason[lang]}
-                        </span>
-                      ))}
+                      <EquipmentEvidence gym={selected.gym} id={row.id} mark={row.mark} lang={lang} />
                       {row.swaps.map(swap => (
                         <span className="fpr-gym-swap" key={swap.id}>
                           → {name(swap.id)} · {swap.mark === "has" ? pick(lang, "confirmed", "подтверждено") : pick(lang, "unverified", "не проверено")}
