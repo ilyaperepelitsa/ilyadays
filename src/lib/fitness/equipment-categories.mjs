@@ -73,6 +73,7 @@ export const EQUIPMENT_GROUPS = Object.freeze([
     category("knee-raise-chair", "Captain’s chair · knee raises", "Упор для подъёма коленей", "captains-chair-knee-raise"),
     category("lumbar-machine", "Lumbar extension machine", "Тренажёр для разгибания поясницы", "lower-back-machine"),
     category("extension-bench-45", "45° back extension bench", "Скамья для гиперэкстензии 45°", "back-extension-45"),
+    category("ghd-horizontal", "Horizontal glute-ham developer (GHD)", "Горизонтальный тренажёр GHD"),
     category("reverse-hyper", "Reverse hyperextension machine", "Обратная гиперэкстензия", "reverse-hyperextension"),
     category("torso-rotation", "Rotary torso machine", "Тренажёр для поворотов корпуса", "rotary-torso-machine"),
     category("ab-wheel", "Ab wheel", "Ролик для пресса", "ab-wheel-rollout"),
@@ -169,6 +170,8 @@ export const EQUIPMENT_GROUPS = Object.freeze([
     category("balance-dome", "Balance dome", "Балансировочная полусфера"),
     category("aerobic-step", "Aerobic step", "Степ-платформа"),
     category("stability-ball", "Stability ball", "Фитбол"),
+    category("medicine-ball", "Medicine ball", "Медбол"),
+    category("gymnastic-rings", "Gymnastic rings", "Гимнастические кольца"),
     category("foam-roller", "Foam roller", "Массажный ролик"),
   ]),
   group("Cardio and accessories", "Кардио и аксессуары", [

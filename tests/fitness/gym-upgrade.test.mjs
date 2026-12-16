@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { newGym, setAvailability } from '../../src/lib/fitness/gyms.mjs';
 import { inventoryItems, removeItem, saveItem } from '../../src/lib/fitness/gym-inventory.mjs';
 import { displayCategory, suggestedCategory } from '../../src/lib/fitness/legacy-equipment.mjs';
-import { supportedExercises, unlinkExercise } from '../../src/lib/fitness/equipment-categories.mjs';
+import { categoryById, supportedExercises, unlinkExercise } from '../../src/lib/fitness/equipment-categories.mjs';
 import { defaultProgram } from '../../src/lib/fitness/program-edit.mjs';
 import { gymCoverage } from '../../src/lib/fitness/session.mjs';
 import { compareGymOptions } from '../../src/lib/fitness/gym-options.mjs';
@@ -31,6 +31,35 @@ const fixture = {
     { ...manual, id: 'prone', source, name: 'Prone leg curl', exerciseIds: ['lying-leg-curl'] },
   ],
 };
+
+test('new categories are distinct, opt-in and leave every program comparison intact', () => {
+  const before = structuredClone(fixture);
+  const existing = inventoryItems(fixture);
+  const paths = g => ['', ...TEMPLATES.map(t => t.id)].flatMap(id => compareGymOptions(program, [g], id)
+    .flatMap(row => [row.direct, ...row.alternatives].map(o => [o.id, o.matches[0].mark, o.matches[0].available])));
+  let gym = fixture;
+  for (const id of ['ghd-horizontal', 'medicine-ball', 'gymnastic-rings', 'stability-ball', 'foam-roller']) {
+    const category = categoryById(id);
+    assert.equal(category.id, id);
+    assert.ok(category.name.en && category.name.ru);
+    assert.deepEqual(category.exerciseIds, []);
+    const entry = { ...manual, id, name: category.name.en, source: 'Sample observation' };
+    assert.equal(suggestedCategory(entry)?.id, undefined);
+    for (const confidence of ['unknown', 'probable', 'confirmed']) {
+      const selected = { ...entry, categoryId: id, confidence };
+      gym = saveItem(gym, selected, now);
+      assert.deepEqual(supportedExercises(selected), []);
+      assert.deepEqual(inventoryItems(gym).find(i => i.id === id), selected);
+    }
+  }
+  assert.deepEqual(categoryById('hack-squat').exerciseIds, ['hack-squat']);
+  assert.deepEqual(categoryById('extension-bench-45').exerciseIds, ['back-extension-45']);
+  assert.deepEqual(categoryById('reverse-hyper').exerciseIds, ['reverse-hyperextension']);
+  assert.deepEqual(inventoryItems(gym).slice(5), existing);
+  assert.deepEqual(paths(gym), paths(fixture));
+  assert.deepEqual(gymCoverage(program, gym).rows, gymCoverage(program, fixture).rows);
+  assert.deepEqual(fixture, before);
+});
 
 test('preview requires an exact reviewed identity or citation and compatible links, never a free-text guess', () => {
   const before = structuredClone(fixture);
