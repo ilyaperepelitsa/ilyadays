@@ -167,6 +167,8 @@ export type Program = {
 
 export type GymItem = {
   id: string;
+  /** Existing observations explicitly reviewed as different physical items on creation. */
+  distinctFrom?: string[];
   /** Observed name or model. Older entries have a name and no category. */
   name: string;
   /** Stable catalog key selected by the user. Never inferred from the model. */
@@ -429,6 +431,7 @@ export type Snapshot = {
 export type StoreMode = "loading" | "local" | "synced" | "viewer";
 
 export type GymConflict = {
+  reason?: "inventory" | "verification";
   id: string;
   token: string;
   local: Gym | null;
@@ -448,6 +451,7 @@ export interface FitnessStore {
   gymConflicts(): GymConflict[];
   gymDraftKey(): string | null;
   acceptRemoteGym(conflict: GymConflict): Promise<boolean>;
+  retryGymVerification(conflict: GymConflict): boolean;
   remove(table: Exclude<Table, "settings">, id: string): void;
   /** Pull the viewed user's rows from Supabase and merge (last writer wins by updatedAt). */
   refresh(): Promise<void>;

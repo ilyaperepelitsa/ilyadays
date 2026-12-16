@@ -2,13 +2,13 @@
 // a throwaway PostgreSQL server. No hosted connection, production data or copied legacy fixtures.
 import assert from "node:assert/strict";
 import { spawnSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
 import { it } from "node:test";
 import { createFitnessStore } from "../../src/lib/fitness/store.ts";
 import { newGym } from "../../src/lib/fitness/gyms-core.mjs";
-import { changeItem } from "../../src/lib/fitness/gym-sync.mjs";
+import { changeItem, reviewedObservations } from "../../src/lib/fitness/gym-sync.mjs";
 import { fakeSupabase } from "./store-fake-supabase.mjs";
 import { OWNER, FRIEND, memoryStorage, uuid } from "./store-fixtures.mjs";
 
@@ -16,11 +16,12 @@ const root = resolve(import.meta.dirname, "../..");
 const bin = process.env.PGBIN || "/opt/homebrew/opt/postgresql@17/bin";
 const legacy = "5dc4e759080bbbaf1ed6b2e4184da42b52daf201";
 const gate = "20261216180000_fitness_gym_guard.sql";
+const reviewedGate = "20261216190000_fitness_reviewed_inventory.sql";
 const quote = value => value == null ? "NULL" : "'" + String(value).replaceAll("'", "''") + "'";
 const json = value => value == null ? "NULL" : quote(JSON.stringify(value)) + "::jsonb";
 const role = uid => "SET ROLE authenticated; SET request.jwt.claim.sub = " + quote(uid) + ";";
-const call = a => `SELECT public.fitness_write_gym(expected_user_id => ${quote(a.expected_user_id)}, gym_id => ${quote(a.gym_id)},
-  expected_stamp => ${quote(a.expected_stamp)}, expected_spec => ${json(a.expected_spec)}, next_spec => ${json(a.next_spec)});`;
+const call = a => `SELECT public.fitness_write_gym${a.reviewed ? "_reviewed" : ""}(expected_user_id => ${quote(a.expected_user_id)}, gym_id => ${quote(a.gym_id)},
+  expected_stamp => ${quote(a.expected_stamp)}, expected_spec => ${json(a.expected_spec)}, next_spec => ${json(a.next_spec)}${a.reviewed ? ", reviewed => " + json(a.reviewed) : ""});`;
 const id = uuid(11);
 const date = "2026-12-01T00:00:00.000Z";
 const item = { id: "bench", name: "Bench", confidence: "unknown", exerciseIds: [] };
@@ -80,7 +81,13 @@ function backend(pg) {
     }
     return execute(q);
   };
-  db.rpc = (name, args) => name === "fitness_write_gym" && !db.offline ? send(call(args)) : rpc(name, args);
+  db.rpc = (name, args) => {
+    if (!db.offline && name.startsWith("fitness_write_gym")) {
+      assert.equal(name, args.reviewed ? "fitness_write_gym_reviewed" : "fitness_write_gym");
+      return send(call(args));
+    }
+    return rpc(name, args);
+  };
   return { db, denied };
 }
 
@@ -95,9 +102,13 @@ async function connect(t, pg, create = createFitnessStore, storage = memoryStora
   return { store, db, denied, storage };
 }
 
-async function loadLegacy(dir) {
-  for (const file of ["store.ts", "store-core.mjs"]) {
-    const old = spawnSync("git", ["show", legacy + ":src/lib/fitness/" + file], { cwd: root });
+async function loadLegacy(dir, version = legacy) {
+  dir = join(dir, version);
+  mkdirSync(dir, { recursive: true });
+  const dependencies = version === legacy ? [] :
+    ["gyms-core.mjs", "gym-sync.mjs", "gym-inventory.mjs", "equipment-categories.mjs"];
+  for (const file of ["store.ts", "store-core.mjs", ...dependencies]) {
+    const old = spawnSync("git", ["show", version + ":src/lib/fitness/" + file], { cwd: root });
     if (old.status !== 0) return null;
     writeFileSync(join(dir, file), old.stdout);
   }
@@ -133,6 +144,7 @@ it("gym migration gates legacy clients and compares the expected row at the dura
   const baseline = pg.read();
   pg.migrate(gate);
   pg.migrate(gate);
+  pg.migrate(reviewedGate);
   assert.deepEqual(pg.read(), baseline);
   assert.deepEqual(baseline[0].spec, before[0].spec);
 
@@ -182,7 +194,9 @@ it("gym migration gates legacy clients and compares the expected row at the dura
       writer.store.dispose();
     });
 
-  for (const [first, second, label] of [[fresh, draft, "two edits"], [fresh, undefined, "edit then item deletion"],
+  const addA = { ...item, id: "a", categoryId: "bench-press-incline", name: "Incline station" };
+  const addB = { ...addA, id: "b", name: "Other description" };
+  for (const [first, second, label] of [[addA, addB, "same station under two IDs"], [fresh, draft, "two edits"], [fresh, undefined, "edit then item deletion"],
     [undefined, draft, "item deletion then edit"], [fresh, "remove", "edit then gym deletion"], ["remove", draft, "gym deletion then edit"]]) {
     await t.test("PostgreSQL row lock, " + label, { timeout: 15000 }, async () => {
       seed();
@@ -197,7 +211,7 @@ it("gym migration gates legacy clients and compares the expected row at the dura
           arrived++;
         });
         if (value === "remove") client.store.remove("gyms", id);
-        else client.store.updateGym(id, g => changeItem(g, item, value, date));
+        else client.store.updateGym(id, g => changeItem(g, first === addA ? undefined : item, value, date));
         return client.store.flush();
       });
       await drain();
@@ -231,11 +245,12 @@ it("gym migration gates legacy clients and compares the expected row at the dura
         await Promise.all(pending);
         const rows = pg.read();
         if (first === "remove") assert.equal(rows.length, 0);
-        else assert.deepEqual(rows[0].spec.inventory, first ? [first] : []);
+        else assert.deepEqual(rows[0].spec.inventory, first === addA ? [addA, item] : first ? [first] : []);
         assert.equal(a.store.getSnapshot().pending, 0);
         assert.equal(b.store.getSnapshot().pending, 1);
         assert.match(b.store.getStatus().lastError, /^gym-conflict:/);
-        if (second !== "remove") assert.deepEqual(b.store.getSnapshot().gyms[id].inventory, second ? [second] : []);
+        if (second !== "remove") assert.deepEqual(b.store.getSnapshot().gyms[id].inventory,
+          first === addA ? [addB, item] : second ? [second] : []);
       } finally {
         winner.kill();
         loser.kill();
@@ -244,6 +259,79 @@ it("gym migration gates legacy clients and compares the expected row at the dura
       }
     });
   }
+
+  await t.test("rejects an older reviewed set and an old-client merge even with a current CAS base", async t => {
+    seed();
+    const priorClient = await loadLegacy(pg.dir, "b233e2d58b18faa3dcfbda827776028764100796");
+    const stale = priorClient && await connect(t, pg, priorClient);
+    if (stale) {
+      stale.db.offline = true;
+      assert.ok(stale.store.updateGym(id, g => changeItem(g, undefined, addB, date)));
+      await stale.store.flush();
+      stale.store.dispose();
+    }
+    const a = await connect(t, pg), b = await connect(t, pg);
+    b.db.offline = true;
+    assert.ok(b.store.updateGym(id, g => changeItem(g, undefined, addB, date)));
+    await b.store.flush();
+    b.store.dispose();
+    assert.ok(a.store.updateGym(id, g => changeItem(g, undefined, addA, date)));
+    await a.store.flush();
+    const [prior] = pg.read();
+    await t.test("actual b233e2d store cannot rebase and submit a duplicate after reconnect",
+      { skip: stale ? false : "requires prior commit" }, async () => {
+        const resume = await connect(t, pg, priorClient, stale.storage);
+        await resume.store.refresh();
+        assert.equal(resume.store.getSnapshot().pending, 1);
+        assert.match(resume.store.getStatus().lastError, /^gym-conflict:/);
+        assert.deepEqual(pg.read(), [prior]);
+        resume.store.dispose();
+      });
+    const args = { expected_user_id: OWNER, gym_id: id, expected_stamp: prior.updated_at,
+      expected_spec: prior.spec, next_spec: changeItem(prior.spec, undefined, addB, date) };
+    assert.equal(pg.sql(role(OWNER) + call(args)), "f");
+    assert.equal(pg.sql(role(OWNER) + call({ ...args, reviewed: reviewedObservations(gym) })), "f");
+    const reviewed = reviewedObservations(prior.spec);
+    assert.equal(pg.sql(role(OWNER) + call({ ...args, reviewed })), "f");
+    const separate = { ...addB, distinctFrom: [addA.id] };
+    const approved = { ...args, next_spec: changeItem(prior.spec, undefined, separate, date), reviewed };
+    assert.match(pg.raw(role(FRIEND) + call(approved)).stderr, /42501/);
+    assert.match(pg.raw("SET ROLE anon;" + call(approved)).stderr, /42501/);
+    assert.equal(pg.sql(role(FRIEND) + call({ ...approved, expected_user_id: FRIEND })), "f");
+    const c = await connect(t, pg, createFitnessStore, b.storage);
+    await c.store.refresh();
+    assert.equal(c.store.gymConflicts()[0].reason, "inventory");
+    assert.deepEqual(pg.read(), [prior]);
+    assert.equal(pg.sql(role(OWNER) + call(approved)), "t");
+    assert.equal(pg.sql(role(OWNER) + call(approved)), "f");
+    assert.deepEqual(pg.read()[0].spec.inventory, [separate, addA, item]);
+    a.store.dispose();
+    c.store.dispose();
+  });
+
+  await t.test("verifies a reported success via a new SQL connection before settling the local operation", async () => {
+    seed();
+    const a = await connect(t, pg);
+    const rpc = a.db.rpc.bind(a.db);
+    a.db.rpc = async name => {
+      assert.equal(name, "fitness_write_gym_reviewed");
+      return { data: true, error: null, status: 200 };
+    };
+    assert.ok(a.store.updateGym(id, g => changeItem(g, undefined, addA, date)));
+    await a.store.flush();
+    assert.deepEqual(pg.read()[0].spec, gym);
+    const [held] = a.store.gymConflicts();
+    assert.equal(held.reason, "verification");
+    a.db.rpc = rpc;
+    assert.ok(a.store.retryGymVerification(held));
+    await a.store.flush();
+    const other = await connect(t, pg);
+    assert.deepEqual(other.store.getSnapshot().gyms[id], pg.read()[0].spec);
+    assert.deepEqual(other.store.getSnapshot().gyms[id].inventory, [addA, item]);
+    assert.equal(a.store.getSnapshot().pending, 0);
+    a.store.dispose();
+    other.store.dispose();
+  });
 
   await t.test("new clients create, merge unrelated offline work, retain an overlapping draft on reconnect, and delete", async () => {
     pg.sql("TRUNCATE public.fitness_gyms;");
@@ -260,7 +348,7 @@ it("gym migration gates legacy clients and compares the expected row at the dura
       assert.equal(client.store.getSnapshot().pending, 1);
       client.store.dispose();
     }
-    const extra = { ...item, id: "other" };
+    const extra = { ...item, id: "other", name: "Different machine" };
     a.store.updateGym(id, g => ({ ...changeItem(g, undefined, extra, date), notes: "New note", checked: ["press"], preferred: { a: "b" } }));
     await a.store.flush();
     const resumed = await connect(t, pg, createFitnessStore, b.storage);
@@ -337,9 +425,32 @@ it("gym migration keeps transaction control with the runner and rolls back with 
   }
 });
 
+it("reviewed-add migration and history roll back together, leaving the deployed gate and data intact", { skip, timeout: 30000 }, t => {
+  const pg = postgres(t);
+  pg.migrate(gate);
+  pg.sql(`INSERT INTO public.fitness_gyms(id,user_id,spec) VALUES ('${id}','${OWNER}',${json(gym)});
+    CREATE TABLE ledger(version text PRIMARY KEY);`);
+  const before = pg.read();
+  const migration = readFileSync(join(root, "supabase/migrations", reviewedGate), "utf8");
+  const state = () => pg.sql(`SELECT
+    to_regprocedure('public.fitness_write_gym_reviewed(uuid,uuid,timestamptz,jsonb,jsonb,jsonb)') IS NOT NULL,
+    (SELECT prosecdef FROM pg_proc WHERE oid='fitness_private.write_gym(uuid,uuid,timestamptz,jsonb,jsonb)'::regprocedure),
+    has_table_privilege('authenticated','public.fitness_gyms','UPDATE'), (SELECT count(*) FROM ledger)`);
+  const record = "INSERT INTO ledger VALUES ('reviewed');";
+  pg.sql("BEGIN;\n" + migration + record + "ROLLBACK;");
+  assert.equal(state(), "f|t|f|0");
+  assert.match(pg.raw("BEGIN;\n" + migration + record + record + "COMMIT;").stderr, /23505/);
+  assert.equal(state(), "f|t|f|0");
+  pg.sql("BEGIN;\n" + migration + record + "COMMIT;");
+  pg.migrate(reviewedGate);
+  assert.equal(state(), "t|f|f|1");
+  assert.deepEqual(pg.read(), before);
+});
+
 it("gym recovery after lost responses, older offline clocks and remote deletion", { skip, timeout: 30000 }, async t => {
   const pg = postgres(t);
   pg.migrate(gate);
+  pg.migrate(reviewedGate);
   const seed = () => pg.sql(`TRUNCATE public.fitness_gyms; INSERT INTO public.fitness_gyms(id,user_id,spec)
     VALUES ('${id}','${OWNER}',${json(gym)});`);
   const extra = { ...item, id: "station", name: "Station" };
@@ -354,7 +465,7 @@ it("gym recovery after lost responses, older offline clocks and remote deletion"
       const blocked = new Promise(r => { release = r; });
       a.db.rpc = async (name, args) => {
         const result = await rpc(name, args);
-        if (name !== "fitness_write_gym") return result;
+        if (!name.startsWith("fitness_write_gym")) return result;
         assert.equal(result.data, true);
         committed();
         await blocked;

@@ -1,5 +1,6 @@
 // @ts-check
 import { inventoryItems, removeItem, saveItem } from "./gym-inventory.mjs";
+import { displayCategory } from "./legacy-equipment.mjs";
 
 /** @typedef {import("./types").Gym} Gym */
 /** @typedef {import("./types").GymItem} GymItem */
@@ -13,6 +14,39 @@ function canonical(value) {
 
 /** @param {unknown} a @param {unknown} b */
 export const sameValue = (a, b) => a === b || canonical(a) === canonical(b);
+
+/** The user's actual observation set, including inputs to the read-only importer.
+ * Do not substitute a later sync read for this reviewed version.
+ * @param {Gym} g */
+export function reviewedObservations(g) {
+  return { name: g.name, notes: g.notes ?? "", inventory: g.inventory ?? [],
+    hiddenInventoryIds: g.hiddenInventoryIds ?? [] };
+}
+
+/** @param {Gym} base @param {Gym} next */
+export function addsInventory(base, next) {
+  const ids = new Set(base.inventory?.map(i => i.id));
+  return next.inventory?.some(i => !ids.has(i.id)) ?? false;
+}
+
+/** Labels are a reason to review, never authority to combine or link items.
+ * @param {Gym} gym @param {GymItem} item */
+export function similarItems(gym, item) {
+  const category = displayCategory(item)?.id;
+  const key = (/** @type {string} */ value) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const name = key(item.name);
+  return inventoryItems(gym).filter(i => i.id !== item.id &&
+    ((category && category === displayCategory(i)?.id) || (name && name === key(i.name))));
+}
+
+/** Recheck even when another tab edited the gym before the storage event.
+ * @param {Gym} base @param {Gym} next */
+export function unreviewedAddition(base, next) {
+  const previous = new Set(inventoryItems(base).map(i => i.id));
+  return next.inventory?.some(item => !previous.has(item.id) &&
+    similarItems(next, item).some(other => !item.distinctFrom?.includes(other.id) &&
+      !(!previous.has(other.id) && other.distinctFrom?.includes(item.id)))) ?? false;
+}
 
 /** @param {Gym} gym @param {GymItem | undefined} before @param {GymItem | undefined} after @param {string} at */
 export function changeItem(gym, before, after, at) {
@@ -38,6 +72,9 @@ export function rebaseGym(base, draft, remote) {
   if (base.id !== remote.id || draft.id !== remote.id) return null;
   if (sameValue(draft, remote) || sameValue(base, draft)) return remote;
   if (sameValue(base, remote)) return draft;
+  // A fresh remote inventory may already include this observation under another ID.
+  // Preserve the draft for review instead of treating two additions as disjoint.
+  if (addsInventory(base, draft) && !sameValue(reviewedObservations(base), reviewedObservations(remote))) return null;
   const next = { ...remote };
   const marks = ["available", "checked", "missing", "unverified", "checklist"];
   const grouped = new Set([...marks, "updatedAt", "inventory", "hiddenInventoryIds"]);

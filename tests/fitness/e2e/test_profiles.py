@@ -405,3 +405,118 @@ def test_gym_legacy_conflict_recovery_is_local_and_rechecks_server(small_phone, 
     expect(warning).to_have_count(0)
     assert not mutations and not any("fitness_write_gym" in call for call in backend.calls)
     probe.assert_clean()
+
+
+def test_reviewed_inventory_file_rechecks_server_before_reporting_success(small_phone, base_url):
+    page, probe = small_phone
+    backend = PersonalBackend(page)
+    gym_id = "bbbbbbbb-4444-4222-8123-000000000011"
+    stamp = "2026-11-09T14:00:00.000001Z"
+    backend.profile = {"user_id": UID, "display_name": "Example", "is_owner": False, "is_public": False,
+                       "settings": {}, "updated_at": stamp}
+    gym = {"id": gym_id, "name": "Synthetic gym", "available": [], "checked": ["pull-up"],
+           "missing": ["pec-deck"], "preferred": {}, "updatedAt": stamp,
+           "notes": "Photo-based inventory. Confirmed: 3 treadmills."}
+    remote = {"id": gym_id, "user_id": UID, "spec": gym, "updated_at": stamp}
+    payload = {"format": "fitness-inventory-v1", "gym": gym["name"], "key": "example-station",
+               "item": {"categoryId": "bench-press-incline", "name": "Synthetic bench", "confidence": "confirmed",
+                        "source": "Demo survey. Setup unknown.", "visibleCount": 1, "exerciseIds": []}}
+    calls = []
+    reads = []
+
+    def read(route):
+        assert route.request.method == "GET"
+        reads.append(remote["updated_at"])
+        route.fulfill(json=[remote], headers={"Content-Range": "0-0/1", "Access-Control-Expose-Headers": "Content-Range"})
+
+    def write(route):
+        data = route.request.post_data_json
+        calls.append(data)
+        assert data["expected_stamp"] == stamp and data["expected_spec"] == gym
+        assert data["reviewed"] == {"name": gym["name"], "notes": gym["notes"], "inventory": [], "hiddenInventoryIds": []}
+        assert data["expected_user_id"] == UID and data["gym_id"] == gym_id
+        if len(calls) == 2:
+            remote.update(spec=data["next_spec"], updated_at="2026-11-09T14:00:00.000002Z")
+        route.fulfill(json=True)
+
+    def upload(value):
+        tid(page, "inventory-file").set_input_files(
+            {"name": "demo.json", "mimeType": "application/json", "buffer": json.dumps(value).encode()})
+
+    page.route("**/rest/v1/fitness_gyms?*", read)
+    page.route("**/rest/v1/rpc/fitness_write_gym_reviewed", write)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "synced")
+    page.get_by_text("Review an inventory file", exact=True).click()
+    upload({**payload, "gym": "Wrong gym"})
+    expect(tid(page, "inventory-file-result")).to_contain_text("another gym")
+    upload({**payload, "item": {**payload["item"], "categoryId": "treadmill"}})
+    expect(tid(page, "inventory-file-result")).to_contain_text("duplicate")
+    upload(payload)
+    tid(page, "inventory-preview").click()
+    expect(tid(page, "item-name")).to_have_value("Synthetic bench")
+    expect(tid(page, "item-unlink")).to_have_count(0)
+    assert not calls
+    no_horizontal_scroll(page)
+    page.reload()
+    expect(tid(page, "item-source")).to_have_value(payload["item"]["source"])
+    expect(tid(page, "item-save")).to_be_enabled()
+    assert not calls
+    tid(page, "item-save").click()
+    warning = tid(page, "gym-sync-conflict")
+    expect(warning).to_contain_text("saved copy did not match")
+    expect(tid(page, "mode-note")).not_to_contain_text("saved to your account")
+    expect(tid(page, "mode-note")).to_have_attribute("data-pending", "1")
+    assert remote["spec"] == gym and len(calls) == 1
+    warning.locator("summary").click()
+    expect(warning.locator("textarea").first).to_have_value(re.compile("Synthetic bench"))
+    tid(page, "gym-retry-verification").click()
+    expect(tid(page, "inventory-receipt")).to_contain_text("verified on the server")
+    expect(tid(page, "mode-note")).to_have_attribute("data-pending", "0")
+    assert len(calls) == 2 and calls[0] == calls[1] and reads[-1] == remote["updated_at"]
+    assert remote["spec"]["inventory"] == [{**payload["item"], "id": "import:example-station"}]
+    assert {**remote["spec"], "updatedAt": stamp, "inventory": []} == {**gym, "inventory": []}
+    expect(tid(page, "inventory-item")).to_have_count(2)
+    page.get_by_text("Review an inventory file", exact=True).click()
+    upload(payload)
+    expect(tid(page, "inventory-file-result")).to_contain_text("Already listed")
+    assert len(calls) == 2
+    probe.assert_clean()
+
+
+def test_inventory_similar_equipment_requires_explicit_fresh_review(phone, base_url):
+    page, probe = phone
+    backend = PersonalBackend(page)
+    gym_id = "bbbbbbbb-4444-4222-8123-000000000012"
+    stamp = "2026-11-09T14:00:00.000Z"
+    backend.profile = {"user_id": UID, "display_name": "Example", "is_owner": False, "is_public": False,
+                       "settings": {}, "updated_at": stamp}
+    gym = {"id": gym_id, "name": "Test gym", "available": [], "missing": [], "preferred": {},
+           "notes": "Photo-based inventory. Confirmed: 2 treadmills.", "updatedAt": stamp}
+    remote = {"id": gym_id, "user_id": UID, "spec": gym, "updated_at": stamp}
+    calls = []
+
+    def write(route):
+        args = route.request.post_data_json
+        calls.append(args)
+        remote.update(spec=args["next_spec"], updated_at="2026-11-10T13:00:00.000Z")
+        route.fulfill(json=True)
+    page.route("**/rest/v1/fitness_gyms?*", lambda r: r.fulfill(json=[remote], headers={
+        "Content-Range": "0-0/1", "Access-Control-Expose-Headers": "Content-Range"}))
+    page.route("**/rest/v1/rpc/fitness_write_gym_reviewed", write)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "synced")
+    tid(page, "inventory-add").click()
+    tid(page, "item-category").select_option("treadmill")
+    expect(tid(page, "item-similar")).to_contain_text("2+ visible")
+    expect(tid(page, "item-save")).to_be_disabled()
+    tid(page, "item-distinct").check()
+    tid(page, "item-name").fill("Separate indoor deck")
+    expect(tid(page, "item-save")).to_be_disabled()
+    tid(page, "item-distinct").check()
+    tid(page, "item-save").click()
+    expect(tid(page, "inventory-receipt")).to_contain_text("verified on the server")
+    assert len(calls) == 1 and remote["spec"]["inventory"][0]["distinctFrom"] == ["note:treadmills"]
+    expect(tid(page, "inventory-item")).to_have_count(2)
+    no_horizontal_scroll(page)
+    probe.assert_clean()

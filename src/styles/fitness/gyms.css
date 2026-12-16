@@ -146,6 +146,12 @@
 /* Physical equipment can be recorded even when no catalog exercise uses it. */
 .finv-heading, .finv-meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .finv-heading { justify-content: space-between; }
+.finv-inputs { display: contents; }
+.finv-inputs:disabled :is(input, select) { opacity: 1; color: inherit; }
+.finv-import { min-width: 0; font-size: .9rem; }
+.finv-import summary { cursor: pointer; color: var(--cool); padding-block: 8px; }
+.finv-import input { display: block; width: 100%; min-width: 0; margin: 8px 0; }
+.finv-form [data-testid="item-similar"] { overflow-wrap: anywhere; }
 .finv-heading h3 span { font-size: .88rem; color: var(--muted); }
 .finv select {
   min-height: 48px; width: 100%; min-width: 0; padding: 8px; font: 16px/1.4 var(--sans);

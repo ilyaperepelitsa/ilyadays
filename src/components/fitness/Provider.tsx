@@ -46,6 +46,7 @@ const noopStore: FitnessStore = {
   gymConflicts: () => [],
   gymDraftKey: () => null,
   acceptRemoteGym: async () => false,
+  retryGymVerification: () => false,
   remove: () => {},
   refresh: async () => {},
   flush: async () => {},

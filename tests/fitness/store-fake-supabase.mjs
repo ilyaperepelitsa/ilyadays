@@ -116,13 +116,20 @@ export function fakeSupabase({ uid = OWNER, writers = [OWNER], admins = [OWNER],
       if (db.offline) return { data: null, error: offlineError, status: 0 };
       const uid = db.actor();
       if (name === "fitness_can_write") return { data: db.writers.has(uid) || db.admins.has(uid) || db.tables.fitness_profiles.some((p) => p.user_id === uid), error: null, status: 200 };
-      if (name === "fitness_write_gym") {
+      if (name === "fitness_write_gym" || name === "fitness_write_gym_reviewed") {
         const { expected_user_id, gym_id, expected_stamp, expected_spec, next_spec } = args;
         if (!uid || expected_user_id !== uid || !(db.writers.has(uid) || db.admins.has(uid) || db.tables.fitness_profiles.some(p => p.user_id === uid))) {
           return { data: null, error: { code: "42501", message: "Gym owner session required" }, status: 403 };
         }
         const rows = db.tables.fitness_gyms;
         const existing = rows.find(r => r.id === gym_id);
+        if (expected_spec && next_spec?.inventory?.some(i => !expected_spec.inventory?.some(j => j.id === i.id))) {
+          const { name: gymName, notes = "", inventory = [], hiddenInventoryIds = [] } = expected_spec;
+          if (name !== "fitness_write_gym_reviewed" ||
+              JSON.stringify(args.reviewed) !== JSON.stringify({ name: gymName, notes, inventory, hiddenInventoryIds })) {
+            return { data: false, error: null, status: 200 };
+          }
+        }
         if (expected_spec === null && !existing && next_spec) db.seed("fitness_gyms", { id: gym_id, user_id: uid, spec: structuredClone(next_spec) });
         else if (existing?.user_id === uid && expected_stamp === existing.updated_at && JSON.stringify(expected_spec) === JSON.stringify(existing.spec)) {
           if (next_spec) Object.assign(existing, { spec: structuredClone(next_spec), updated_at: db.stamp() });

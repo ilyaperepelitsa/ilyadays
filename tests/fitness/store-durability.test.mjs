@@ -20,7 +20,8 @@ import {
 import { OWNER, authSession, memoryStorage, program, session, set, uuid, weighIn } from "./store-fixtures.mjs";
 import { fakeSupabase } from "./store-fake-supabase.mjs";
 import { newGym } from "../../src/lib/fitness/gyms-core.mjs";
-import { changeItem } from "../../src/lib/fitness/gym-sync.mjs";
+import { changeItem, similarItems } from "../../src/lib/fitness/gym-sync.mjs";
+import { reviewInventoryFile } from "../../src/lib/fitness/gym-import.mjs";
 import { inventoryItems } from "../../src/lib/fitness/gym-inventory.mjs";
 
 const emitWarning = process.emitWarning;
@@ -223,6 +224,125 @@ describe("gym inventory conflicts", () => {
     return store;
   };
 
+  const station = { id: "first", categoryId: "bench-press-incline", name: "Bench 4", source: "Test floor",
+    visibleCount: 1, confidence: "confirmed", exerciseIds: [] };
+  const add = (s, value) => s.updateGym(id, g => changeItem(g, undefined, value, at(1)));
+
+  it("holds a stale addition before rebasing even if another device chose a different identifier or label", async () => {
+    const db = prepare(), storage = memoryStorage();
+    const a = await device(db), b = await device(db, storage);
+    const other = { ...station, id: "second", name: "Other label" };
+    assert.ok(add(b, other));
+    assert.ok(add(a, station));
+    await a.flush();
+    await b.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [station, item]);
+    assert.equal(db.calls.filter(c => c.rpc === "fitness_write_gym_reviewed").length, 1);
+    assert.equal(b.gymConflicts()[0].reason, "inventory");
+    b.dispose();
+    const c = await device(db, storage);
+    const [review] = c.gymConflicts();
+    assert.deepEqual(review.local.inventory, [other, item]);
+    assert.equal(await c.acceptRemoteGym(review), true);
+    assert.equal(add(c, other), false);
+    assert.equal(add(c, { ...other, name: " BENCH-4 ", categoryId: "flat-bench" }), false);
+    const separate = { ...other, distinctFrom: [station.id] };
+    assert.ok(add(c, separate));
+    await c.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [separate, station, item]);
+    a.dispose();
+    c.dispose();
+  });
+
+  it("recognises imports, repeat file keys and Notes-derived equipment without changing the gym", () => {
+    const { id: ignored, ...value } = station;
+    assert.ok(ignored);
+    const file = { format: "fitness-inventory-v1", key: "example-station", gym: gym.name, item: value };
+    const review = (g, data = file) => reviewInventoryFile(JSON.stringify(data), g);
+    const before = structuredClone(gym);
+    const { candidate } = review(gym);
+    const applied = changeItem(gym, undefined, candidate, at(1));
+    assert.equal(review(applied).status, "present");
+    assert.equal(review(applied, { ...file, key: "another-key" }).status, "collision");
+    assert.equal(review(applied, { ...file, item: { ...value, source: "Changed" } }).status, "collision");
+    assert.equal(review({ ...gym, name: "Different" }).status, "gym");
+    assert.equal(review({ ...gym, notes: "Photo-based inventory. Confirmed: incline bench press station." }).status, "collision");
+    assert.equal(similarItems(applied, { ...candidate, id: "different" }).length, 1);
+    for (const patch of [{ categoryId: "bench-rack-incline" }, { exerciseIds: ["pull-up"] }, { id: "injected" },
+      { distinctFrom: ["anything"] }, { categoryId: "unlisted" }, { visibleCount: -1 }, { source: "" }]) {
+      assert.equal(review(gym, { ...file, item: { ...value, ...patch } }).status, "invalid");
+    }
+    assert.deepEqual(gym, before);
+  });
+
+  for (const operation of ["add", "change", "delete", "create"]) {
+    it("does not settle a false acknowledgement for " + operation + " and verifies a reviewed retry after restart", async () => {
+      const db = prepare(), storage = memoryStorage();
+      const a = await device(db, storage);
+      const prior = structuredClone(db.tables.fitness_gyms);
+      let pretend = true;
+      db.interceptors.push(c => pretend && c.rpc?.startsWith("fitness_write_gym")
+        ? { data: true, error: null, status: 200 } : undefined);
+      if (operation === "add") assert.ok(add(a, station));
+      if (operation === "change") assert.ok(change(a, latest));
+      if (operation === "delete") assert.ok(a.deleteGym(gym));
+      if (operation === "create") a.upsert("gyms", { ...gym, id: uuid(99) });
+      await a.flush();
+      assert.equal(a.getSnapshot().pending, 1);
+      assert.deepEqual(db.tables.fitness_gyms, prior);
+      const [review] = a.gymConflicts();
+      assert.equal(review.reason, "verification");
+      a.dispose();
+      const b = await device(db, storage);
+      assert.deepEqual(b.gymConflicts()[0], review);
+      pretend = false;
+      assert.ok(b.retryGymVerification(review));
+      await b.flush();
+      assert.equal(b.getSnapshot().pending, 0);
+      const c = await device(db);
+      assert.deepEqual(c.getSnapshot().gyms[review.id] ?? null, review.local);
+      assert.equal(b.retryGymVerification(review), false);
+      b.dispose();
+      c.dispose();
+    });
+  }
+
+  it("never replays a reviewed retry over a newer remote edit", async () => {
+    const db = prepare(), a = await device(db), b = await device(db);
+    db.interceptors.push(c => c.rpc === "fitness_write_gym" ? { data: true, error: null } : undefined);
+    change(a, draft);
+    await a.flush();
+    const [review] = a.gymConflicts();
+    db.interceptors.pop();
+    change(b, latest);
+    await b.flush();
+    assert.ok(a.retryGymVerification(review));
+    await a.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [latest]);
+    assert.deepEqual(a.gymConflicts()[0].local.inventory, [draft]);
+    a.dispose();
+    b.dispose();
+  });
+
+  it("requires a complete independent read, retains the attempt on failure and avoids repeat writes", async () => {
+    const db = prepare(), a = await device(db);
+    let sent = false;
+    db.interceptors.push(c => {
+      if (c.rpc === "fitness_write_gym_reviewed") sent = true;
+      if (sent && c.table === "fitness_gyms" && c.op === "select") return { data: [], count: null, error: null };
+    });
+    assert.ok(add(a, station));
+    await a.flush();
+    assert.ok(sent);
+    assert.equal(a.getSnapshot().pending, 1);
+    db.interceptors.pop();
+    await a.flush();
+    assert.equal(a.getSnapshot().pending, 0);
+    assert.equal(db.calls.filter(c => c.rpc === "fitness_write_gym_reviewed").length, 1);
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [station, item]);
+    a.dispose();
+  });
+
   for (const key of ["source", "visibleCount", "confidence", "exerciseIds"]) {
     it(`rejects a stale edit or removal after a change to ${key} even without storage events`, () => {
       const storage = memoryStorage();
@@ -346,7 +466,7 @@ describe("gym inventory conflicts", () => {
   it("merges different item IDs while retaining concurrent marks, sources, Notes, and hidden imports", async () => {
     const db = prepare();
     const a = await device(db), b = await device(db);
-    const other = { ...draft, id: "bench" };
+    const other = { ...draft, id: "bench", name: "Bench" };
     a.updateGym(id, g => ({ ...changeItem(g, undefined, other, at(1)), notes: "Updated", hiddenInventoryIds: ["note:x"], unverified: ["x"] }));
     change(b, latest);
     await a.flush();
@@ -523,13 +643,13 @@ describe("gym inventory conflicts", () => {
   it("a rejected duplicate replay cannot erase the other tab's lost success before an offline undo", async () => {
     const db = prepare(), storage = memoryStorage();
     const a = await device(db, storage), b = await device(db, storage);
-    const extra = { ...draft, id: "station" };
+    const extra = { ...draft, id: "station", name: "Station" };
     const rpc = db.rpc.bind(db);
     let sent, release, first = true;
     const paused = new Promise(resolve => { sent = resolve; });
     const ready = new Promise(resolve => { release = resolve; });
     db.rpc = async (name, args) => {
-      if (name !== "fitness_write_gym") return rpc(name, args);
+      if (name !== "fitness_write_gym_reviewed") return rpc(name, args);
       if (first) {
         first = false;
         sent();

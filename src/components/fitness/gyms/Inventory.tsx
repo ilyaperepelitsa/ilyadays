@@ -3,7 +3,9 @@ import type { GymItem, Lang } from "@/lib/fitness/types";
 import { EQUIPMENT_GROUPS, supportedExercises, unlinkExercise } from "@/lib/fitness/equipment-categories.mjs";
 import { displayCategory, suggestedCategory } from "@/lib/fitness/legacy-equipment.mjs";
 import { CONFIDENCE, inventoryItems, isPhotoDumbbellSet, pendingChecks } from "@/lib/fitness/gym-inventory.mjs";
-import { changeItem, sameValue } from "@/lib/fitness/gym-sync.mjs";
+import { changeItem, reviewedObservations, sameValue, similarItems } from "@/lib/fitness/gym-sync.mjs";
+import { reviewInventoryFile } from "@/lib/fitness/gym-import.mjs";
+import { useFitness } from "../Provider";
 import { newId } from "@/lib/fitness/gyms-core.mjs";
 import { exerciseName, type SectionProps, tr } from "./shared";
 import type { DraftProps } from "./GymConflicts";
@@ -46,6 +48,11 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: i
   const [retry, setRetry] = useState(false);
   const [saving, setSaving] = useState(false);
   const original = editing ? initial : undefined;
+  const imported = !editing && initial.id.startsWith("import:");
+  const candidates = editing ? [] : similarItems(gym, item);
+  const [approval, approve] = useState<{ item: GymItem; candidates: GymItem[] }>();
+  const distinct = !imported && sameValue(approval, { item, candidates });
+  const blocked = candidates.length > 0 && !distinct;
   const current = inventoryItems(gym).find(i => i.id === initial.id);
   const stale = !sameValue(original, current);
   const form = useRef<HTMLFormElement>(null);
@@ -59,10 +66,13 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: i
     .filter(e => !supported.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name, lang));
   const update = (patch: Partial<GymItem>) => edit({ inventory: { initial, editing, value: { ...item, ...patch } } });
   function submit(after?: GymItem) {
-    if (stale || saving) return;
+    if (stale || saving || blocked || (imported && !sameValue(item, initial))) return;
+    const proposed = after && distinct && candidates.length
+      ? { ...after, distinctFrom: candidates.map(i => i.id) } : after;
     const apply = () => {
       if (!form.current) return;
-      if (write((latest, now) => changeItem(latest, original, after, now))) close(!!after);
+      if (write((latest, now) => !editing && !sameValue(reviewedObservations(latest), reviewedObservations(gym))
+        ? latest : changeItem(latest, original, proposed, now))) close(!!after);
       else setRetry(true);
     };
     if (!navigator.locks) return apply();
@@ -102,6 +112,9 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: i
           {T("Discard draft", "Удалить черновик")}
         </button>
       </div> : retry && <p role="alert">{T("Couldn’t save. Your draft is here. Try again.", "Не удалось сохранить. Черновик здесь. Попробуйте ещё раз.")}</p>}
+      {imported && <p className="fit-gym-hint">{T(`Review one addition to ${gym.name}. No exercises will be linked.`,
+        `Проверьте запись для зала «${gym.name}». Упражнения не будут добавлены.`)}</p>}
+      <fieldset disabled={imported} className="finv-inputs">
       <input type="search" data-testid="category-search" className="fit-gym-search" value={search}
         placeholder={T("Search categories", "Найти категорию")} aria-label={T("Search categories", "Найти категорию")}
         onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }} />
@@ -181,6 +194,19 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: i
           </button>
         ))}
       </div>}
+      </fieldset>
+      {candidates.length > 0 && <div className="fit-note" data-testid="item-similar">
+        <strong>{T("Check existing equipment", "Проверьте похожее оборудование")}</strong>
+        <ul>{candidates.map(other => <li key={other.id}>
+          {other.name || displayCategory(other)?.name[lang]} · {countText(lang, other.visibleCount)}
+          {other.source && <small> · {other.source}</small>}
+        </li>)}</ul>
+        {imported ? T("Import stopped. Review the existing entry.", "Импорт остановлен. Проверьте существующую запись.") :
+          <label className="finv-multiple"><input type="checkbox" checked={distinct} data-testid="item-distinct"
+            onChange={e => approve(e.target.checked ? { item, candidates } : undefined)} />
+            {T("I checked. This is separate equipment.", "Я проверил, это другое оборудование.")}
+          </label>}
+      </div>}
       <p className="fit-gym-hint">{T("Only confirmed items count toward linked exercises. Your exercise marks take priority.",
         "Учитываются только подтверждённые предметы. Ваши отметки у упражнений имеют приоритет.")}</p>
       {confirm ? <div className="fit-gym-actions">
@@ -189,7 +215,7 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: i
           disabled={stale} onClick={() => submit()}>{T("Remove item", "Удалить")}</button>
         <button type="button" className="fit-button quiet" onClick={() => setConfirm(false)}>{T("Keep", "Оставить")}</button>
       </div> : <div className="fit-gym-actions">
-        <button className="fit-button" type="submit" data-testid="item-save" disabled={!valid || stale}>{T("Save item", "Сохранить")}</button>
+        <button className="fit-button" type="submit" data-testid="item-save" disabled={!valid || stale || blocked}>{T("Save item", "Сохранить")}</button>
         <button className="fit-button quiet" type="button" onClick={() => close()}>{T("Cancel", "Отмена")}</button>
         {editing && <button className="fit-gym-link" type="button" data-testid="item-remove" disabled={stale} onClick={() => setConfirm(true)}>{T("Remove", "Удалить")}</button>}
       </div>}
@@ -199,8 +225,42 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: i
 
 const PREVIEW = 4;
 
+function ImportItem({ gym, lang, begin }: Pick<Props, "gym" | "lang"> & { begin: (item: GymItem) => void }) {
+  const T = tr(lang);
+  const [file, setFile] = useState<string>();
+  const sequence = useRef(0);
+  const result = file === undefined ? null : reviewInventoryFile(file, gym);
+  return <details className="finv-import">
+    <summary>{T("Review an inventory file", "Проверить файл оборудования")}</summary>
+    <p className="fit-gym-hint">{T("Choose one JSON observation for this gym. Review it before saving. Existing equipment stays unchanged.",
+      "Выберите файл JSON с одной записью для этого зала. Проверьте её перед сохранением. Остальные записи не изменятся.")}</p>
+    <input type="file" accept=".json,application/json" data-testid="inventory-file"
+      aria-label={T("Inventory file", "Файл оборудования")} onChange={async e => {
+        const current = ++sequence.current;
+        const selected = e.target.files?.[0];
+        setFile(undefined);
+        if (!selected) return;
+        let value = "";
+        try { if (selected.size <= 8192) value = await selected.text(); } catch { /* Report invalid below. */ }
+        if (sequence.current === current) setFile(value);
+      }} />
+    {result && (result.candidate
+      ? <button type="button" className="fit-button quiet" data-testid="inventory-preview"
+          onClick={() => begin(result.candidate)}>{T("Review addition", "Проверить запись")}</button>
+      : <p role="status" data-testid="inventory-file-result">{result.status === "present"
+        ? T("Already listed. Nothing to add.", "Уже есть в списке.")
+        : result.status === "collision"
+          ? T("Possible duplicate. Check existing equipment before adding a separate item.", "Возможен повтор. Проверьте список перед добавлением отдельной записи.")
+          : result.status === "gym" ? T("This file is for another gym.", "Файл относится к другому залу.")
+            : T("Invalid file. Use a single observation in a category without exercise links.",
+              "Неверный файл. Нужна одна запись в категории без связей с упражнениями.")}</p>)}
+  </details>;
+}
+
 export function Inventory(props: Props & DraftProps) {
   const { lang, gym, catalog, canWrite } = props;
+  const { mode, online, pending, lastError, snapshot, store } = useFitness();
+  const [submitted, setSubmitted] = useState<GymItem>();
   const T = tr(lang);
   const items = inventoryItems(gym);
   const draft = props.draft?.inventory;
@@ -230,6 +290,17 @@ export function Inventory(props: Props & DraftProps) {
           {T("+ Add item", "+ Добавить")}
         </button>}
       </div>
+      {canWrite && !props.draft && mode === "synced" && online && !pending && !lastError &&
+        Object.values(snapshot.gyms).filter(g => g.name === gym.name).length === 1 &&
+        <ImportItem gym={gym} lang={lang} begin={value => {
+          if (!store.getSnapshot().pending && !store.gymConflicts().length) begin(value, false);
+        }} />}
+      {submitted && mode === "synced" && !draft && <p role="status" data-testid="inventory-receipt">
+        {pending || lastError ? T("Saved in this browser. Waiting for server verification.", "Сохранено в браузере. Ожидается проверка сервера.")
+          : sameValue(submitted, items.find(i => i.id === submitted.id)) ?
+            T("Equipment verified on the server.", "Запись проверена на сервере.") :
+            T("Equipment changed. Review the current list.", "Запись изменилась. Проверьте список.")}
+      </p>}
       {photos ? <p className="fit-gym-hint">{T(
         "Photos and tours show what was visible at the time. Counts are minimums. Unseen equipment stays unverified.",
         "Фото и туры показывают, что было видно на момент съёмки. Указан видимый минимум. Остальное не проверено.")}</p>
@@ -237,6 +308,7 @@ export function Inventory(props: Props & DraftProps) {
           "Добавьте любое оборудование, даже если оно не входит в программу. Неизвестное количество можно не указывать.")}</p>}
       {draft && canWrite ? <ItemForm {...props} {...draft}
         close={saved => {
+          setSubmitted(saved ? store.getSnapshot().gyms[gym.id]?.inventory?.find(i => i.id === draft.value.id) : undefined);
           if (saved) { setQuery(""); setFilter("all"); setCategory("all"); }
           props.edit({ inventory: undefined });
         }} /> : items.length > 0 && <>

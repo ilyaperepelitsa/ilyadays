@@ -25,7 +25,7 @@
  * @typedef {{ table: Table, id: string, kind: "upsert" | "remove", row?: any, at: string, uid: string | null, tries?: number,
  *   gymBase?: Gym | null, gymOperation?: string,
  *   gymFlight?: { draft: Gym | null, saved: Gym | null, stamp: string | null },
- *   gymConflict?: { remote: Gym | null, stamp: string | null } }} OutboxEntry
+ *   gymConflict?: { remote: Gym | null, stamp: string | null, reason?: "inventory" | "verification" } }} OutboxEntry
  */
 /** @typedef {{ getItem(key: string): string | null, setItem(key: string, value: string): void, removeItem(key: string): void }} StorageLike */
 

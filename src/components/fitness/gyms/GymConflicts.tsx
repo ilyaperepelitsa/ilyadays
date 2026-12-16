@@ -61,6 +61,10 @@ function Review({ conflict, lang, store }: { conflict: GymConflict; lang: Lang; 
   const deleted = T("Deleted", "Удалено");
   return <section className="fit-card fit-gym-block" data-testid="gym-sync-conflict">
     <h3>{conflict.local?.name ?? conflict.remote?.name ?? conflict.base?.name ?? conflict.id}</h3>
+    {conflict.reason === "inventory" && <p>{T("Inventory changed during the addition. Check for the same equipment under a different name before adding another item.",
+      "Список изменился при добавлении. Проверьте, есть ли это оборудование под другим названием.")}</p>}
+    {conflict.reason === "verification" && <p>{T("The server replied, but the saved copy did not match. Your submission is still here.",
+      "Сервер ответил, но сохранённая версия не совпала. Ваша заявка осталась здесь.")}</p>}
     <p>{T("Sync paused for this gym. Copy any changes you want to keep, then use the server version and reapply them.",
       "Синхронизация зала приостановлена. Скопируйте нужные правки, загрузите серверную версию и внесите их заново.")}</p>
     <details>
@@ -74,6 +78,10 @@ function Review({ conflict, lang, store }: { conflict: GymConflict; lang: Lang; 
       {confirm && <p>{T("Discard the queued local change? This does not change the server.",
         "Отменить локальное изменение? Данные на сервере останутся без изменений.")}</p>}
       <div className="fit-gym-actions">
+        {conflict.reason === "verification" && !confirm && <button type="button" className="fit-button"
+          data-testid="gym-retry-verification" disabled={busy} onClick={() => setFailed(!store.retryGymVerification(conflict))}>
+          {T("Recheck and retry if unchanged", "Проверить и повторить, если изменений нет")}
+        </button>}
         <button type="button" className="fit-button" data-testid="gym-resolve" disabled={busy} onClick={async () => {
           if (!confirm) { setConfirm(true); return; }
           setBusy(true);
