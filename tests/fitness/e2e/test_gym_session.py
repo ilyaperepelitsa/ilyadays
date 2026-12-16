@@ -745,12 +745,14 @@ def test_structured_inventory_and_photo_notes(small_phone, base_url):
     tid(page, "item-exercise").select_option("pec-deck")
     no_horizontal_scroll(page)
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     expect(tid(page, "inventory-item")).to_have_count(6)
     tid(page, "inventory-search").fill("Custom")
     tid(page, "item-edit").tap()
     expect(tid(page, "item-count")).to_have_value("2")
     tid(page, "item-confidence").select_option("confirmed")
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     first_id = stored(page, "settings")["activeGymId"]
     first = stored(page, "gyms")[first_id]
     assert first["notes"] == note and first["inventory"][0]["source"] == "In person"
@@ -761,6 +763,7 @@ def test_structured_inventory_and_photo_notes(small_phone, base_url):
     tid(page, "inventory-add").tap()
     tid(page, "item-name").fill("Ski trainer")
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     assert stored(page, "gyms")[first_id] == first
     page.goto(base_url + "/fitness/program")
     a = page.locator(f"[data-testid='program-gym'][data-gym-id='{first_id}']")
@@ -776,6 +779,7 @@ def test_structured_inventory_and_photo_notes(small_phone, base_url):
         tid(page, "item-edit").tap()
         tid(page, "item-remove").tap()
         tid(page, "item-confirm-remove").tap()
+        expect(tid(page, "item-form")).to_have_count(0)
     page.reload()
     expect(tid(page, "inventory-item")).to_have_count(4)
     expect(tid(page, "gym-notes")).to_have_value(note)
@@ -1119,11 +1123,13 @@ def test_option_coverage_categories_preview_and_switching(small_phone, base_url)
     tid(page, "item-confidence").select_option("confirmed")
     no_horizontal_scroll(page)
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     tid(page, "inventory-add").tap()
     tid(page, "item-category").select_option("leg-press")
     expect(tid(page, "item-unlink")).to_have_count(0)
     tid(page, "item-confidence").select_option("confirmed")
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     page.reload()
     expect(tid(page, "inventory-item")).to_have_count(2)
     tid(page, "inventory-category").select_option("assisted-pull-dip")
@@ -1133,6 +1139,7 @@ def test_option_coverage_categories_preview_and_switching(small_phone, base_url)
     expect(tid(page, "item-category")).to_have_value("assisted-pull-dip")
     expect(tid(page, "item-source")).to_have_value("Demo survey")
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     first = stored(page, "settings")["activeGymId"]
     tid(page, "gym-add").tap()
     tid(page, "gym-create-name").fill("Annex")
@@ -1141,6 +1148,7 @@ def test_option_coverage_categories_preview_and_switching(small_phone, base_url)
     tid(page, "item-name").fill("Assisted pull-up and dip tower")
     tid(page, "item-confidence").select_option("confirmed")
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     page.goto(base_url + "/fitness/program")
     hall = page.locator(f"[data-testid='program-gym'][data-gym-id='{first}']")
     expect(hall).to_contain_text("1/20")
@@ -1239,6 +1247,7 @@ def test_gym_upgrade_prompt_and_legacy_classification(small_phone, base_url):
     expect(tid(page, "item-count")).to_have_value("8")
     tid(page, "item-accept-category").tap()
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     page.reload()
     expect(tid(page, "inventory-item")).to_have_count(3)
     expect(tid(page, "suggested-category")).to_have_count(2)
@@ -1250,6 +1259,7 @@ def test_gym_upgrade_prompt_and_legacy_classification(small_phone, base_url):
     tid(page, "item-edit").tap()
     tid(page, "item-category").select_option("")
     tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_count(0)
     page.reload()
     expect(tid(page, "suggested-category")).to_have_count(1)
     assert stored(page, "programs") == programs
@@ -1350,4 +1360,41 @@ def test_stale_inventory_edits_and_deletes_keep_drafts(small_phone, base_url):
     assert gym["inventory"] == [] and gym["hiddenInventoryIds"] == [item["id"]] and gym["notes"] == note
     assert settings == stored(page, "settings") and plans == stored(page, "programs")
     other.close()
+    probe.assert_clean()
+
+
+def test_inventory_reload_during_pending_save_keeps_draft(small_phone, base_url):
+    page, probe = small_phone
+    missing_tables(page)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "local")
+    tid(page, "gym-create-name").fill("Sample")
+    tid(page, "gym-create").tap()
+    tid(page, "inventory-add").tap()
+    tid(page, "item-name").fill("New station")
+    # Delay browser dispatch before acquiring the real Web Lock. A navigation attempt
+    # during this gap must ask before leaving and keep the current form on dismissal.
+    page.evaluate("""() => {
+      const request = navigator.locks.request.bind(navigator.locks);
+      navigator.locks.request = (...args) => args[0] !== 'fitness-inventory' ? request(...args)
+        : new Promise(resolve => { window.resumeSave = () => resolve(request(...args)); });
+    }""")
+    tid(page, "item-save").tap()
+    expect(tid(page, "item-form")).to_have_attribute("aria-busy", "true")
+    dialogs = []
+
+    def stay(dialog):
+        dialogs.append(dialog.type)
+        dialog.dismiss()
+
+    page.once("dialog", stay)
+    with page.expect_event("dialog"):
+        page.evaluate("() => { setTimeout(() => location.reload(), 0); }")
+    expect(tid(page, "item-name")).to_have_value("New station")
+    assert dialogs == ["beforeunload"]
+    page.evaluate("window.resumeSave()")
+    expect(tid(page, "item-form")).to_have_count(0)
+    page.reload()
+    expect(tid(page, "inventory-item")).to_have_count(1)
+    expect(tid(page, "inventory-item")).to_contain_text("New station")
     probe.assert_clean()

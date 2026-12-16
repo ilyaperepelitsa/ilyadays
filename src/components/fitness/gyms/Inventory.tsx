@@ -44,6 +44,7 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close }: Props 
   const [search, setSearch] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [retry, setRetry] = useState(false);
+  const [saving, setSaving] = useState(false);
   const original = editing ? initial : undefined;
   const current = inventoryItems(gym).find(i => i.id === initial.id);
   const stale = !sameValue(original, current);
@@ -58,26 +59,37 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close }: Props 
     .filter(e => !supported.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name, lang));
   const update = (patch: Partial<GymItem>) => setItem(prev => ({ ...prev, ...patch }));
   function submit(after?: GymItem) {
-    if (stale) return;
+    if (stale || saving) return;
     const apply = () => {
       if (!form.current) return;
       if (write((latest, now) => changeItem(latest, original, after, now))) close(!!after);
       else setRetry(true);
     };
-    if (navigator.locks) {
-      void navigator.locks.request("fitness-inventory", { ifAvailable: true }, lock => {
-        if (lock) apply();
-        else setRetry(true);
-      }).catch(() => setRetry(true));
-    } else apply();
+    if (!navigator.locks) return apply();
+    // Getting even an uncontended Web Lock crosses a browser task boundary. Keep the
+    // editor mounted until the local save finishes, including on a quick reload.
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    const blockNavigation = (event: MouseEvent) => { event.preventDefault(); event.stopImmediatePropagation(); };
+    setSaving(true);
+    window.addEventListener("beforeunload", warn);
+    window.addEventListener("click", blockNavigation, true);
+    void navigator.locks.request("fitness-inventory", { ifAvailable: true }, lock => {
+      if (lock) apply();
+      else setRetry(true);
+    }).catch(() => setRetry(true)).finally(() => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("click", blockNavigation, true);
+      setSaving(false);
+    });
   }
   return (
-    <form className="fit-gym-form finv-form" ref={form} data-testid="item-form" onSubmit={event => {
+    <form className="fit-gym-form finv-form" ref={form} data-testid="item-form" aria-busy={saving} inert={saving} onSubmit={event => {
       event.preventDefault();
       if (confirm || !valid) return;
       submit(item);
     }}>
       <h4>{editing ? T("Edit equipment", "Изменить оборудование") : T("New equipment", "Новое оборудование")}</h4>
+      {saving && <p role="status">{T("Saving…", "Сохранение…")}</p>}
       {stale ? <div role="alert" data-testid="item-conflict">
         <p>{current ? T("This item changed elsewhere. Copy your draft before reopening the latest version.",
           "Запись изменена в другом окне. Скопируйте черновик, прежде чем снова открыть запись.")
