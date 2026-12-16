@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { GymItem, Lang } from "@/lib/fitness/types";
 import { EQUIPMENT_GROUPS, supportedExercises, unlinkExercise } from "@/lib/fitness/equipment-categories.mjs";
 import { displayCategory, suggestedCategory } from "@/lib/fitness/legacy-equipment.mjs";
-import { CONFIDENCE, inventoryItems, isPhotoDumbbellSet, pendingChecks, removeItem, saveItem } from "@/lib/fitness/gym-inventory.mjs";
+import { CONFIDENCE, inventoryItems, isPhotoDumbbellSet, pendingChecks } from "@/lib/fitness/gym-inventory.mjs";
+import { changeItem, sameValue } from "@/lib/fitness/gym-sync.mjs";
 import { newId } from "@/lib/fitness/gyms-core.mjs";
 import { exerciseName, type SectionProps, tr } from "./shared";
 
@@ -35,13 +36,17 @@ function countText(lang: Lang, count: GymItem["visibleCount"]) {
   return count ? T(`${count}+ visible`, `Видно от ${count}`) : T("Count unknown", "Количество неизвестно");
 }
 
-function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
+function ItemForm({ lang, catalog, gym, write, initial, editing, close }: Props & {
   initial: GymItem; editing: boolean; close: (saved?: boolean) => void;
 }) {
   const T = tr(lang);
   const [item, setItem] = useState(initial);
   const [search, setSearch] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [retry, setRetry] = useState(false);
+  const original = editing ? initial : undefined;
+  const current = inventoryItems(gym).find(i => i.id === initial.id);
+  const stale = !sameValue(original, current);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { form.current?.scrollIntoView({ block: "nearest" }); }, []);
   const nameOf = (id: string) => exerciseName(catalog, id, lang);
@@ -52,14 +57,39 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
   const options = catalog.exercises.map(e => ({ id: e.id, name: nameOf(e.id) }))
     .filter(e => !supported.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name, lang));
   const update = (patch: Partial<GymItem>) => setItem(prev => ({ ...prev, ...patch }));
+  function submit(after?: GymItem) {
+    if (stale) return;
+    const apply = () => {
+      if (!form.current) return;
+      if (write((latest, now) => changeItem(latest, original, after, now))) close(!!after);
+      else setRetry(true);
+    };
+    if (navigator.locks) {
+      void navigator.locks.request("fitness-inventory", { ifAvailable: true }, lock => {
+        if (lock) apply();
+        else setRetry(true);
+      }).catch(() => setRetry(true));
+    } else apply();
+  }
   return (
     <form className="fit-gym-form finv-form" ref={form} data-testid="item-form" onSubmit={event => {
       event.preventDefault();
       if (confirm || !valid) return;
-      write((gym, now) => saveItem(gym, item, now));
-      close(true);
+      submit(item);
     }}>
       <h4>{editing ? T("Edit equipment", "Изменить оборудование") : T("New equipment", "Новое оборудование")}</h4>
+      {stale ? <div role="alert" data-testid="item-conflict">
+        <p>{current ? T("This item changed elsewhere. Copy your draft before reopening the latest version.",
+          "Запись изменена в другом окне. Скопируйте черновик, прежде чем снова открыть запись.")
+          : T("This item was removed elsewhere. You can still copy your draft.",
+            "Запись удалена в другом окне. Вы всё ещё можете скопировать черновик.")}</p>
+        {current && <p className="fit-gym-hint">{[current.name, displayCategory(current)?.name[lang],
+          current.source, countText(lang, current.visibleCount), statusName(lang, current.confidence),
+          ...supportedExercises(current).map(nameOf)].filter(Boolean).join(" · ")}</p>}
+        <button type="button" className="fit-button quiet" data-testid="item-discard" onClick={() => close()}>
+          {T("Discard draft", "Удалить черновик")}
+        </button>
+      </div> : retry && <p role="alert">{T("Couldn’t save. Your draft is here. Try again.", "Не удалось сохранить. Черновик здесь. Попробуйте ещё раз.")}</p>}
       <input type="search" data-testid="category-search" className="fit-gym-search" value={search}
         placeholder={T("Search categories", "Найти категорию")} aria-label={T("Search categories", "Найти категорию")}
         onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }} />
@@ -144,12 +174,12 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
       {confirm ? <div className="fit-gym-actions">
         <p className="fit-gym-hint">{T("Remove this entry? Your Notes will stay intact.", "Удалить запись? Заметки сохранятся.")}</p>
         <button type="button" className="fit-button" data-testid="item-confirm-remove"
-          onClick={() => { write((gym, now) => removeItem(gym, item.id, now)); close(); }}>{T("Remove item", "Удалить")}</button>
+          disabled={stale} onClick={() => submit()}>{T("Remove item", "Удалить")}</button>
         <button type="button" className="fit-button quiet" onClick={() => setConfirm(false)}>{T("Keep", "Оставить")}</button>
       </div> : <div className="fit-gym-actions">
-        <button className="fit-button" type="submit" data-testid="item-save" disabled={!valid}>{T("Save item", "Сохранить")}</button>
+        <button className="fit-button" type="submit" data-testid="item-save" disabled={!valid || stale}>{T("Save item", "Сохранить")}</button>
         <button className="fit-button quiet" type="button" onClick={() => close()}>{T("Cancel", "Отмена")}</button>
-        {editing && <button className="fit-gym-link" type="button" data-testid="item-remove" onClick={() => setConfirm(true)}>{T("Remove", "Удалить")}</button>}
+        {editing && <button className="fit-gym-link" type="button" data-testid="item-remove" disabled={stale} onClick={() => setConfirm(true)}>{T("Remove", "Удалить")}</button>}
       </div>}
     </form>
   );
@@ -157,11 +187,15 @@ function ItemForm({ lang, catalog, write, initial, editing, close }: Props & {
 
 const PREVIEW = 4;
 
-export function Inventory(props: Props) {
+export function Inventory(props: Props & { onEdit: () => void }) {
   const { lang, gym, catalog, canWrite } = props;
   const T = tr(lang);
   const items = inventoryItems(gym);
-  const [draft, setDraft] = useState<GymItem | null>(null);
+  const [draft, setDraft] = useState<{ initial: GymItem; editing: boolean } | null>(null);
+  const begin = (initial: GymItem, editing: boolean) => {
+    props.onEdit();
+    setDraft({ initial, editing });
+  };
   const [filter, setFilter] = useState<Status | "all">("all");
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -181,7 +215,7 @@ export function Inventory(props: Props) {
       <div className="finv-heading">
         <h3 id="finv-heading">{T("Inventory", "Оборудование")} <span className="fit-num">{items.length}</span></h3>
         {canWrite && !draft && <button type="button" className="fit-button quiet" data-testid="inventory-add"
-          onClick={() => setDraft({ id: newId(), name: "", confidence: "unknown", exerciseIds: [] })}>
+          onClick={() => begin({ id: newId(), name: "", confidence: "unknown", exerciseIds: [] }, false)}>
           {T("+ Add item", "+ Добавить")}
         </button>}
       </div>
@@ -190,7 +224,7 @@ export function Inventory(props: Props) {
         "Фото и туры показывают, что было видно на момент съёмки. Указан видимый минимум. Остальное не проверено.")}</p>
         : !items.length && <p className="fit-gym-hint">{T("Add any equipment, including items outside your program. Leave uncertain counts blank.",
           "Добавьте любое оборудование, даже если оно не входит в программу. Неизвестное количество можно не указывать.")}</p>}
-      {draft && canWrite ? <ItemForm {...props} initial={draft} editing={items.some(i => i.id === draft.id)}
+      {draft && canWrite ? <ItemForm {...props} {...draft}
         close={saved => {
           if (saved) { setQuery(""); setFilter("all"); setCategory("all"); }
           setDraft(null);
@@ -241,7 +275,7 @@ export function Inventory(props: Props) {
                   </span>)}
                 </div>
                 {canWrite && <button type="button" className="fit-gym-link" data-testid="item-edit"
-                  aria-label={T(`Edit ${item.name || label}`, `Изменить ${item.name || label}`)} onClick={() => setDraft(item)}>
+                  aria-label={T(`Edit ${item.name || label}`, `Изменить ${item.name || label}`)} onClick={() => begin(item, true)}>
                   {T("Edit", "Изменить")}
                 </button>}
               </li>

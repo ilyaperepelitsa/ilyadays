@@ -41,6 +41,7 @@ const noopStore: FitnessStore = {
   getSnapshot: () => EMPTY_SNAPSHOT,
   subscribe: () => () => {},
   upsert: () => {},
+  updateGym: () => false,
   remove: () => {},
   refresh: async () => {},
   flush: async () => {},

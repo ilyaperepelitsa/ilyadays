@@ -431,6 +431,7 @@ export interface FitnessStore {
   subscribe(onChange: () => void): () => void;
   /** Writes locally at once (and to the outbox in synced mode). No-op with a console warning in viewer mode. */
   upsert<T extends Table>(table: T, row: RowOf<T>): void;
+  updateGym(id: string, change: (current: Gym) => Gym): boolean;
   remove(table: Exclude<Table, "settings">, id: string): void;
   /** Pull the viewed user's rows from Supabase and merge (last writer wins by updatedAt). */
   refresh(): Promise<void>;

@@ -26,6 +26,9 @@ export function useStoreStatus(): StoreStatus | null {
 /** `lastError` is "kind: detail"; the kind picks the sentence, the detail goes into the tooltip. */
 export function problemText(lang: Lang, lastError: string): string {
   switch (lastError.slice(0, lastError.indexOf(":"))) {
+    case "gym-conflict":
+      return pick(lang, "A gym changed elsewhere. Your edits are kept here. Compare both copies before continuing.",
+        "Зал изменён на другом устройстве. Ваши правки остались здесь. Сравните обе версии перед продолжением.");
     case "offline":
       return pick(lang, "No connection: changes are kept here and upload later.", "Нет связи: изменения сохранены здесь и отправятся позже.");
     case "permission":

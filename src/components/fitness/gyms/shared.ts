@@ -13,7 +13,7 @@ export type GroupInfo = { id: string; name: Text2 };
 export type PreviewDays = Readonly<Record<string, readonly PlanDay[]>>;
 
 /** Apply a pure change to the CURRENT stored row of this gym (no-op when it returns the same object or cannot write). */
-export type GymWrite = (change: (gym: Gym, now: string) => Gym) => void;
+export type GymWrite = (change: (gym: Gym, now: string) => Gym) => boolean;
 
 /** What every section of the editor gets. */
 export type SectionProps = {

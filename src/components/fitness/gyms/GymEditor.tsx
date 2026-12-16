@@ -24,6 +24,7 @@ type Props = {
   isActive: boolean;
   canWrite: boolean;
   write: GymWrite;
+  onInventoryEdit: () => void;
   onUse: () => void;
   onDelete: () => void;
 };
@@ -116,7 +117,7 @@ function DeleteGym({ lang, name, onDelete }: { lang: Lang; name: string; onDelet
   );
 }
 
-export function GymEditor({ lang, gym, catalog, groups, program, preview, isActive, canWrite, write, onUse, onDelete }: Props) {
+export function GymEditor({ lang, gym, catalog, groups, program, preview, isActive, canWrite, write, onUse, onDelete, onInventoryEdit }: Props) {
   const T = tr(lang);
   const plan = useMemo(() => planAtGym(program, gym, catalog), [program, gym, catalog]);
   const section = { lang, gym, catalog, plan, canWrite, write };
@@ -128,7 +129,7 @@ export function GymEditor({ lang, gym, catalog, groups, program, preview, isActi
           ? T(`Your plan here: ${plan.changed} ${plan.changed === 1 ? "swap" : "swaps"} ↓`, `Ваш план здесь: замен ${plan.changed} ↓`)
           : T("Your plan here ↓", "Ваш план здесь ↓")}
       </a>
-      <Inventory {...section} />
+      <Inventory {...section} onEdit={onInventoryEdit} />
       {canWrite ? <QuickSetup lang={lang} gym={gym} catalog={catalog} canWrite={canWrite} write={write} /> : null}
       <EquipmentList {...section} groups={groups} />
       <PlanAtGym {...section} preview={preview} />

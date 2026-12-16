@@ -11,7 +11,7 @@
  * (setIdFor), so a row logged twice is still one set.
  */
 import { useEffect, useMemo, useState } from "react";
-import type { Lang, Program, Session } from "@/lib/fitness/types";
+import type { Gym, Lang, Program, Session } from "@/lib/fitness/types";
 import { fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import { newGym, preferForSlot, setPreferred } from "@/lib/fitness/gyms-core.mjs";
@@ -229,8 +229,9 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       if (snapshot.settings) store.upsert("settings", { ...snapshot.settings, activeGymId: target.id, updatedAt: at });
     }
     const slotExercise = day?.slots.find((s) => s.slotId === slotId)?.exerciseId;
-    const next = slotExercise ? preferForSlot(target, { slotId, exerciseId: slotExercise }, exerciseId, at) : setPreferred(target, slotId, exerciseId, at);
-    if (next !== target || !snapshot.gyms[target.id]) store.upsert("gyms", next);
+    const change = (row: Gym) => slotExercise ? preferForSlot(row, { slotId, exerciseId: slotExercise }, exerciseId, at) : setPreferred(row, slotId, exerciseId, at);
+    if (gym) store.updateGym(target.id, change);
+    else store.upsert("gyms", change(target));
     if (session.gymId !== target.id) store.upsert("sessions", { ...session, gymId: target.id, updatedAt: at });
   };
 

@@ -76,15 +76,16 @@ async function flushNow(store) {
 const queued = (storage) => parseOutbox(storage.getItem(HOME.outbox));
 const tries = (storage, id) => queued(storage).find((e) => e.id === id)?.tries ?? 0;
 
-/** A gym id another account already uses: the upsert hits that row, and RLS refuses it (42501) every time. */
-function collidingGym(db) {
-  db.seed("fitness_gyms", { id: uuid(2), user_id: FRIEND, spec: gym() });
+/** Refuse one insert with 42501. A duplicate gym id now raises a separate conflict, never an upsert. */
+function refusedGym(db) {
+  db.interceptors.push(call => call.table === "fitness_gyms" && call.op === "insert" && call.records[0].id === uuid(2)
+    ? { data: null, error: { code: "42501", message: "insert refused" }, status: 403 } : undefined);
 }
 
 describe("a row the server keeps refusing", () => {
   it("never holds the other tables, and leaves the outbox after MAX_TRIES refusals: counted, logged, kept here", async () => {
     const db = fakeSupabase();
-    collidingGym(db);
+    refusedGym(db);
     const { store, storage, warnings } = await synced({ db });
     store.upsert("gyms", gym({ updatedAt: at(1) }));
     store.upsert("sessions", session());
@@ -116,7 +117,7 @@ describe("a row the server keeps refusing", () => {
 
   it("keeps its count through a reload", async () => {
     const db = fakeSupabase();
-    collidingGym(db);
+    refusedGym(db);
     const storage = memoryStorage();
     const first = await synced({ db, storage });
     first.store.upsert("gyms", gym({ updatedAt: at(1) }));
@@ -139,7 +140,7 @@ describe("a row the server keeps refusing", () => {
 
   it("starts counting again when the row is changed", async () => {
     const db = fakeSupabase();
-    collidingGym(db);
+    refusedGym(db);
     const { store, storage } = await synced({ db });
     store.upsert("gyms", gym({ updatedAt: at(1) }));
     store.upsert("gyms", gym({ id: uuid(21), updatedAt: at(1) }));

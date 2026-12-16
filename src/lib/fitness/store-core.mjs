@@ -20,7 +20,8 @@
  * One pending change. `row` is stored in Snapshot shape and mapped to the remote record at flush time; `uid` is the
  * account that made the change (null: made without an account, uploaded by whoever signs in first — the owner);
  * `tries` counts uploads the server refused for this row alone (dead-lettered at MAX_TRIES, see store.ts).
- * @typedef {{ table: Table, id: string, kind: "upsert" | "remove", row?: any, at: string, uid: string | null, tries?: number }} OutboxEntry
+ * gymBase is the original gym before the first pending edit, null for a creation, absent for legacy queues.
+ * @typedef {{ table: Table, id: string, kind: "upsert" | "remove", row?: any, at: string, uid: string | null, tries?: number, gymBase?: import("./types").Gym | null }} OutboxEntry
  */
 /** @typedef {{ getItem(key: string): string | null, setItem(key: string, value: string): void, removeItem(key: string): void }} StorageLike */
 
@@ -439,6 +440,10 @@ export function appendOutbox(outbox, op) {
   const entry = { ...op, uid: op.uid ?? null };
   delete entry.tries; // a new version of the row starts with a clean record
   const key = outboxKey(entry);
+  if (entry.table === "gyms") {
+    const previous = outbox.find(e => outboxKey(e) === key && e.uid === entry.uid);
+    if (previous) entry.gymBase = previous.gymBase;
+  }
   return [...outbox.filter((e) => outboxKey(e) !== key), entry];
 }
 
@@ -694,7 +699,9 @@ export function adoptLocalData(storage, fromProject, toProject, opts = {}) {
   for (const { table, id, row } of rows) {
     const winner = table === "settings" ? merged.settings : /** @type {Record<string, any>} */ (merged[SNAPSHOT_KEY[/** @type {RowTable} */ (table)]])[id];
     if (winner !== row) continue; // the target already holds a newer version
-    outbox = appendOutbox(outbox, makeUpsert(table, row, uid, at));
+    const entry = makeUpsert(table, row, uid, at);
+    if (table === "gyms") entry.gymBase = local ? null : carried.find(e => e.table === table && e.id === id)?.gymBase;
+    outbox = appendOutbox(outbox, entry);
     adopted += 1;
   }
   try {

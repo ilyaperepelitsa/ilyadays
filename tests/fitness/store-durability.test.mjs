@@ -19,6 +19,9 @@ import {
 } from "../../src/lib/fitness/store-core.mjs";
 import { OWNER, authSession, memoryStorage, program, session, set, uuid, weighIn } from "./store-fixtures.mjs";
 import { fakeSupabase } from "./store-fake-supabase.mjs";
+import { newGym } from "../../src/lib/fitness/gyms-core.mjs";
+import { changeItem } from "../../src/lib/fitness/gym-sync.mjs";
+import { inventoryItems } from "../../src/lib/fitness/gym-inventory.mjs";
 
 const emitWarning = process.emitWarning;
 process.emitWarning = function (warning, ...rest) {
@@ -197,5 +200,146 @@ describe("adoption cut short by a full storage", () => {
     assert.equal(retry.adopted, 2);
     assert.equal(parseOutbox(storage.getItem(HOME.outbox)).length, 2);
     assert.deepEqual(stored(storage, HOME), { programs: 0, sessions: 1, sets: 1, bodyweight: 0 });
+  });
+});
+
+describe("gym inventory conflicts", () => {
+  const id = uuid(9);
+  const item = { id: "tower", name: "Tower", source: "Initial", visibleCount: 1, confidence: "unknown", exerciseIds: [] };
+  const latest = { ...item, source: "Reinspection", visibleCount: 4, confidence: "probable", exerciseIds: ["pull-up"] };
+  const draft = { ...item, source: "Draft" };
+  const gym = { ...newGym("Example", at(0), id), inventory: [item], notes: "Test note", checked: ["press"] };
+  const change = (store, after) => store.updateGym(id, g => changeItem(g, item, after, at(1)));
+  const prepare = () => {
+    const db = fakeSupabase();
+    seedProfile(db);
+    db.seed("fitness_gyms", { id, spec: gym, updated_at: "2026-11-10T01:02:03.123456+00:00" });
+    return db;
+  };
+  const device = async (db, storage = memoryStorage()) => {
+    const store = synced({ db, storage });
+    store.attach({ user: ownerUser, isAdmin: true, loading: false });
+    await drain();
+    return store;
+  };
+
+  for (const key of ["source", "visibleCount", "confidence", "exerciseIds"]) {
+    it(`rejects a stale edit or removal after a change to ${key} even without storage events`, () => {
+      const storage = memoryStorage();
+      const a = local(storage);
+      a.upsert("gyms", gym);
+      const b = local(storage);
+      const newer = { ...item, [key]: latest[key] };
+      assert.equal(change(a, newer), true);
+      assert.equal(change(b, draft), false);
+      assert.equal(change(b, undefined), false);
+      assert.deepEqual(b.getSnapshot().gyms[id].inventory, [newer]);
+      a.dispose();
+      b.dispose();
+    });
+  }
+
+  for (const [first, second, description] of [[latest, draft, "edit/edit"], [latest, undefined, "edit/remove"], [undefined, draft, "remove/edit"]]) {
+    it(`rejects the losing ${description} at the write even if both devices read before either writes`, async () => {
+      const db = prepare();
+      const a = await device(db), b = await device(db);
+      assert.ok(change(a, first));
+      assert.ok(change(b, second));
+      const execute = db.execute.bind(db);
+      let release, entered;
+      const blocked = new Promise(resolve => { entered = resolve; });
+      const ready = new Promise(resolve => { release = resolve; });
+      let pause = true;
+      db.execute = async q => {
+        if (pause && q.table === "fitness_gyms" && q.op === "update") {
+          pause = false;
+          entered();
+          await ready;
+        }
+        return execute(q);
+      };
+      const losing = b.flush();
+      await blocked;
+      await a.flush();
+      release();
+      await losing;
+      assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, first ? [first] : []);
+      assert.deepEqual(b.getSnapshot().gyms[id].inventory, second ? [second] : []);
+      assert.equal(b.getSnapshot().pending, 1);
+      assert.match(b.getStatus().lastError, /^gym-conflict:/);
+      assert.equal(db.calls.some(c => c.table === "fitness_gyms" && c.op === "upsert"), false);
+      a.dispose();
+      b.dispose();
+    });
+  }
+
+  it("keeps a conflicting offline removal queued after a restart, flushing other rows", async () => {
+    const db = prepare(), storage = memoryStorage();
+    const a = await device(db), b = await device(db, storage);
+    db.offline = true;
+    change(b, undefined);
+    b.updateGym(id, g => ({ ...g, name: "Draft name" }));
+    b.upsert("bodyweight", weighIn());
+    await b.flush();
+    b.dispose();
+    db.offline = false;
+    change(a, latest);
+    await a.flush();
+    const c = await device(db, storage);
+    await c.refresh();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [latest]);
+    assert.equal(db.tables.fitness_bodyweight.length, 1);
+    const [queued] = parseOutbox(storage.getItem(HOME.outbox));
+    assert.deepEqual(queued.gymBase, gym);
+    assert.deepEqual(queued.row.inventory, []);
+    assert.equal(queued.row.name, "Draft name");
+    assert.match(c.getStatus().lastError, /^gym-conflict:/);
+    a.dispose();
+    c.dispose();
+  });
+
+  it("merges different item IDs while retaining concurrent marks, sources, Notes, and hidden imports", async () => {
+    const db = prepare();
+    const a = await device(db), b = await device(db);
+    const other = { ...draft, id: "bench" };
+    a.updateGym(id, g => ({ ...changeItem(g, undefined, other, at(1)), notes: "Updated", hiddenInventoryIds: ["note:x"], unverified: ["x"] }));
+    change(b, latest);
+    await a.flush();
+    await b.flush();
+    const saved = db.tables.fitness_gyms[0].spec;
+    assert.deepEqual(inventoryItems(saved), [latest, other]);
+    assert.deepEqual(saved.hiddenInventoryIds, ["note:x"]);
+    assert.deepEqual(saved.unverified, ["x"]);
+    assert.deepEqual(saved.checked, gym.checked);
+    assert.equal(saved.notes, "Updated");
+    assert.deepEqual(b.getSnapshot().gyms[id], saved);
+    assert.equal(b.getSnapshot().pending, 0);
+    a.dispose();
+    b.dispose();
+  });
+
+  it("rejects stale whole-gym deletion, prevents resurrection, and never upserts a colliding creation", async () => {
+    const db = prepare();
+    const a = await device(db), b = await device(db);
+    change(a, latest);
+    await a.flush();
+    b.remove("gyms", id);
+    await b.flush();
+    assert.equal(b.getSnapshot().pending, 1);
+    assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [latest]);
+    const c = await device(db);
+    a.remove("gyms", id);
+    await a.flush();
+    c.updateGym(id, g => ({ ...g, name: "Late" }));
+    await c.flush();
+    assert.equal(c.getSnapshot().pending, 1);
+    assert.equal(db.tables.fitness_gyms.length, 0);
+    const d = await device(db);
+    db.seed("fitness_gyms", { id, spec: gym });
+    d.upsert("gyms", { ...gym, name: "Duplicate" });
+    await d.flush();
+    assert.deepEqual(db.tables.fitness_gyms[0].spec, gym);
+    assert.equal(d.getSnapshot().pending, 1);
+    for (const s of [a, b, c, d]) s.dispose();
   });
 });

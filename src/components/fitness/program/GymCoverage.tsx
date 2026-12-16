@@ -49,11 +49,11 @@ export function GymCoverage({ lang, program, saved, editable, exercises }: {
   };
   const mark = (id: string, value: Mark) => {
     if (!editable || !store.canWrite() || !selected) return;
-    const row = store.getSnapshot().gyms[selected.gym.id];
-    if (!row) return;
-    const gym = inventoryView(row, { exercises });
-    const next = setAvailability(gym, id, value, new Date().toISOString());
-    if (next !== gym) store.upsert("gyms", next);
+    store.updateGym(selected.gym.id, row => {
+      const gym = inventoryView(row, { exercises });
+      const next = setAvailability(gym, id, value, new Date().toISOString());
+      return next === gym ? row : next;
+    });
   };
   if (mode === "loading" || (!reports.length && !editable)) return null;
   const name = (id: string) => exerciseName(id, lang);

@@ -276,19 +276,20 @@ export function fakeSupabase({ uid = OWNER, writers = [OWNER], admins = [OWNER],
         const targets = rows.filter((r) => match(r) && r.user_id === uid);
         const at = db.stamp();
         for (const r of targets) Object.assign(r, structuredClone(q.values), { updated_at: at });
-        return { data: q.returning ? targets.map((r) => ({ user_id: r.user_id })) : null, error: null, status: 200 };
+        return { data: q.returning ? targets.map((r) => ({ user_id: r.user_id, id: r.id })) : null, error: null, status: 200 };
       }
 
       if (q.op === "delete") {
         if (!canWrite) return { data: null, error: null, status: 204 };
-        const keep = rows.filter((r) => !(match(r) && r.user_id === uid));
+        const removed = rows.filter((r) => match(r) && r.user_id === uid);
+        const keep = rows.filter((r) => !removed.includes(r));
         rows.splice(0, rows.length, ...keep);
         if (q.table === "fitness_sessions") {
           const ids = new Set(rows.map((r) => r.id));
           const sets = db.tables.fitness_sets.filter((s) => ids.has(s.session_id));
           db.tables.fitness_sets.splice(0, db.tables.fitness_sets.length, ...sets);
         }
-        return { data: null, error: null, status: 204 };
+        return { data: q.returning ? removed.map(r => ({ id: r.id })) : null, error: null, status: q.returning ? 200 : 204 };
       }
       throw new Error(`unsupported op ${q.op}`);
     },

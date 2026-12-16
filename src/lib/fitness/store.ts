@@ -9,7 +9,8 @@
  * Only erasable TypeScript (no enums, namespaces, parameter properties): `node --test` imports this file directly.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { FitnessStore, RowOf, Session, Settings, Snapshot, StoreMode, Table } from "./types";
+import type { FitnessStore, Gym, RowOf, Session, Settings, Snapshot, StoreMode, Table } from "./types";
+import { rebaseGym, sameValue } from "./gym-sync.mjs";
 import type { OutboxEntry, StorageLike } from "./store-core.mjs";
 import {
   DEFAULTS_AT,
@@ -181,7 +182,8 @@ const LIVE_TABLES = ["sessions", "sets"] as const;
 const SCHEMA_CODES = new Set(["PGRST202", "PGRST204", "PGRST205", "42883", "42P01", "42703"]);
 
 type PgError = { code?: string | null; message?: string | null; status?: number };
-type ErrorKind = "offline" | "permission" | "auth" | "schema" | "data" | "profile" | "server";
+type ErrorKind = "offline" | "permission" | "auth" | "schema" | "data" | "profile" | "server" | "gym-conflict";
+const gymConflict = { code: "gym-conflict", message: "Gym changed elsewhere. Local changes are pending review." };
 type Timer = ReturnType<typeof setTimeout>;
 /**
  * `done` uploaded; `dropped` refused for good (data); `failed` not uploaded, waiting; `refused` those of them the server
@@ -207,6 +209,7 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
 function classify(error: PgError | null | undefined, status?: number): ErrorKind {
   const code = String(error?.code ?? "");
   const httpStatus = status ?? error?.status;
+  if (code === gymConflict.code) return "gym-conflict";
   if (/^2[23]/.test(code)) return "data"; // data exception / integrity violation: this row will never pass
   if (code === "42501") return "permission"; // RLS: not allowed (yet) — keep the data
   if (code === "no-profile") return "profile";
@@ -579,6 +582,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
   const canWrite = () => mode === "local" || mode === "synced";
 
   function queue(entry: OutboxEntry) {
+    if (entry.table === "gyms") entry.gymBase = snapshot.gyms[entry.id] ?? null;
     outbox = appendOutbox(outbox, entry);
     persistOutbox();
     scheduleFlush(WRITE_DEBOUNCE_MS);
@@ -594,9 +598,29 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       setStatus({ lastError: `invalid: a ${table} row was not saved` });
       return;
     }
-    catchUp();
+    const before = snapshot.gyms;
+    if (catchUp() && table === "gyms" && !sameValue(before[(row as Gym).id], snapshot.gyms[(row as Gym).id])) {
+      commit(snapshot, false);
+      setStatus({ lastError: describe(gymConflict.code, gymConflict) });
+      return;
+    }
     if (mode === "synced" && user) queue(makeUpsert(table, row, user.id, nowIso()));
     commit(applyUpsert(snapshot, table, row));
+  }
+
+  /** Check the form's original item against the latest stored gym, even after missed storage events. */
+  function updateGym(id: string, change: (current: Gym) => Gym): boolean {
+    if (!canWrite()) return false;
+    const caught = catchUp();
+    const current = snapshot.gyms[id];
+    const next = current && change(current);
+    if (!next || next === current || next.id !== id || !isRow("gyms", next)) {
+      if (caught) commit(snapshot, false);
+      return false;
+    }
+    if (mode === "synced" && user) queue(makeUpsert("gyms", next, user.id, nowIso()));
+    commit(applyUpsert(snapshot, "gyms", next));
+    return true;
   }
 
   function remove(table: Exclude<Table, "settings">, id: string) {
@@ -608,7 +632,12 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       warn(`cannot remove ${String(table)} ${String(id)}`);
       return;
     }
-    catchUp();
+    const before = snapshot.gyms[id];
+    if (catchUp() && table === "gyms" && !sameValue(before, snapshot.gyms[id])) {
+      commit(snapshot, false);
+      setStatus({ lastError: describe(gymConflict.code, gymConflict) });
+      return;
+    }
     if (mode === "synced" && user) queue(makeRemove(table, id, user.id, nowIso()));
     commit(applyRemove(snapshot, table, id));
   }
@@ -1127,6 +1156,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
           (remote as Record<string, unknown>)[SNAPSHOT_KEY[r.table]] = Object.fromEntries(r.rows.map((row) => [rowId(r.table, row), row]));
         }
       }
+      catchUp();
       const protect = new Set([...pendingAtStart, ...outbox.filter(mine).map(outboxKey)]);
       const merged = mergeRemote(snapshot, remote, { protect, prune: kind === "viewer" && full ? complete : [] });
       lastPullAt = now();
@@ -1170,11 +1200,13 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     }, ms);
   }
 
-  const entryTag = (e: OutboxEntry) => `${outboxKey(e)}@${e.at}@${e.kind}`;
+  const entryTag = (e: OutboxEntry) => `${outboxKey(e)}@${e.at}@${e.kind}` +
+    (e.table === "gyms" ? JSON.stringify([e.row, e.gymBase]) : "");
 
   /** Drop uploaded (and permanently refused) entries — unless a newer change to the same row arrived meanwhile. */
   function settle(done: OutboxEntry[], dropped: OutboxEntry[], reason = "refused") {
     if (!done.length && !dropped.length) return;
+    catchUp();
     const gone = new Set([...done, ...dropped].map(entryTag));
     outbox = outbox.filter((e) => !gone.has(entryTag(e)));
     persistOutbox();
@@ -1216,6 +1248,76 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       void flush();
     }, Math.round(base * (0.8 + Math.random() * 0.4)));
     setStatus({ lastError: describe(kind, error), online: kind === "offline" ? false : status.online });
+  }
+
+  /** An inventory removal also writes spec. Guard the UPDATE/DELETE itself with the exact server
+   * timestamp (including microseconds). Never fall back to upsert, even for a missing gym. */
+  async function writeGym(db: SupabaseClient, entry: OutboxEntry, uid: string): Promise<{ saved?: Gym; error?: PgError }> {
+    const { id, row, gymBase, kind } = entry;
+    const table = REMOTE_TABLE.gyms;
+    const conflict = { error: gymConflict };
+    const read = await db.from(table).select("id,spec,updated_at").eq("user_id", uid).eq("id", id).maybeSingle();
+    if (read.error) return { error: { ...read.error, status: read.status } };
+    if (!read.data) {
+      if (kind === "remove") return {};
+      if (gymBase !== null) return conflict;
+      const created = await db.from(table).insert(toRemote("gyms", row, { userId: uid }).record);
+      if (created.error?.code === "23505") return conflict;
+      return created.error ? { error: { ...created.error, status: created.status } } : { saved: row };
+    }
+    const current = fromRemote("gyms", read.data);
+    const stamp = read.data.updated_at;
+    if (!current || typeof stamp !== "string" || !stamp) return conflict;
+    if (kind === "upsert" && sameValue(current, row)) return { saved: current };
+    if (!gymBase || !isRow("gyms", gymBase)) return conflict;
+    const saved = kind === "remove" ? null : rebaseGym(gymBase, row, current);
+    if (kind === "remove" ? !sameValue(gymBase, current) : !saved) return conflict;
+    if (saved === current) return { saved };
+    const mutation = saved ? db.from(table).update({ spec: saved }) : db.from(table).delete();
+    const answer = await mutation.eq("user_id", uid).eq("id", id).eq("updated_at", stamp).select("id");
+    if (answer.error) return { error: { ...answer.error, status: answer.status } };
+    if (answer.data?.length !== 1) return conflict;
+    return saved ? { saved } : {};
+  }
+
+  async function pushGyms(db: SupabaseClient, batch: OutboxEntry[], uid: string, gen: number): Promise<PushResult> {
+    const result: PushResult = { ...NOTHING, done: [], dropped: [], failed: [], refused: [] };
+    for (const entry of batch) {
+      if (gen !== generation) break;
+      const problem = entry.kind === "upsert" ? remoteProblem("gyms", entry.row) : !isUuid(entry.id) && "id";
+      if (problem) {
+        warn(`not uploading gyms ${entry.id}: ${problem} (kept in this browser)`);
+        result.dropped.push(entry);
+        continue;
+      }
+      const { error, saved } = await writeGym(db, entry, uid);
+      if (gen !== generation) break;
+      if (error) {
+        if (systemic(classify(error))) return { ...result, error, systemic: true };
+        result.error ??= error;
+        result.failed.push(entry);
+        if (refusal(error)) result.refused.push(entry);
+        continue;
+      }
+      catchUp();
+      const pending = outbox.find(e => mine(e) && outboxKey(e) === outboxKey(entry));
+      if (saved && pending) {
+        if (entryTag(pending) === entryTag(entry)) {
+          if (!sameValue(snapshot.gyms[entry.id], saved)) commit(applyUpsert(snapshot, "gyms", saved));
+        } else if (sameValue(pending.gymBase, entry.gymBase)) {
+          // Another edit arrived in flight. Carry its delta over the acknowledged version.
+          const newer = pending.kind === "upsert" ? rebaseGym(entry.row, pending.row, saved) : null;
+          if (newer || (pending.kind === "remove" && sameValue(entry.row, saved))) {
+            outbox = outbox.map(e => e === pending ? { ...e, gymBase: saved, ...(newer && { row: newer }) } : e);
+            persistOutbox();
+            if (newer) commit(applyUpsert(snapshot, "gyms", newer));
+          }
+        }
+      }
+      result.done.push(entry);
+    }
+    result.countable = result.done.length > 0;
+    return result;
   }
 
   async function pushUpserts(db: SupabaseClient, table: Table, batch: OutboxEntry[], uid: string): Promise<PushResult> {
@@ -1335,6 +1437,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       );
     }
     setStatus({ flushing: true });
+    catchUp();
     const rejectedBefore = status.rejected;
     /** The first refusal that left something waiting (retried with backoff) */
     let waiting: PgError | null = null;
@@ -1351,7 +1454,8 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       let batch = outbox.filter((e) => mine(e) && e.table === table && e.kind === "upsert");
       if (table === "sets" && held.size) batch = batch.filter((e) => !held.has(e.row?.sessionId));
       if (!batch.length) continue;
-      const result = table === "settings" ? await pushSettings(db, batch, account.id) : await pushUpserts(db, table, batch, account.id);
+      const result = table === "settings" ? await pushSettings(db, batch, account.id)
+        : table === "gyms" ? await pushGyms(db, batch, account.id, gen) : await pushUpserts(db, table, batch, account.id);
       if (gen !== generation) return;
       if (result.systemic) {
         settle(result.done, result.dropped);
@@ -1364,9 +1468,12 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       if (table === "settings") continue;
       const batch = outbox.filter((e) => mine(e) && e.table === table && e.kind === "remove");
       if (!batch.length) continue;
-      const result = await pushRemoves(db, table, batch, account.id);
+      const result = table === "gyms" ? await pushGyms(db, batch, account.id, gen) : await pushRemoves(db, table, batch, account.id);
       if (gen !== generation) return;
-      if (result.systemic) return fail(result.error ?? { code: "", message: "upload failed", status: 0 });
+      if (result.systemic) {
+        settle(result.done, result.dropped);
+        return fail(result.error ?? { code: "", message: "upload failed", status: 0 });
+      }
       take(result);
     }
     if (waiting) {
@@ -1379,6 +1486,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
     const syncedAt = nowIso();
+    catchUp();
     commit({ ...snapshot, syncedAt }, true);
     setStatus({ lastError: status.rejected > rejectedBefore ? status.lastError : null, lastSyncAt: syncedAt, online: true });
   }
@@ -1577,6 +1685,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       };
     },
     upsert,
+    updateGym,
     remove,
     refresh,
     flush,

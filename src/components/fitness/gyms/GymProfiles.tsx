@@ -92,11 +92,7 @@ export function GymProfiles({ lang, exercises, groups, previews }: Props) {
   /** Change one gym from its latest stored row; nothing is written when the change is a no-op. */
   const writeGym = useCallback(
     (id: string, change: (gym: Gym, now: string) => Gym) => {
-      if (!canWrite) return;
-      const current = store.getSnapshot().gyms[id];
-      if (!current) return;
-      const next = change(current, new Date().toISOString());
-      if (next !== current) store.upsert("gyms", next);
+      return canWrite && store.updateGym(id, current => change(current, new Date().toISOString()));
     },
     [canWrite, store],
   );
@@ -202,6 +198,7 @@ export function GymProfiles({ lang, exercises, groups, previews }: Props) {
           isActive={selected.id === activeId}
           canWrite={canWrite}
           write={selectedWrite}
+          onInventoryEdit={() => setSelectedId(selected.id)}
           onUse={() => setActive(selected.id)}
           onDelete={() => remove(selected.id)}
         />
