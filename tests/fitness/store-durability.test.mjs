@@ -269,10 +269,74 @@ describe("gym inventory conflicts", () => {
     assert.equal(review({ ...gym, notes: "Photo-based inventory. Confirmed: incline bench press station." }).status, "collision");
     assert.equal(similarItems(applied, { ...candidate, id: "different" }).length, 1);
     for (const patch of [{ categoryId: "bench-rack-incline" }, { exerciseIds: ["pull-up"] }, { id: "injected" },
-      { distinctFrom: ["anything"] }, { categoryId: "unlisted" }, { visibleCount: -1 }, { source: "" }]) {
+      { distinctFrom: ["anything"] }, { categoryId: "unlisted" }, { visibleCount: -1 }, { source: "" },
+      { name: "Invisible\u0000suffix" }, { name: "Bad\ud800" }, { source: "Line\nTwo" }, { source: "\udc00" }]) {
       assert.equal(review(gym, { ...file, item: { ...value, ...patch } }).status, "invalid");
     }
     assert.deepEqual(gym, before);
+  });
+
+  for (const via of ["notes", "rename"]) {
+    it("holds a duplicate introduced by " + via + " across replicas and in the same tab", async () => {
+      const db = prepare(), a = await device(db), b = await device(db);
+      const edit = g => via === "notes"
+        ? { ...g, notes: "Photo-based inventory. Confirmed: incline bench press station." }
+        : changeItem(g, item, { ...item, name: station.name }, at(1));
+      assert.ok(b.updateGym(id, edit));
+      assert.ok(add(a, station));
+      await a.flush();
+      assert.equal(a.updateGym(id, edit), false);
+      await b.flush();
+      assert.equal(b.gymConflicts()[0].reason, "inventory");
+      assert.deepEqual(b.gymConflicts()[0].local, edit(gym));
+      assert.deepEqual(db.tables.fitness_gyms[0].spec.inventory, [station, item]);
+      assert.equal(db.tables.fitness_gyms[0].spec.notes, gym.notes);
+      a.dispose();
+      b.dispose();
+    });
+  }
+
+  for (const missingId of [false, true]) {
+    it("does not verify on retry with unchanged revision, missing raw id = " + missingId, async () => {
+      const db = prepare(), a = await device(db);
+      db.interceptors.push(c => {
+        if (c.rpc !== "fitness_write_gym") return;
+        const raw = structuredClone(c.args.next_spec);
+        if (missingId) delete raw.id;
+        db.tables.fitness_gyms[0].spec = raw;
+        return { data: true, error: null, status: 200 };
+      });
+      assert.ok(change(a, latest));
+      await a.flush();
+      assert.ok(a.retryGymVerification(a.gymConflicts()[0]));
+      await a.flush();
+      assert.equal(a.gymConflicts()[0].reason, "verification");
+      assert.equal(a.gymWriteState(id).verified, false);
+      assert.equal(a.getSnapshot().pending, 1);
+      a.dispose();
+    });
+  }
+
+  it("never converts a refused inventory change into a receipt after unrelated successful saves", async () => {
+    const db = prepare(), storage = memoryStorage(), a = await device(db, storage);
+    db.interceptors.push(c => c.rpc === "fitness_write_gym_reviewed"
+      ? { data: null, error: { code: "22P05", message: "invalid text" }, status: 400 } : undefined);
+    assert.ok(add(a, station));
+    const token = a.gymWriteState(id).operation;
+    for (let n = 0; n < 7; n++) {
+      a.upsert("gyms", newGym("Different " + n, at(2), uuid(100 + n)));
+      await a.flush();
+    }
+    assert.equal(db.tables.fitness_gyms.length, 8);
+    assert.deepEqual(db.tables.fitness_gyms[0].spec, gym);
+    assert.deepEqual(a.gymWriteState(id), { operation: token, verified: false });
+    assert.equal(a.gymConflicts()[0].reason, "rejected");
+    assert.equal(a.getSnapshot().pending, 1);
+    a.dispose();
+    const b = await device(db, storage);
+    assert.deepEqual(b.gymConflicts()[0].local.inventory, [station, item]);
+    assert.equal(b.gymWriteState(id).verified, false);
+    b.dispose();
   });
 
   for (const operation of ["add", "change", "delete", "create"]) {

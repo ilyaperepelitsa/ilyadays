@@ -33,15 +33,25 @@ BEGIN
   -- client used an up-to-date CAS base even for a draft made before another add.
   -- Require the original reviewed inputs as well. The conditional write below
   -- compares this same expected_spec under the row lock, including the owner.
-  IF expected_spec IS NOT NULL AND next_spec IS NOT NULL
-     AND next_spec -> 'inventory' IS DISTINCT FROM expected_spec -> 'inventory' THEN
+  IF expected_spec IS NOT NULL AND next_spec IS NOT NULL THEN
     IF jsonb_typeof(coalesce(next_spec->'inventory','[]')) <> 'array'
        OR jsonb_typeof(coalesce(expected_spec->'inventory','[]')) <> 'array' THEN
       RETURN false;
     END IF;
-    IF EXISTS (
+    IF expected_spec->'notes' IS DISTINCT FROM next_spec->'notes'
+       OR expected_spec->'name' IS DISTINCT FROM next_spec->'name'
+       OR expected_spec->'hiddenInventoryIds' IS DISTINCT FROM next_spec->'hiddenInventoryIds'
+       OR EXISTS (
       SELECT 1 FROM jsonb_array_elements(next_spec->'inventory') AS n(item)
       WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(expected_spec->'inventory') AS b(item)
+                        WHERE b.item->>'id' = n.item->>'id'
+                          AND b.item->'name' IS NOT DISTINCT FROM n.item->'name'
+                          AND b.item->'categoryId' IS NOT DISTINCT FROM n.item->'categoryId'
+                          AND b.item->'leaveUnclassified' IS NOT DISTINCT FROM n.item->'leaveUnclassified')
+    ) OR EXISTS (
+      SELECT 1 FROM jsonb_array_elements(expected_spec->'inventory') AS b(item)
+      WHERE b.item->>'id' LIKE 'note:%'
+        AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(next_spec->'inventory') AS n(item)
                         WHERE b.item->>'id' = n.item->>'id')
     ) THEN
       IF reviewed IS DISTINCT FROM jsonb_build_object(

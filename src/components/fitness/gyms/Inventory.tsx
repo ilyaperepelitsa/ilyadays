@@ -3,7 +3,7 @@ import type { GymItem, Lang } from "@/lib/fitness/types";
 import { EQUIPMENT_GROUPS, supportedExercises, unlinkExercise } from "@/lib/fitness/equipment-categories.mjs";
 import { displayCategory, suggestedCategory } from "@/lib/fitness/legacy-equipment.mjs";
 import { CONFIDENCE, inventoryItems, isPhotoDumbbellSet, pendingChecks } from "@/lib/fitness/gym-inventory.mjs";
-import { changeItem, reviewedObservations, sameValue, similarItems } from "@/lib/fitness/gym-sync.mjs";
+import { changeItem, reviewCandidates, reviewedObservations, sameValue } from "@/lib/fitness/gym-sync.mjs";
 import { reviewInventoryFile } from "@/lib/fitness/gym-import.mjs";
 import { useFitness } from "../Provider";
 import { newId } from "@/lib/fitness/gyms-core.mjs";
@@ -49,7 +49,7 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: i
   const [saving, setSaving] = useState(false);
   const original = editing ? initial : undefined;
   const imported = !editing && initial.id.startsWith("import:");
-  const candidates = editing ? [] : similarItems(gym, item);
+  const candidates = reviewCandidates(gym, item);
   const [approval, approve] = useState<{ item: GymItem; candidates: GymItem[] }>();
   const distinct = !imported && sameValue(approval, { item, candidates });
   const blocked = candidates.length > 0 && !distinct;
@@ -66,12 +66,12 @@ function ItemForm({ lang, catalog, gym, write, initial, editing, close, value: i
     .filter(e => !supported.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name, lang));
   const update = (patch: Partial<GymItem>) => edit({ inventory: { initial, editing, value: { ...item, ...patch } } });
   function submit(after?: GymItem) {
-    if (stale || saving || blocked || (imported && !sameValue(item, initial))) return;
+    if (stale || saving || (after && blocked) || (imported && !sameValue(item, initial))) return;
     const proposed = after && distinct && candidates.length
       ? { ...after, distinctFrom: candidates.map(i => i.id) } : after;
     const apply = () => {
       if (!form.current) return;
-      if (write((latest, now) => !editing && !sameValue(reviewedObservations(latest), reviewedObservations(gym))
+      if (write((latest, now) => (!editing || distinct) && !sameValue(reviewedObservations(latest), reviewedObservations(gym))
         ? latest : changeItem(latest, original, proposed, now))) close(!!after);
       else setRetry(true);
     };
@@ -260,7 +260,8 @@ function ImportItem({ gym, lang, begin }: Pick<Props, "gym" | "lang"> & { begin:
 export function Inventory(props: Props & DraftProps) {
   const { lang, gym, catalog, canWrite } = props;
   const { mode, online, pending, lastError, snapshot, store } = useFitness();
-  const [submitted, setSubmitted] = useState<GymItem>();
+  const [submitted, setSubmitted] = useState<{ item: GymItem; operation: string }>();
+  const receipt = store.gymWriteState(gym.id);
   const T = tr(lang);
   const items = inventoryItems(gym);
   const draft = props.draft?.inventory;
@@ -296,10 +297,11 @@ export function Inventory(props: Props & DraftProps) {
           if (!store.getSnapshot().pending && !store.gymConflicts().length) begin(value, false);
         }} />}
       {submitted && mode === "synced" && !draft && <p role="status" data-testid="inventory-receipt">
-        {pending || lastError ? T("Saved in this browser. Waiting for server verification.", "Сохранено в браузере. Ожидается проверка сервера.")
-          : sameValue(submitted, items.find(i => i.id === submitted.id)) ?
+        {receipt?.operation === submitted.operation && !receipt.verified
+          ? T("Saved in this browser. Waiting for server verification.", "Сохранено в браузере. Ожидается проверка сервера.")
+          : receipt?.verified && receipt.operation === submitted.operation && sameValue(submitted.item, items.find(i => i.id === submitted.item.id)) ?
             T("Equipment verified on the server.", "Запись проверена на сервере.") :
-            T("Equipment changed. Review the current list.", "Запись изменилась. Проверьте список.")}
+            T("Check the current list. This save has no matching receipt.", "Проверьте список. Нет подтверждения этой записи.")}
       </p>}
       {photos ? <p className="fit-gym-hint">{T(
         "Photos and tours show what was visible at the time. Counts are minimums. Unseen equipment stays unverified.",
@@ -308,7 +310,9 @@ export function Inventory(props: Props & DraftProps) {
           "Добавьте любое оборудование, даже если оно не входит в программу. Неизвестное количество можно не указывать.")}</p>}
       {draft && canWrite ? <ItemForm {...props} {...draft}
         close={saved => {
-          setSubmitted(saved ? store.getSnapshot().gyms[gym.id]?.inventory?.find(i => i.id === draft.value.id) : undefined);
+          const item = saved && store.getSnapshot().gyms[gym.id]?.inventory?.find(i => i.id === draft.value.id);
+          const operation = store.gymWriteState(gym.id)?.operation;
+          setSubmitted(item && operation ? { item, operation } : undefined);
           if (saved) { setQuery(""); setFilter("all"); setCategory("all"); }
           props.edit({ inventory: undefined });
         }} /> : items.length > 0 && <>

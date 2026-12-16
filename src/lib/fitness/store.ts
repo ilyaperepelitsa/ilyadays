@@ -11,7 +11,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FitnessStore, Gym, GymConflict, RowOf, Session, Settings, Snapshot, StoreMode, Table } from "./types";
 import { newId } from "./gyms-core.mjs";
-import { addsInventory, rebaseGym, reviewedObservations, sameValue, unreviewedAddition } from "./gym-sync.mjs";
+import { needsInventoryReview, rebaseGym, reviewedObservations, sameValue, unreviewedAddition } from "./gym-sync.mjs";
 import type { OutboxEntry, StorageLike } from "./store-core.mjs";
 import {
   DEFAULTS_AT,
@@ -619,7 +619,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
 
   function commitGym(id: string, row: Gym | null): boolean {
     const previous = snapshot.gyms[id];
-    if (row && previous && addsInventory(previous, row) && unreviewedAddition(previous, row)) return false;
+    if (row && previous && needsInventoryReview(previous, row) && unreviewedAddition(previous, row)) return false;
     const next = row ? applyUpsert(snapshot, "gyms", row) : applyRemove(snapshot, "gyms", id);
     if (mode === "local") {
       const raw = persist(keys().snapshot, () => serializeSnapshot(next, snapshotUser));
@@ -643,6 +643,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     op.gymOperation = newId();
     if (pending?.gymFlight) op.gymFlight = pending.gymFlight;
     if (!saveQueue(appendOutbox(outbox, op))) return false;
+    verifiedGymOperations.delete(id);
     commit(next);
     scheduleFlush(WRITE_DEBOUNCE_MS);
     return true;
@@ -1361,6 +1362,16 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     setStatus({ lastError: describe(kind, error), online: kind === "offline" ? false : status.online });
   }
 
+  // A drained queue (including a dead letter) is never evidence of a successful upload.
+  const verifiedGymOperations = new Map<string, { generation: number; operation: string }>();
+  function gymWriteState(id: string) {
+    if (!user || mode !== "synced" || snapshotUser !== user.id) return;
+    const pending = outbox.find(e => e.table === "gyms" && mine(e) && e.id === id);
+    if (pending) return pending.gymOperation ? { operation: pending.gymOperation, verified: false } : undefined;
+    const receipt = verifiedGymOperations.get(id);
+    if (receipt?.generation === generation) return { operation: receipt.operation, verified: true };
+  }
+
   function gymConflicts(): GymConflict[] {
     if (!user || mode !== "synced" || snapshotUser !== user.id) return [];
     return outbox.flatMap(e => e.table === "gyms" && mine(e) && e.gymConflict && e.gymOperation
@@ -1496,11 +1507,16 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
         if (!sameValue(base, current)) return conflict();
       } else {
         saved = rebaseGym(base, row, current);
-        if (!saved) return conflict(addsInventory(base, row) ? "inventory" : undefined);
-        if (saved === current) return { saved };
+        if (!saved) return conflict(needsInventoryReview(base, row) ? "inventory" : undefined);
+        if (saved === current) {
+          // A normalised row (e.g. a missing id filled from the table key)
+          // or a repeated old revision cannot stand in for a delivery receipt.
+          if (gymFlight && (gymFlight.stamp === stamp || !sameValue(prior.spec, saved))) return conflict("verification");
+          return { saved };
+        }
       }
     }
-    const review = current && base && saved && addsInventory(current, saved) ? reviewedObservations(base) : null;
+    const review = current && base && saved && needsInventoryReview(current, saved) ? reviewedObservations(base) : null;
     if (review && current && saved && (!sameValue(review, reviewedObservations(current)) ||
         unreviewedAddition(current, saved))) return conflict("inventory");
     if (!setGymMeta(entry, { gymFlight: { draft: row ?? null, saved, stamp } })) {
@@ -1516,7 +1532,11 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     // same operation and lost its success response. Retain the submitted value
     // until we see it on the server or the user reviews the conflict.
     if (answer.error?.code === "PGRST202") return { error: { code: "gym-upgrade", message: "Gym sync needs the database upgrade." } };
-    if (answer.error) return { error: { ...answer.error, status: answer.status } };
+    if (answer.error) {
+      const error = { ...answer.error, status: answer.status };
+      if ((base || saved?.inventory?.length) && refusal(error) && !systemic(classify(error))) return conflict("rejected");
+      return { error };
+    }
     const check = await readGym(db, uid, id, gen);
     if (check.error) return { error: check.error };
     const verified = check.stamp !== stamp && sameValue(check.data?.spec ?? null, saved);
@@ -1546,13 +1566,14 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
         if (systemic(classify(error))) return { ...result, error, systemic: true };
         result.error ??= error;
         result.failed.push(entry);
-        if (refusal(error)) result.refused.push(entry);
+        if (!entry.gymBase && !entry.row?.inventory?.length && refusal(error)) result.refused.push(entry);
         continue;
       }
       catchUp();
       const pending = outbox.find(e => mine(e) && outboxKey(e) === outboxKey(entry));
       if (pending) {
         if (entryTag(pending) === entryTag(entry)) {
+          if (entry.gymOperation) verifiedGymOperations.set(entry.id, { generation: gen, operation: entry.gymOperation });
           commit(serverGym(entry.id, saved ?? null));
         } else if (saved && sameValue(pending.gymBase, entry.gymBase) && !pending.gymConflict &&
             sameValue(pending.gymFlight?.draft, entry.row) && sameValue(pending.gymFlight?.saved, saved)) {
@@ -1933,6 +1954,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     updateGym,
     deleteGym,
     gymConflicts,
+    gymWriteState,
     gymDraftKey: () => canWrite() && (mode === "local" || (user && user.id === snapshotUser))
       ? keys().snapshot + ":gym-drafts:" + (mode === "local" ? "local" : snapshotUser) : null,
     acceptRemoteGym,

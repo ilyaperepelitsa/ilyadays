@@ -431,7 +431,7 @@ export type Snapshot = {
 export type StoreMode = "loading" | "local" | "synced" | "viewer";
 
 export type GymConflict = {
-  reason?: "inventory" | "verification";
+  reason?: "inventory" | "verification" | "rejected";
   id: string;
   token: string;
   local: Gym | null;
@@ -449,6 +449,7 @@ export interface FitnessStore {
   updateGym(id: string, change: (current: Gym) => Gym): boolean;
   deleteGym(expected: Gym): boolean;
   gymConflicts(): GymConflict[];
+  gymWriteState(id: string): { operation: string; verified: boolean } | undefined;
   gymDraftKey(): string | null;
   acceptRemoteGym(conflict: GymConflict): Promise<boolean>;
   retryGymVerification(conflict: GymConflict): boolean;

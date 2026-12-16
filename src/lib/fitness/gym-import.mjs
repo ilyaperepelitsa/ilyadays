@@ -3,6 +3,13 @@ import { categoryById } from "./equipment-categories.mjs";
 import { inventoryItems } from "./gym-inventory.mjs";
 import { sameValue, similarItems } from "./gym-sync.mjs";
 
+/** Match single-line input semantics and PostgreSQL JSONB text.
+ * @param {unknown} text @param {number} limit */
+function printable(text, limit) {
+  return typeof text === "string" && !!text.trim() && text.length <= limit &&
+    !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(text);
+}
+
 /** One local file is one proposed observation, never a gym replacement.
  * Only link-free categories are supported. IDs are stable across retries.
  * @param {string} text @param {import("./types").Gym} gym */
@@ -18,8 +25,7 @@ export function reviewInventoryFile(text, gym) {
       categoryById(item.categoryId)?.exerciseIds.length !== 0 ||
       !Array.isArray(item.exerciseIds) || item.exerciseIds.length ||
       !["confirmed", "probable", "unknown"].includes(item.confidence) ||
-      typeof item.name !== "string" || !item.name.trim() || item.name.length > 160 ||
-      typeof item.source !== "string" || !item.source.trim() || item.source.length > 300 ||
+      !printable(item.name, 160) || !printable(item.source, 300) ||
       (item.visibleCount !== undefined && item.visibleCount !== "multiple" &&
         !(Number.isSafeInteger(item.visibleCount) && item.visibleCount > 0))) return { status: "invalid" };
   if (file.gym !== gym.name) return { status: "gym" };

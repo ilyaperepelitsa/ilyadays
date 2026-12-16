@@ -23,10 +23,18 @@ export function reviewedObservations(g) {
     hiddenInventoryIds: g.hiddenInventoryIds ?? [] };
 }
 
-/** @param {Gym} base @param {Gym} next */
-export function addsInventory(base, next) {
-  const ids = new Set(base.inventory?.map(i => i.id));
-  return next.inventory?.some(i => !ids.has(i.id)) ?? false;
+/** Notes and the gym name can create new observations without a new raw ID.
+ * @param {Gym} base @param {Gym} next */
+export function needsInventoryReview(base, next) {
+  if (base.name !== next.name || base.notes !== next.notes ||
+      !sameValue(base.hiddenInventoryIds, next.hiddenInventoryIds)) return true;
+  const prior = new Map(base.inventory?.map(i => [i.id, i]));
+  const proposed = new Set(next.inventory?.map(i => i.id));
+  return !!next.inventory?.some(i => {
+    const old = prior.get(i.id);
+    return !old || old.name !== i.name || old.categoryId !== i.categoryId ||
+      old.leaveUnclassified !== i.leaveUnclassified || displayCategory(old)?.id !== displayCategory(i)?.id;
+  }) || !!base.inventory?.some(i => i.id.startsWith("note:") && !proposed.has(i.id));
 }
 
 /** Labels are a reason to review, never authority to combine or link items.
@@ -39,13 +47,25 @@ export function similarItems(gym, item) {
     ((category && category === displayCategory(i)?.id) || (name && name === key(i.name))));
 }
 
-/** Recheck even when another tab edited the gym before the storage event.
+/** A pre-existing pair is not a conflict just because a count or source changed.
+ * @param {Gym} gym @param {GymItem} item */
+export function reviewCandidates(gym, item) {
+  const before = gym.inventory?.find(i => i.id === item.id);
+  const known = new Set(before && similarItems(gym, before).map(i => i.id));
+  return similarItems(gym, item).filter(i => !known.has(i.id));
+}
+
+/** Recheck both directions, including new observations derived from Notes.
  * @param {Gym} base @param {Gym} next */
 export function unreviewedAddition(base, next) {
-  const previous = new Set(inventoryItems(base).map(i => i.id));
-  return next.inventory?.some(item => !previous.has(item.id) &&
-    similarItems(next, item).some(other => !item.distinctFrom?.includes(other.id) &&
-      !(!previous.has(other.id) && other.distinctFrom?.includes(item.id)))) ?? false;
+  const before = new Map(inventoryItems(base).map(i => [i.id, i]));
+  return inventoryItems(next).some(item => {
+    const original = before.get(item.id);
+    if (sameValue(original, item)) return false;
+    const known = new Set(original && similarItems(base, original).map(i => i.id));
+    return similarItems(next, item).some(other => !known.has(other.id) &&
+      !item.distinctFrom?.includes(other.id) && !other.distinctFrom?.includes(item.id));
+  });
 }
 
 /** @param {Gym} gym @param {GymItem | undefined} before @param {GymItem | undefined} after @param {string} at */
@@ -74,7 +94,7 @@ export function rebaseGym(base, draft, remote) {
   if (sameValue(base, remote)) return draft;
   // A fresh remote inventory may already include this observation under another ID.
   // Preserve the draft for review instead of treating two additions as disjoint.
-  if (addsInventory(base, draft) && !sameValue(reviewedObservations(base), reviewedObservations(remote))) return null;
+  if (needsInventoryReview(base, draft) && !sameValue(reviewedObservations(base), reviewedObservations(remote))) return null;
   const next = { ...remote };
   const marks = ["available", "checked", "missing", "unverified", "checklist"];
   const grouped = new Set([...marks, "updatedAt", "inventory", "hiddenInventoryIds"]);
@@ -101,5 +121,6 @@ export function rebaseGym(base, draft, remote) {
         ...(draft.hiddenInventoryIds ?? []).filter(id => touched.has(id))];
     }
   }
+  if (unreviewedAddition(remote, next)) return null;
   return sameValue(next, remote) ? remote : { ...next, updatedAt: draft.updatedAt };
 }

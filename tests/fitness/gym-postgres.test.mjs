@@ -290,6 +290,12 @@ it("gym migration gates legacy clients and compares the expected row at the dura
     const args = { expected_user_id: OWNER, gym_id: id, expected_stamp: prior.updated_at,
       expected_spec: prior.spec, next_spec: changeItem(prior.spec, undefined, addB, date) };
     assert.equal(pg.sql(role(OWNER) + call(args)), "f");
+    const edited = { ...item, name: addA.name };
+    for (const next_spec of [
+      { ...prior.spec, notes: "Photo-based inventory. Confirmed: incline bench press station." },
+      { ...prior.spec, inventory: [addA, edited] },
+      { ...prior.spec, inventory: [addA, { ...item, categoryId: addA.categoryId }] },
+    ]) assert.equal(pg.sql(role(OWNER) + call({ ...args, next_spec })), "f");
     assert.equal(pg.sql(role(OWNER) + call({ ...args, reviewed: reviewedObservations(gym) })), "f");
     const reviewed = reviewedObservations(prior.spec);
     assert.equal(pg.sql(role(OWNER) + call({ ...args, reviewed })), "f");

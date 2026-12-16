@@ -38,8 +38,9 @@ test('new categories are distinct, opt-in and leave every program comparison int
   const paths = g => ['', ...TEMPLATES.map(t => t.id)].flatMap(id => compareGymOptions(program, [g], id)
     .flatMap(row => [row.direct, ...row.alternatives].map(o => [o.id, o.matches[0].mark, o.matches[0].available])));
   let gym = fixture;
-  for (const id of ['ghd-horizontal', 'medicine-ball', 'gymnastic-rings', 'stability-ball', 'foam-roller',
-    'rebounder', 'aerial-hammock']) {
+  const additions = ['ghd-horizontal', 'medicine-ball', 'gymnastic-rings', 'stability-ball', 'foam-roller',
+    'rebounder', 'aerial-hammock'];
+  for (const id of additions) {
     const category = categoryById(id);
     assert.equal(category.id, id);
     assert.ok(category.name.en && category.name.ru);
@@ -56,7 +57,7 @@ test('new categories are distinct, opt-in and leave every program comparison int
   assert.deepEqual(categoryById('hack-squat').exerciseIds, ['hack-squat']);
   assert.deepEqual(categoryById('extension-bench-45').exerciseIds, ['back-extension-45']);
   assert.deepEqual(categoryById('reverse-hyper').exerciseIds, ['reverse-hyperextension']);
-  assert.deepEqual(inventoryItems(gym).slice(5), existing);
+  assert.deepEqual(inventoryItems(gym).slice(additions.length), existing);
   assert.deepEqual(paths(gym), paths(fixture));
   assert.deepEqual(gymCoverage(program, gym).rows, gymCoverage(program, fixture).rows);
   assert.deepEqual(fixture, before);

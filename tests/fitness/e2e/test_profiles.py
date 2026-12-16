@@ -520,3 +520,47 @@ def test_inventory_similar_equipment_requires_explicit_fresh_review(phone, base_
     expect(tid(page, "inventory-item")).to_have_count(2)
     no_horizontal_scroll(page)
     probe.assert_clean()
+
+
+def test_remote_station_added_before_sync_is_not_duplicated_on_reload(phone, base_url):
+    page, probe = phone
+    backend = PersonalBackend(page)
+    gym_id = "bbbbbbbb-4444-4222-8123-000000000013"
+    stamp = "2026-11-09T14:00:00.000Z"
+    backend.profile = {"user_id": UID, "display_name": "Example", "is_owner": False, "is_public": False,
+                       "settings": {}, "updated_at": stamp}
+    gym = {"id": gym_id, "name": "Test gym", "available": [], "missing": [], "preferred": {},
+           "notes": "Test note", "updatedAt": stamp}
+    remote = {"id": gym_id, "user_id": UID, "spec": gym, "updated_at": stamp}
+    other = {"id": "different-id", "categoryId": "bench-press-incline", "name": "Other device",
+             "visibleCount": 1, "confidence": "confirmed", "source": "Example", "exerciseIds": []}
+    submissions = []
+
+    def read(route):
+        assert route.request.method == "GET"
+        if "id" in parse_qs(urlparse(route.request.url).query):
+            remote.update(spec={**gym, "inventory": [other]}, updated_at="2026-11-10T14:00:00.000Z")
+        route.fulfill(json=[remote], headers={"Content-Range": "0-0/1", "Access-Control-Expose-Headers": "Content-Range"})
+
+    def write(route):
+        submissions.append(route.request.method)
+        route.fulfill(json=False)
+
+    page.route("**/rest/v1/fitness_gyms?*", read)
+    page.route("**/rest/v1/rpc/fitness_write_gym*", write)
+    page.goto(base_url + "/fitness/gyms")
+    expect(tid(page, "mode-note")).to_have_attribute("data-mode", "synced")
+    tid(page, "inventory-add").click()
+    tid(page, "item-category").select_option("bench-press-incline")
+    tid(page, "item-name").fill("This device")
+    tid(page, "item-save").click()
+    warning = tid(page, "gym-sync-conflict")
+    expect(warning).to_contain_text("Inventory changed")
+    expect(tid(page, "mode-note")).to_have_attribute("data-pending", "1")
+    page.reload()
+    expect(warning).to_be_visible()
+    warning.locator("summary").click()
+    expect(warning.locator("textarea").first).to_have_value(re.compile("This device"))
+    expect(warning.locator("textarea").nth(1)).to_have_value(re.compile("Other device"))
+    assert not submissions and remote["spec"]["inventory"] == [other]
+    probe.assert_clean()

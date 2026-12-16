@@ -65,6 +65,8 @@ function Review({ conflict, lang, store }: { conflict: GymConflict; lang: Lang; 
       "Список изменился при добавлении. Проверьте, есть ли это оборудование под другим названием.")}</p>}
     {conflict.reason === "verification" && <p>{T("The server replied, but the saved copy did not match. Your submission is still here.",
       "Сервер ответил, но сохранённая версия не совпала. Ваша заявка осталась здесь.")}</p>}
+    {conflict.reason === "rejected" && <p>{T("The server refused this change. Save a copy of the draft before correcting it.",
+      "Сервер отклонил изменение. Скопируйте черновик перед исправлением.")}</p>}
     <p>{T("Sync paused for this gym. Copy any changes you want to keep, then use the server version and reapply them.",
       "Синхронизация зала приостановлена. Скопируйте нужные правки, загрузите серверную версию и внесите их заново.")}</p>
     <details>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Gym, Lang } from "@/lib/fitness/types";
 import { setNotes } from "@/lib/fitness/gyms-core.mjs";
+import { unreviewedAddition } from "@/lib/fitness/gym-sync.mjs";
 import type { DraftProps } from "./GymConflicts";
 import { type GymWrite, tr } from "./shared";
 
@@ -14,6 +15,7 @@ export function GymNotes({ lang, gym, canWrite, write, draft, edit }: DraftProps
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = draft?.notes;
   const stale = !!pending && pending.original !== (gym.notes ?? "");
+  const duplicate = pending && unreviewedAddition(gym, { ...gym, notes: pending.text });
   const cancel = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -60,7 +62,9 @@ export function GymNotes({ lang, gym, canWrite, write, draft, edit }: DraftProps
           onBlur={() => { if (timer.current && pending && !stale) save(pending); }}
         />
         {pending && <div className="fit-gym-actions">
-          {failed && !stale && <p role="alert">{T("Couldn’t save. Your draft is here.", "Не удалось сохранить. Черновик здесь.")}</p>}
+          {duplicate && !stale ? <p role="alert">{T("These Notes would list the same equipment twice. Your draft is here. Review the inventory before saving.",
+            "Заметки могут создать повторную запись. Черновик сохранён. Проверьте список оборудования.")}</p>
+            : failed && !stale && <p role="alert">{T("Couldn’t save. Your draft is here.", "Не удалось сохранить. Черновик здесь.")}</p>}
           {!stale && <button type="button" className="fit-button quiet" data-testid="notes-save" onClick={() => save(pending)}>
             {T("Save notes", "Сохранить заметки")}</button>}
           <button type="button" className="fit-gym-link" data-testid="notes-discard" onPointerDown={cancel} onClick={discard}>
