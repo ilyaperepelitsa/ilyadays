@@ -74,6 +74,7 @@ export function SlotRow({
   const [open, setOpen] = useState(false);
   const [swapping, setSwapping] = useState(false);
   const exercise = exerciseById(slot.exerciseId);
+  const previewImage = exercise?.images?.find((i) => i.angle === "sequence") ?? exercise?.images?.[0];
   const unit = unitOfExercise(exercise);
   const b = slotBounds(program.goal, unit);
   const used = planned && planned.exerciseId !== slot.exerciseId ? exerciseById(planned.exerciseId) : undefined;
@@ -121,6 +122,12 @@ export function SlotRow({
 
       {open ? (
         <div id={bodyId} className="fpr-slot-body">
+          {previewImage ? (
+            <figure className="fpr-slot-figure">
+              {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static webp with a ?v= hash */}
+              <img src={previewImage.src} alt={t2(lang, previewImage.alt)} width={1200} height={800} loading="lazy" decoding="async" />
+            </figure>
+          ) : null}
           <p className="fpr-why">{t2(lang, slot.why) || pick(lang, "Added by you.", "Добавлено вами.")}</p>
           {replaced ? (
             <p className="fit-muted fpr-small">

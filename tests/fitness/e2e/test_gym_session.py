@@ -1590,4 +1590,11 @@ def test_workout_and_exercise_images_span_full_width_on_mobile(small_phone, base
         box = img.bounding_box()
         assert abs(box["x"]) <= 1 and abs(box["width"] - vw) <= 1, (selector, box, vw)
     no_horizontal_scroll(page)
+    page.goto(base_url + "/fitness/program")
+    tid(page, "slot-edit").first.tap()
+    slot_img = page.locator(".fpr-slot-figure img").first
+    expect(slot_img).to_be_visible()
+    box = slot_img.bounding_box()
+    assert abs(box["x"]) <= 1 and abs(box["width"] - vw) <= 1, ("program-slot", box, vw)
+    no_horizontal_scroll(page)
     probe.assert_clean()

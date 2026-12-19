@@ -125,7 +125,7 @@ main.fit :is(p, li) { text-wrap-style: pretty; }
 /* The pictures are drawn on white paper: in the dark theme they are dimmed a little so they do not glare. The site
    switches themes by prefers-color-scheme alone (theme.css); there is no data attribute to cover. */
 @media(prefers-color-scheme:dark) {
-  :is(.fit-exercise-thumb, .fx-figure, .fx-thumb, .fx-machine, .trk-tech, .fx-alt, .fit-gym-machine) img { filter:brightness(.82) saturate(.9); }
+  :is(.fit-exercise-thumb, .fx-figure, .fx-thumb, .fx-machine, .trk-tech, .fx-alt, .fit-gym-machine, .fpr-slot-figure) img { filter:brightness(.82) saturate(.9); }
 }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 

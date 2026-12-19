@@ -208,6 +208,14 @@
 }
 .fpr-slot-head[aria-expanded="true"] .fpr-chevron { transform: rotate(45deg); }
 .fpr-slot-body { display: grid; gap: 12px; padding: 12px; border-top: 1px solid var(--line); }
+.fpr-slot-figure { margin: 0; }
+.fpr-slot-figure img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 10px; background: var(--surface-2); }
+@media (max-width: 640px) {
+  .fpr-slot-figure img {
+    width: calc(100% + 92px); max-width: none; margin-inline: -46px; border-radius: 0;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+}
 .fpr-slot-body > p { margin: 0; }
 .fpr-slot-body a { color: var(--accent); }
 .fpr-slot-body > p > a:only-child { display: inline-flex; align-items: center; min-height: 44px; }
