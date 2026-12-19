@@ -130,6 +130,12 @@
 }
 .trk-tech { display: grid; gap: 8px; margin: 6px 0 8px; }
 .trk-tech img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 12px; background: var(--surface-2); }
+@media (max-width: 640px) {
+  .trk-tech img {
+    width: calc(100% + 66px); max-width: none; margin-inline: -33px; border-radius: 0;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+}
 .trk-tech-note { margin: -4px 0 0; font-size: .85rem; }
 .trk-cues { margin: 0; padding-left: 1.3em; font-size: .95rem; }
 .trk-cues li { margin: 4px 0; }

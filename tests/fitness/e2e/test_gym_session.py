@@ -1567,3 +1567,27 @@ def test_live_machine_history_link_and_active_workout_protection(phone, base_url
     expect(tid(page, "logged-set").last).to_contain_text("20 kg")
     expect(tid(page, "delete-session")).to_have_count(0)
     probe.assert_clean()
+
+
+def test_workout_and_exercise_images_span_full_width_on_mobile(small_phone, base_url):
+    page, probe = small_phone
+    missing_tables(page)
+    open_train(page, base_url, "A")
+    start_session(page)
+    vw = page.evaluate("innerWidth")
+    for slot in ("A1", "A3"):
+        c = card(page, slot)
+        c.get_by_role("button", name="Technique").tap()
+        img = c.locator(".trk-tech img").first
+        expect(img).to_be_visible()
+        box = img.bounding_box()
+        assert abs(box["x"]) <= 1 and abs(box["width"] - vw) <= 1, (slot, box, vw)
+    no_horizontal_scroll(page)
+    page.goto(base_url + "/fitness/exercises/machine-chest-press")
+    for selector in (".fx-figures .fx-figure img", ".fx-section .fx-machine img"):
+        img = page.locator(selector).first
+        expect(img).to_be_visible()
+        box = img.bounding_box()
+        assert abs(box["x"]) <= 1 and abs(box["width"] - vw) <= 1, (selector, box, vw)
+    no_horizontal_scroll(page)
+    probe.assert_clean()

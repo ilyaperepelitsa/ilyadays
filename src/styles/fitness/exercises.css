@@ -85,6 +85,14 @@
 .fx-figure figcaption { margin-top: 4px; font-size: .85rem; color: var(--muted); }
 .fx-machine { margin-top: 12px; }
 .fx-machine img { max-width: 520px; }
+@media (max-width: 640px) {
+  .fx-figures .fx-figure img {
+    width: calc(100% + 32px); max-width: none; margin-inline: -16px; border-radius: 0; border-inline: 0;
+  }
+  .fx-section .fx-machine img {
+    width: calc(100% + 66px); max-width: none; margin-inline: -33px; border-radius: 0; border-inline: 0;
+  }
+}
 .fx-muscles .fx-mm { margin: 4px auto 10px; max-width: 440px; }
 .fx-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .92rem; }
 .fx-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
