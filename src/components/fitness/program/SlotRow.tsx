@@ -17,6 +17,7 @@ import { effectiveAvailability } from "@/lib/fitness/gyms-core.mjs";
 import { holdOf, holdText, noteHasHold } from "@/lib/fitness/tracker.mjs";
 import { prescriptionText, rangeLabels, restText, targetText, unitOfExercise } from "./format";
 import { Stepper } from "../train/Stepper";
+import { Sheet } from "../train/Sheet";
 import { ExerciseThumbnail } from "../ExerciseThumbnail";
 import { ActionIcon } from "../ActionIcon";
 
@@ -73,6 +74,7 @@ export function SlotRow({
 }) {
   const [open, setOpen] = useState(false);
   const [swapping, setSwapping] = useState(false);
+  const [selectedAltId, setSelectedAltId] = useState<string | null>(null);
   const exercise = exerciseById(slot.exerciseId);
   const previewImage = exercise?.images?.find((i) => i.angle === "sequence") ?? exercise?.images?.[0];
   const unit = unitOfExercise(exercise);
@@ -83,8 +85,19 @@ export function SlotRow({
   const replaced = original && original.exerciseId !== slot.exerciseId ? original.exerciseId : null;
   const partner = slot.superset ? day.slots.find((s) => s.superset === slot.superset && s.slotId !== slot.slotId) : undefined;
   const bodyId = `fpr-slot-${day.key}-${slot.slotId}`;
+  const swapTitleId = `fpr-swap-title-${day.key}-${slot.slotId}`;
   const set = (patch: Parameters<typeof setSlot>[3]) => onEdit((p, at) => setSlot(p, day.key, slot.slotId, patch, at));
   const candidates = swapping ? swapCandidates(slot.exerciseId, gym).filter((c) => exerciseAllowed(program, exerciseById(c.id))).sort((x, y) => Number(y.available) - Number(x.available)) : [];
+  const activeAltId = swapping
+    ? (candidates.some((c) => c.id === selectedAltId) ? selectedAltId : (candidates[0]?.id ?? null))
+    : null;
+  const activeAlt = activeAltId ? exerciseById(activeAltId) : undefined;
+  const activeAltMark = activeAltId && gym ? effectiveAvailability(gym, activeAltId).mark : null;
+  const activeAltImage = activeAlt?.images?.find((i) => i.angle === "sequence") ?? activeAlt?.images?.[0];
+  const closeSwap = () => {
+    setSwapping(false);
+    setSelectedAltId(null);
+  };
   const rule = RULES.find((r) => r[0] === slot.progression) ?? RULES[0];
   const heldId = planned?.exerciseId ?? slot.exerciseId;
   const hold = now == null ? null : holdOf(state, now);
@@ -227,7 +240,13 @@ export function SlotRow({
               ) : null}
 
               <div className="fpr-slot-actions">
-                <button type="button" className="fit-button quiet fpr-swap-toggle" aria-expanded={swapping} data-testid="slot-swap-open" onClick={() => setSwapping(!swapping)}>
+                <button
+                  type="button"
+                  className="fit-button quiet fpr-swap-toggle"
+                  aria-expanded={swapping}
+                  data-testid="slot-swap-open"
+                  onClick={() => (swapping ? closeSwap() : setSwapping(true))}
+                >
                   <ActionIcon name="swap" />{pick(lang, "Swap exercise", "Заменить упражнение")}
                 </button>
                 <button type="button" className="fit-button quiet fpr-icon" disabled={!canUp} data-testid="slot-up" aria-label={pick(lang, "Move up", "Выше")} onClick={() => onEdit((p, at) => moveSlot(p, day.key, slot.slotId, -1, at))}>
@@ -241,37 +260,94 @@ export function SlotRow({
                 </button>
               </div>
 
-              {swapping ? (
-                <ul className="fpr-swaps" aria-label={pick(lang, "Replacements", "Замены")}>
-                  {candidates.length === 0 ? <li className="fit-muted">{pick(lang, "No alternatives in the catalog.", "В каталоге нет замен.")}</li> : null}
-                  {candidates.map((c) => {
-                    const ex = exerciseById(c.id);
-                    const mark = gym && effectiveAvailability(gym, c.id).mark;
-                    return (
-                      <li key={c.id}>
+              <Sheet open={swapping} onClose={closeSwap} labelledBy={swapTitleId} className="fpr-swap-sheet">
+                <div className="fpr-swap-sheet-head">
+                  <div className="fpr-swap-sheet-title">
+                    <span className="fpr-eyebrow">{pick(lang, "Swap exercise", "Заменить упражнение")} · {slot.slotId}</span>
+                    <h2 id={swapTitleId} className="trk-sheet-title">{name(slot.exerciseId, lang)}</h2>
+                  </div>
+                  <button
+                    type="button"
+                    className="fit-button quiet fpr-swap-close"
+                    data-testid="slot-swap-close"
+                    aria-label={pick(lang, "Close", "Закрыть")}
+                    onClick={closeSwap}
+                  >
+                    <ActionIcon name="close" />
+                  </button>
+                </div>
+
+                <div className="fpr-swap-sheet-content">
+                  {activeAlt && activeAltId ? (
+                    <div className="fpr-swap-selected" data-testid="slot-swap-selected" data-exercise-id={activeAltId}>
+                      <div className="fpr-swap-selected-head">
+                        <div className="fpr-swap-selected-meta">
+                          <span className="fpr-eyebrow">{pick(lang, "Selected alternative", "Выбранная замена")}</span>
+                          <strong>{name(activeAltId, lang)}</strong>
+                          <span className="fit-muted fpr-small">
+                            {equipmentLabel(activeAlt.equipment, lang)}
+                            {activeAltMark === "missing" && pick(lang, " · missing", " · нет в зале")}
+                            {activeAltMark === "unknown" && pick(lang, " · unverified", " · не проверено")}
+                          </span>
+                        </div>
                         <button
                           type="button"
-                          className="fpr-swap"
-                          data-testid="slot-swap-option"
-                          data-exercise-id={c.id}
+                          className="fit-button"
+                          data-testid="slot-swap-confirm"
                           onClick={() => {
-                            onEdit((p, at) => swapSlot(p, day.key, slot.slotId, c.id, at));
-                            setSwapping(false);
+                            onEdit((p, at) => swapSlot(p, day.key, slot.slotId, activeAltId, at));
+                            closeSwap();
                           }}
                         >
-                          <ExerciseThumbnail id={c.id} />
-                          <span className="fpr-swap-name">{name(c.id, lang)}</span>
-                          <span className="fit-muted fpr-small">
-                            {ex ? equipmentLabel(ex.equipment, lang) : ""}
-                            {mark === "missing" && pick(lang, " · missing", " · нет в зале")}
-                            {mark === "unknown" && pick(lang, " · unverified", " · не проверено")}
-                          </span>
+                          {pick(lang, "Use this", "Выбрать")}
                         </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
+                      </div>
+                      {activeAltImage ? (
+                        <figure className="fpr-slot-figure fpr-swap-figure">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static webp with a ?v= hash */}
+                          <img src={activeAltImage.src} alt={t2(lang, activeAltImage.alt)} width={1200} height={800} loading="lazy" decoding="async" />
+                        </figure>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <ul className="fpr-swaps fpr-swap-sheet-list" aria-label={pick(lang, "Replacements", "Замены")}>
+                    {candidates.length === 0 ? <li className="fit-muted">{pick(lang, "No alternatives in the catalog.", "В каталоге нет замен.")}</li> : null}
+                    {candidates.map((c) => {
+                      const ex = exerciseById(c.id);
+                      const mark = gym && effectiveAvailability(gym, c.id).mark;
+                      const isSelected = activeAltId === c.id;
+                      return (
+                        <li key={c.id}>
+                          <button
+                            type="button"
+                            className="fpr-swap"
+                            aria-pressed={isSelected}
+                            data-selected={isSelected || undefined}
+                            data-testid="slot-swap-option"
+                            data-exercise-id={c.id}
+                            onClick={() => setSelectedAltId(c.id)}
+                          >
+                            <ExerciseThumbnail id={c.id} />
+                            <span className="fpr-swap-name">{name(c.id, lang)}</span>
+                            <span className="fit-muted fpr-small">
+                              {ex ? equipmentLabel(ex.equipment, lang) : ""}
+                              {mark === "missing" && pick(lang, " · missing", " · нет в зале")}
+                              {mark === "unknown" && pick(lang, " · unverified", " · не проверено")}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                <div className="fpr-swap-sheet-foot">
+                  <button type="button" className="fit-button quiet" data-testid="slot-swap-back" onClick={closeSwap}>
+                    {pick(lang, "Back", "Назад")}
+                  </button>
+                </div>
+              </Sheet>
             </>
           ) : null}
         </div>

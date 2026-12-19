@@ -1593,6 +1593,61 @@ def test_workout_and_exercise_images_span_full_width_on_mobile(small_phone, base
     slot_img = page.locator(".fpr-slot-figure img").first
     expect(slot_img).to_be_visible()
     box = slot_img.bounding_box()
-    assert abs(box["x"]) <= 1 and abs(box["width"] - vw) <= 1, ("program-slot", box, vw)
+    left, right = box["x"], vw - (box["x"] + box["width"])
+    assert left >= 20 and right >= 20 and abs(left - right) <= 3, ("program-slot-inset", box, vw)
+    assert abs(box["width"] / box["height"] - 1.5) <= 0.05, ("program-slot-ratio", box)
+    no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+def test_program_swap_sheet_near_fullscreen_and_centered_image_on_mobile(small_phone, base_url):
+    page, probe = small_phone
+    missing_tables(page)
+    page.goto(base_url + "/fitness/program")
+    vw, vh = page.evaluate("[innerWidth, innerHeight]")
+    first_slot = tid(page, "slot-row").first
+    original_id = first_slot.get_attribute("data-exercise-id")
+    tid(first_slot, "slot-edit").tap()
+    tid(first_slot, "slot-swap-open").tap()
+
+    sheet = page.locator("dialog.fpr-swap-sheet[open]")
+    expect(sheet).to_be_visible()
+    sheet_box = sheet.bounding_box()
+    assert sheet_box["height"] >= vh * 0.9 and abs(sheet_box["width"] - vw) <= 2, (sheet_box, vw, vh)
+
+    selected = tid(sheet, "slot-swap-selected")
+    expect(selected).to_be_visible()
+    alt_img = selected.locator(".fpr-slot-figure img")
+    expect(alt_img).to_be_visible()
+    alt_box = alt_img.bounding_box()
+    left, right = alt_box["x"], vw - (alt_box["x"] + alt_box["width"])
+    assert left >= 20 and right >= 20 and abs(left - right) <= 3, ("swap-alt-inset", alt_box, vw)
+    assert abs(alt_box["width"] / alt_box["height"] - 1.5) <= 0.05, ("swap-alt-ratio", alt_box)
+    assert alt_box["y"] + alt_box["height"] <= vh, ("swap-alt-visible-at-once", alt_box, vh)
+
+    options = tid(sheet, "slot-swap-option")
+    assert options.count() >= 2
+    second_id = options.nth(1).get_attribute("data-exercise-id")
+    options.nth(1).tap()
+    expect(selected).to_have_attribute("data-exercise-id", second_id)
+    expect(options.nth(1)).to_have_attribute("aria-pressed", "true")
+
+    tid(sheet, "slot-swap-back").tap()
+    expect(sheet).to_have_count(0)
+    expect(first_slot).to_have_attribute("data-exercise-id", original_id)
+
+    tid(first_slot, "slot-swap-open").tap()
+    expect(sheet).to_be_visible()
+    tid(sheet, "slot-swap-close").tap()
+    expect(sheet).to_have_count(0)
+    expect(first_slot).to_have_attribute("data-exercise-id", original_id)
+
+    tid(first_slot, "slot-swap-open").tap()
+    expect(sheet).to_be_visible()
+    options.nth(1).tap()
+    tid(sheet, "slot-swap-confirm").tap()
+    expect(sheet).to_have_count(0)
+    expect(first_slot).to_have_attribute("data-exercise-id", second_id)
+
     no_horizontal_scroll(page)
     probe.assert_clean()
