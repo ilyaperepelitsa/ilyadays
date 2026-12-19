@@ -122,6 +122,9 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
             {doneWork}/{plannedWork}
           </span>
         </div>
+        <Link className="trk-history" data-testid="set-history" prefetch={false} href={localPath(lang, `/fitness/progress?exercise=${encodeURIComponent(p.exerciseId)}#workouts`)}>
+          {pick(lang, "Set history", "История подходов")}
+        </Link>
         {swapped ? (
           <p className="trk-swapped">{pick(lang, `Instead of ${exerciseName(p.programExerciseId, lang)}`, `Вместо: ${exerciseName(p.programExerciseId, lang)}`)}</p>
         ) : null}

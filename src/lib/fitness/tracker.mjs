@@ -1163,6 +1163,11 @@ export function reopenSession({ snapshot, undo, now }) {
   const start = timeOf(current.startedAt);
   if (!start || toMs(now) - start > hoursOf(snapshot) * HOUR_MS - REOPEN_MARGIN_MS) return null;
   if (Object.values(snapshot.sessions).some((s) => s.id !== id && timeOf(s.startedAt) > start)) return null;
+  // A deletion has superseded the summary's undo snapshot. Reopening it would
+  // restore targets belonging to the removed workout.
+  const changes = Object.values(snapshot.adjustments).find(a =>
+    a.applied && isRecommendation(a) && a.input.sessionId === id)?.output.recommendations;
+  if (Array.isArray(changes) && changes.some(c => c && Object.hasOwn(c, "rollback"))) return null;
   for (const st of undo.states) {
     const live = snapshot.exerciseState[st.exerciseId];
     if (!live || stateStamp(live) !== st.wrote) return null;

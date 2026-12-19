@@ -8,6 +8,7 @@ export const humanize = (id: string) => (id ? id.charAt(0).toUpperCase() + id.sl
 export const SECTIONS = [
   { id: "weight", short: ["Weight", "Вес"], title: ["Body weight", "Вес тела"] },
   { id: "strength", short: ["Strength", "Сила"], title: ["Strength", "Сила"] },
+  { id: "history", short: ["History", "История"], title: ["Training history", "История тренировок"] },
   { id: "volume", short: ["Volume", "Объём"], title: ["Volume", "Объём"] },
   { id: "adherence", short: ["Adherence", "Регулярность"], title: ["Adherence", "Регулярность"] },
   { id: "model", short: ["Fitness–fatigue", "Форма"], title: ["Fitness and fatigue", "Форма и усталость"] },

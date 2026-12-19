@@ -54,7 +54,7 @@ export function SessionTracker({ lang }: { lang: Lang }) {
   const readOnly = !canWrite;
   const active = activeSession(snapshot, minute);
   const summary = saved && minute - saved.at < SUMMARY_KEEP_MS ? saved.summary : null;
-  if (summary && !readOnly && (!active || active.id === summary.sessionId)) {
+  if (summary && snapshot.sessions[summary.sessionId] && !readOnly && (!active || active.id === summary.sessionId)) {
     // "Reopen" (master plan §16): back to the session with the exercise states from before End, so ending again
     // re-applies the progression from the corrected sets. Offered only while that is still safe.
     const reopen = () => {

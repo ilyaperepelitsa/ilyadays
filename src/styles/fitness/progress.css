@@ -196,3 +196,75 @@
 @media (min-width: 900px) {
   .fitp-weigh { max-width: 560px; }
 }
+
+/* Training history. Each exercise has its own volume scale. */
+.fitp-span button { flex: 1; }
+.fit-seg.fitp-span button { text-align: center; }
+.fitp-history-controls { display: grid; gap: 12px; align-items: center; }
+.fitp-heatmaps { min-width: 0; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+.fitp-heatmaps[data-days="28"] th:first-child { width: 204px; }
+.fitp-week, .fitp-scale { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.fitp-week label { display: flex; align-items: center; flex-direction: column; gap: 4px; font-size: .93rem; }
+.fitp-week input { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font: inherit; color: var(--ink); padding: 4px 8px; }
+.fitp-scale { justify-content: center; color: var(--muted); font-size: .82rem; }
+.fitp-heat, .fitp-sets { width: 100%; font-size: .86rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+.fitp-heat { table-layout: fixed; }
+.fitp-heat caption, .fitp-sets caption { padding: 6px 0; font-size: 1rem; font-weight: 750; text-align: left; }
+.fitp-heat th:first-child { width: 38%; text-align: left; }
+.fitp-heat th, .fitp-heat td { padding: 2px; }
+.fitp-heat thead th { color: var(--muted); font-size: .78rem; font-weight: 600; text-align: center; }
+.fitp-heat button { cursor: pointer; font: inherit; border: none; }
+.fitp-heat th button { padding: 4px 4px 4px 0; color: var(--ink); background: transparent; text-align: left; overflow-wrap: anywhere; }
+.fitp-heat th button:hover { text-decoration: underline; }
+.fitp-heat [data-level], .fitp-scale i {
+  display: block; width: 100%; height: 32px; padding: 0; border-radius: 5px;
+  background: var(--surface-2);
+}
+.fitp-scale i { width: 14px; height: 14px; border-radius: 3px; }
+.fitp [data-level="1"] { background: color-mix(in srgb, var(--ok) 25%, var(--surface)); }
+.fitp [data-level="2"] { background: color-mix(in srgb, var(--ok) 50%, var(--surface)); }
+.fitp [data-level="3"] { background: color-mix(in srgb, var(--ok) 75%, var(--surface)); }
+.fitp [data-level="4"] { background: var(--ok); }
+.fitp-heat td button:is(:hover, [aria-pressed="true"]), .fitp-heat button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* Put the dates directly over the squares when a month won't fit in one line.
+   Wrap at whole weeks so the entire history stays visible without side scrolling. */
+@container (max-width: 939px) {
+  [data-days="28"] .fitp-heat, [data-days="28"] .fitp-heat :is(caption, tbody) { display: block; }
+  [data-days="28"] .fitp-heat thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  [data-days="28"] .fitp-heat tbody tr { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); row-gap: 2px; }
+  [data-days="28"] .fitp-heat tbody tr + tr { margin-top: 8px; }
+  [data-days="28"] .fitp-heat tbody th:first-child { grid-column: 1 / -1; width: auto; font-size: .9rem; }
+  [data-days="28"] .fitp-heat td { display: block; text-align: center; }
+  [data-days="28"] .fitp-heat td::before { content: attr(data-day); display: block; color: var(--muted); font-size: .75rem; font-weight: 600; }
+  [data-days="28"] .fitp-heat td [data-level] { height: 26px; }
+}
+@container (max-width: 363px) {
+  [data-days="28"] .fitp-heat tbody tr { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+.fitp-metric { font-size: .9rem; color: var(--muted); }
+.fitp-metric summary { cursor: pointer; font-weight: 600; }
+.fitp-workouts { display: grid; gap: 12px; min-width: 0; scroll-margin-top: calc(var(--fit-header-h, 0px) + 68px); }
+.fitp-workouts:focus { outline: none; }
+.fitp-log-filter, .fitp-log-list { display: grid; gap: 10px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.fitp-workout { border-top: 1px solid var(--line); min-width: 0; }
+.fitp-workout summary { cursor: pointer; padding: 14px 0; font-weight: 650; overflow-wrap: anywhere; }
+.fitp-workout summary span { display: block; color: var(--muted); font-size: .84rem; font-weight: 500; }
+.fitp-sets { margin-bottom: 12px; }
+.fitp-sets th, .fitp-sets td { text-align: right; padding: 8px 3px; border-bottom: 1px solid var(--line); }
+.fitp-sets thead th { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.fitp-sets th:first-child { text-align: left; }
+.fitp-sets tbody tr:nth-child(odd) { background: var(--surface-2); }
+.fitp-workout .fitp-delete { color: var(--accent); }
+@media (min-width: 940px) {
+  .fitp-history-controls { grid-template-columns: minmax(200px, 260px) minmax(280px, 340px) auto; justify-content: space-between; gap: 20px; }
+  .fitp-workouts { grid-template-columns: minmax(240px, 1fr) minmax(480px, 2fr); column-gap: 32px; align-items: start; }
+  .fitp-workouts > .fitp-h3 { grid-column: 1 / -1; }
+  .fitp-log-filter { position: sticky; top: calc(var(--fit-header-h, 0px) + 68px); }
+  .fitp-workout summary { padding: 10px 0; }
+  .fitp-sets th, .fitp-sets td { padding: 5px 8px; }
+}
+@media(max-width: 480px) {
+  .fitp-heat, .fitp-sets { font-size: .79rem; }
+  .fitp-heat th, .fitp-heat td { padding: 1px; }
+  .fitp-sets th, .fitp-sets td { padding-inline: 2px; }
+}

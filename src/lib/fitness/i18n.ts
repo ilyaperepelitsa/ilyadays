@@ -25,6 +25,15 @@ export const fmtTime = (iso: string, lang: Lang) => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString(lang === "ru" ? "ru-RU" : "en-GB", { hour: "2-digit", minute: "2-digit" });
 };
 
+/** Template titles start with the rotation key. Preserve custom names as entered. */
+export function trainingDay(lang: Lang, key: string, name?: Text2) {
+  const title = t2(lang, name);
+  const day = pick(lang, `Day ${key}`, `День ${key}`);
+  if (!title || title === key) return day;
+  // Keep the letter with its label when a heading wraps on a phone.
+  return title.startsWith(`${key} · `) ? day.replace(" ", "\u00a0") + title.slice(key.length) : title;
+}
+
 /** 95 → "1:35"; a missing (non-finite) value → "—". */
 export const fmtClock = (seconds: number) => {
   if (!Number.isFinite(seconds)) return "—";

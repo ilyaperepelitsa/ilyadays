@@ -308,3 +308,4 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
   .trk-start *, .trk-session *, .trk-summary *, .trk-sheet { transition: none !important; scroll-behavior: auto !important; }
   .trk-setup summary::after, .trk-warmup summary::after, .trk-safety summary::after { transition: none; }
 }
+.trk-history { display: inline-block; margin: 4px 0 0 36px; color: var(--cool); font-size: .85rem; font-weight: 600; }

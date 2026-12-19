@@ -305,6 +305,8 @@ export type SessionStatus = "active" | "finished" | "auto_closed" | "abandoned";
 
 export type Readiness = { sleep?: 1 | 2 | 3 | 4 | 5; energy?: 1 | 2 | 3 | 4 | 5; soreness?: 1 | 2 | 3 | 4 | 5 };
 
+export type FinisherLog = { elapsedMs: number; runningSince?: number; doneAt?: number };
+
 export type Session = {
   id: string;
   programId: string;
@@ -316,7 +318,7 @@ export type Session = {
   bodyweightKg?: number | null;
   readiness?: Readiness;
   /** Frozen start context, also used after reload and when evaluating this workout. */
-  plan?: { version: 1; program: Program; gym: Gym | null; states: Record<string, ExerciseState>; prescription: PlannedSession };
+  plan?: { version: 1; program: Program; gym: Gym | null; states: Record<string, ExerciseState>; prescription: PlannedSession; finisherLog?: FinisherLog };
   notes?: string;
   updatedAt: string;
 };

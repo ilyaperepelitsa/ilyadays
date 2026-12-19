@@ -1505,3 +1505,65 @@ def test_stale_rename_survives_reload_without_overwriting_new_name(small_phone, 
     assert next(iter(stored(page, "gyms").values()))["name"] == "Latest saved name"
     other.close()
     probe.assert_clean()
+
+
+def test_workout_history_heatmap_drilldown_and_delete(small_phone, base_url):
+    page, probe = small_phone
+    missing_tables(page)
+    open_train(page, base_url, "A")
+    session_id = start_session(page)
+    log_until_working(page, 2)
+    end_session(page, session_id)
+    count = len(stored(page, "sets"))
+    assert count > 2
+    page.goto(base_url + "/fitness/progress#history")
+    cell = page.locator("[data-testid='history-cell'][data-exercise-id='machine-chest-press']").first
+    expect(cell).to_be_visible()
+    expect(cell).to_have_attribute("title", re.compile("240 kg"))
+    tid(page, "history-range").last.tap()
+    expect(tid(page, "muscle-heatmap").first.locator("thead time")).to_have_count(28)
+    month = tid(page, "muscle-heatmap").first.locator("tbody tr").first
+    dates = month.locator("td")
+    expect(dates).to_have_count(28)
+    assert dates.last.bounding_box()["y"] > dates.first.bounding_box()["y"]
+    assert dates.evaluate_all("cells => cells.every(c => c.getBoundingClientRect().left >= 0 && c.getBoundingClientRect().right <= innerWidth)")
+    no_horizontal_scroll(page)
+    page.set_viewport_size({"width": 1280, "height": 860})
+    assert month.locator("th").bounding_box()["width"] >= 170
+    assert dates.last.bounding_box()["y"] == dates.first.bounding_box()["y"]
+    page.set_viewport_size({"width": 360, "height": 780})
+    cell.tap()
+    expect(tid(page, "history-machine")).to_have_value("machine-chest-press")
+    expect(tid(page, "logged-set")).to_have_count(count)
+    expect(tid(page, "logged-set").last).to_contain_text("20 kg")
+    tid(page, "delete-session").tap()
+    page.keyboard.press("Escape")
+    expect(tid(page, "confirm-delete-session")).to_have_count(0)
+    assert session_id in stored(page, "sessions")
+    tid(page, "delete-session").tap()
+    tid(page, "confirm-delete-session").tap()
+    expect(tid(page, "workout-log")).to_have_count(0)
+    assert session_id not in stored(page, "sessions")
+    assert not stored(page, "sets")
+    assert not stored(page, "adjustments")
+    assert not stored(page, "exerciseState")
+    page.reload()
+    expect(tid(page, "history-machine")).to_be_visible()
+    expect(tid(page, "muscle-heatmap")).to_have_count(0)
+    open_train(page, base_url, "A")
+    probe.assert_clean()
+
+
+def test_live_machine_history_link_and_active_workout_protection(phone, base_url):
+    page, probe = phone
+    missing_tables(page)
+    open_train(page, base_url, "A")
+    start_session(page)
+    log_until_working(page, 1)
+    page.wait_for_timeout(850)
+    tid(card(page, "A1"), "set-history").tap()
+    expect(tid(page, "history-machine")).to_have_value("machine-chest-press")
+    expect(tid(page, "workout-list")).to_be_in_viewport()
+    expect(tid(page, "logged-set").last).to_contain_text("20 kg")
+    expect(tid(page, "delete-session")).to_have_count(0)
+    probe.assert_clean()

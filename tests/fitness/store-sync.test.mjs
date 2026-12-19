@@ -10,8 +10,9 @@ import {
   storageKeys,
   toRemote,
 } from "../../src/lib/fitness/store-core.mjs";
-import { FRIEND, OWNER, memoryStorage, session, set, settings, uuid, weighIn } from "./store-fixtures.mjs";
+import { FRIEND, OWNER, adjustment, memoryStorage, session, set, settings, state, uuid, weighIn } from "./store-fixtures.mjs";
 import { fakeSupabase } from "./store-fake-supabase.mjs";
+import { deleteWorkout } from "../../src/lib/fitness/workout-history.mjs";
 
 // store.ts runs through Node's type stripping; hide the one-time "module type not specified" notice it triggers.
 const emitWarning = process.emitWarning;
@@ -386,6 +387,97 @@ describe("synced mode (the owner)", () => {
     assert.equal(db.tables.fitness_sessions[0].status, "auto_closed");
     assert.equal(db.tables.fitness_sessions[0].ended_at, at(-60));
     assert.deepEqual(env.store.closeStaleSessions(), []);
+  });
+});
+
+describe("workout deletion across devices", () => {
+  it("propagates a deletion back to the uploading device after it reloads", async () => {
+    const db = fakeSupabase();
+    seedOwnerProfile(db);
+    async function device(storage) {
+      const { store } = setup({ db, storage });
+      store.attach(signedIn(ownerUser, true));
+      await until(() => store.mode() === "synced" && !store.getStatus().syncing, "signed in");
+      await drain();
+      return store;
+    }
+    const storage = memoryStorage();
+    const phone = await device(storage);
+    phone.upsert("sessions", session({ status: "finished", endedAt: at(-1) }));
+    phone.upsert("sets", set());
+    await phone.flush();
+    const desktop = await device();
+    assert.ok(deleteWorkout(desktop, desktop.getSnapshot().sessions[uuid(3)], at(2)));
+    await desktop.flush();
+    assert.ok(phone.getSnapshot().sets[uuid(4)]);
+    const reopened = await device(storage);
+    assert.deepEqual(reopened.getSnapshot().sessions, {});
+    assert.deepEqual(reopened.getSnapshot().sets, {});
+  });
+
+  async function cached() {
+    const db = fakeSupabase();
+    seedOwnerProfile(db);
+    const seed = (table, row) => db.seed("fitness_" + table, toRemote(table, row, { userId: OWNER }).record);
+    seed("sessions", session({ status: "finished", endedAt: at(-10) }));
+    seed("sets", set());
+    seed("adjustments", adjustment({ source: "engine", input: { kind: "session", sessionId: uuid(3) } }));
+    seed("exercise_state", state());
+    seed("sessions", session({ id: uuid(8) })); // active, never prune
+    const env = setup({ db });
+    env.store.attach(signedIn(ownerUser, true));
+    await until(() => env.store.getSnapshot().sets[uuid(4)] && !env.store.getStatus().syncing, "cached workout");
+    for (const table of ["sessions", "sets", "adjustments", "exercise_state"]) db.tables["fitness_" + table] = [];
+    return env;
+  }
+
+  for (const daily of [false, true]) {
+    it(`removes only the confirmed deleted session and linked rows on ${daily ? "daily" : "incremental"} refresh`, async () => {
+      const env = await cached();
+      if (daily) env.now += 25 * 3_600_000;
+      await env.store.refresh();
+      const snap = env.store.getSnapshot();
+      assert.deepEqual(Object.keys(snap.sessions), [uuid(8)]);
+      assert.deepEqual([snap.sets, snap.adjustments, snap.exerciseState], [{}, {}, {}]);
+      assert.deepEqual(parseSnapshot(env.storage.getItem(HOME.snapshot)).snapshot.sessions, snap.sessions);
+      assert.equal(env.db.calls.filter(c => c.op === "delete").length, 0, "cache only");
+    });
+  }
+
+  it("keeps a workout intact on partial pulls, then reconciles when all tables answer", async () => {
+    const { store, db } = await cached();
+    db.interceptors.push(c => c.table === "fitness_sets" && c.op === "select"
+      ? { data: [], count: 1, error: null, status: 200 } : undefined);
+    await store.refresh();
+    assert.ok(store.getSnapshot().sessions[uuid(3)]);
+    assert.ok(store.getSnapshot().sets[uuid(4)]);
+    db.interceptors.pop();
+    await store.refresh();
+    assert.equal(store.getSnapshot().sessions[uuid(3)], undefined);
+  });
+
+  it("protects pending and subsequently refused child edits on later refreshes", async () => {
+    const { store } = await cached();
+    store.upsert("sets", set({ reps: 14, updatedAt: at(5) }));
+    await store.refresh(); // edit refused because its parent was removed elsewhere
+    assert.equal(store.getStatus().rejected, 1);
+    await store.refresh();
+    assert.ok(store.getSnapshot().sessions[uuid(3)]);
+    assert.equal(store.getSnapshot().sets[uuid(4)].reps, 14);
+  });
+
+  it("preserves a later target and edits made while a pull is underway", async () => {
+    const { store, db } = await cached();
+    let edit = true;
+    db.interceptors.push(c => {
+      if (edit && c.table === "fitness_sets" && c.op === "select") {
+        edit = false;
+        store.upsert("exercise_state", state({ workingKg: 55, updatedAt: at(10) }));
+      }
+    });
+    await store.refresh();
+    assert.equal(store.getSnapshot().sessions[uuid(3)], undefined);
+    assert.equal(store.getSnapshot().exerciseState["machine-chest-press"].workingKg, 55);
   });
 });
 

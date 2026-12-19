@@ -201,8 +201,42 @@ type PushResult = {
   systemic?: boolean;
 };
 type Answer = { data: unknown; error: PgError | null; status?: number };
-type PullResult = { table: Table; rows: unknown[]; maxAt: string | null; found: boolean; partial?: boolean; profileDetails?: StoreStatus["profileDetails"]; error: PgError | null };
-type Cursor = { user: string; at: string | null; fullAt: string };
+type PullResult = { table: Table; rows: unknown[]; maxAt: string | null; found: boolean; partial?: boolean; complete?: boolean; profileDetails?: StoreStatus["profileDetails"]; error: PgError | null };
+const WORKOUT_TABLES = ["sessions", "sets", "adjustments", "exercise_state"] as const;
+// Only versions we actually pulled or successfully uploaded may be removed from a writer's cache.
+// In particular a permanently refused local row no longer has an outbox entry.
+type Cursor = { user: string; at: string | null; fullAt: string; confirmed?: Record<string, number> };
+
+/** Only called with a complete, authenticated copy of all four workout tables. Keep a
+ * workout intact if any linked log is local-only, pending, or still on the server. */
+function reconcileWorkouts(local: Snapshot, remote: Partial<Snapshot>, confirmed: Record<string, number>, protect: Set<string>) {
+  const absent = (table: typeof WORKOUT_TABLES[number], id: string) => {
+    const key = SNAPSHOT_KEY[table];
+    const tag = `${table}:${id}`;
+    return !remote[key]?.[id] && !protect.has(tag) && confirmed[tag] === timeOf(local[key][id].updatedAt);
+  };
+  const missing = new Set(Object.values(local.sessions)
+    .filter(s => s.status !== "active" && isUuid(s.id) && absent("sessions", s.id)).map(s => s.id));
+  if (!missing.size) return local;
+  const sets = Object.values(local.sets).filter(s => missing.has(s.sessionId));
+  const records = Object.values(local.adjustments).filter(a => a.source === "engine" && a.input.kind === "session"
+    && typeof a.input.sessionId === "string" && missing.has(a.input.sessionId));
+  for (const s of sets) if (!absent("sets", s.id)) missing.delete(s.sessionId);
+  for (const a of records) if (!absent("adjustments", a.id)) missing.delete(String(a.input.sessionId));
+  if (!missing.size) return local;
+  const next = { ...local, sessions: { ...local.sessions }, sets: { ...local.sets },
+    adjustments: { ...local.adjustments }, exerciseState: { ...local.exerciseState } };
+  for (const id of missing) delete next.sessions[id];
+  for (const a of records) if (missing.has(String(a.input.sessionId))) delete next.adjustments[a.id];
+  for (const s of sets) {
+    if (!missing.has(s.sessionId)) continue;
+    delete next.sets[s.id];
+    const state = local.exerciseState[s.exerciseId];
+    if (s.kind !== "warmup" && state?.lastAt && timeOf(state.lastAt) === timeOf(s.doneAt)
+      && absent("exercise_state", s.exerciseId)) delete next.exerciseState[s.exerciseId];
+  }
+  return next;
+}
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -1156,12 +1190,16 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
       const rows: unknown[] = [];
       let maxAt: string | null = null;
       let from = 0;
+      let expected: number | null = null;
+      let complete = false;
       for (let page = 0; page < MAX_PAGES; page += 1) {
         let query = db.from(REMOTE_TABLE[table]).select("*", { count: "exact" }).eq("user_id", target);
         if (since) query = query.gt("updated_at", since);
         const r = await query.order(order).range(from, from + PAGE - 1);
         if (r.error) return { table, rows: [], maxAt: null, found: false, error: { ...r.error, status: r.status } };
         const data = (r.data ?? []) as Record<string, unknown>[];
+        if (page === 0) expected = r.count;
+        if (expected !== r.count) expected = null;
         for (const record of data) {
           const row = fromRemote(table, record);
           if (row) rows.push(row);
@@ -1181,12 +1219,29 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
           if (from === r.count && new Set((rows as Gym[]).map(g => g.id)).size !== from) throw new Error("Duplicate gym page");
         }
         // `count` guards against a server max-rows lower than PAGE silently truncating the pull.
-        if (!data.length || r.count == null || from >= r.count) break;
+        if (!data.length || r.count == null || from >= r.count) {
+          complete = Array.isArray(r.data) && expected === from && rows.length === from;
+          break;
+        }
       }
-      return { table, rows, maxAt, found: true, error: null };
+      return { table, rows, maxAt, found: true, complete, error: null };
     } catch (error) {
       return { table, rows: [], maxAt: null, found: false, error: { code: "", message: errorMessage(error), status: 0 } };
     }
+  }
+
+  // Deletes have no updated_at. Check membership in bounded batches without fetching
+  // frozen plans. A mismatch only triggers a full read, never a deletion on its own.
+  async function missingWorkout(db: SupabaseClient, target: string, confirmed: Record<string, number>) {
+    const ids = Object.values(snapshot.sessions).filter(s => s.status !== "active" && isUuid(s.id)
+      && confirmed[`sessions:${s.id}`] === timeOf(s.updatedAt)).map(s => s.id);
+    for (let i = 0; i < ids.length; i += DELETE_CHUNK) {
+      const batch = ids.slice(i, i + DELETE_CHUNK);
+      const r = await db.from(REMOTE_TABLE.sessions).select("id", { count: "exact", head: true })
+        .eq("user_id", target).in("id", batch);
+      if (!r.error && r.count != null && r.count < batch.length) return true;
+    }
+    return false;
   }
 
   /** Pull `target`'s rows (incremental by the server's updated_at; full when there is no cursor or once a day). */
@@ -1210,6 +1265,7 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     }
     // A row pending now may be uploaded while the pull runs, so what the pull read can predate that upload: it stays
     // protected for this merge too (the next pull brings the server's copy).
+    const atStart = snapshot;
     const pendingAtStart = outbox.filter(mine).map(outboxKey);
     const gymsAtStart = snapshot.gyms;
     const readNumber = ++gymRead;
@@ -1221,13 +1277,17 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
         if (gen !== generation) return;
       }
       const cursor = readCursor();
-      const full = !cursor || cursor.user !== target || !cursor.at || now() - timeOf(cursor.fullAt) > FULL_PULL_MS;
+      const confirmed = cursor?.user === target ? cursor.confirmed ?? {} : {};
+      const full = !cursor || cursor.user !== target || !cursor.at || now() - timeOf(cursor.fullAt) > FULL_PULL_MS
+        || (kind === "synced" && (!cursor.confirmed || await missingWorkout(db, target, confirmed)));
+      if (gen !== generation) return;
       const since = full || !cursor?.at ? null : new Date(timeOf(cursor.at) - OVERLAP_MS).toISOString();
       // Gym deletes have no updated_at cursor. Always retrieve the complete small catalog.
       const results = await Promise.all(TABLES.map((table) => pullTable(db, table, target, table === "gyms" ? null : since)));
       if (gen !== generation) return;
       const remote: Partial<Snapshot> = {};
       const complete: Table[] = [];
+      const completeWorkouts = new Set<Table>();
       let at: string | null = full ? null : cursor?.at ?? null;
       let failure: PgError | null = null;
       for (const r of results) {
@@ -1242,11 +1302,23 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
           remote.settings = (r.rows[0] as Settings | undefined) ?? null;
           if (kind === "synced") status = { ...status, profile: r.found ? "present" : "missing", profileDetails: r.profileDetails ?? null };
         } else {
-          (remote as Record<string, unknown>)[SNAPSHOT_KEY[r.table]] = Object.fromEntries(r.rows.map((row) => [rowId(r.table, row), row]));
+          const rows = Object.fromEntries(r.rows.map((row) => [rowId(r.table, row), row]));
+          (remote as Record<string, unknown>)[SNAPSHOT_KEY[r.table]] = rows;
+          if (r.complete && Object.keys(rows).length === r.rows.length) completeWorkouts.add(r.table);
         }
       }
       catchUp();
       const protect = new Set([...pendingAtStart, ...outbox.filter(mine).map(outboxKey)]);
+      if (kind === "synced" && snapshot !== atStart) {
+        // A write may have arrived and already flushed while the requests were in flight.
+        for (const table of WORKOUT_TABLES) {
+          const key = SNAPSHOT_KEY[table];
+          if (snapshot[key] === atStart[key]) continue;
+          for (const id of new Set([...Object.keys(snapshot[key]), ...Object.keys(atStart[key])])) {
+            if (snapshot[key][id] !== atStart[key][id]) protect.add(`${table}:${id}`);
+          }
+        }
+      }
       const prune: Table[] = kind === "viewer" && full ? [...complete] : [];
       if (remote.gyms) {
         const known = new Set(snapshot.syncedGymIds);
@@ -1273,9 +1345,29 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
         setStatus({ lastError: describe(failedKind, failure), online: failedKind === "offline" ? false : status.online });
         return;
       }
-      writeQuiet(cursorKey, JSON.stringify({ user: target, at, fullAt: full || !cursor ? nowIso() : cursor.fullAt } satisfies Cursor));
+      const next: Cursor = { user: target, at, fullAt: full || !cursor ? nowIso() : cursor.fullAt };
+      let reconciled = merged;
+      if (kind === "synced") {
+        if (full && status.profile === "present" && WORKOUT_TABLES.every(table => completeWorkouts.has(table))) {
+          reconciled = reconcileWorkouts(merged, remote, confirmed, protect);
+        }
+        const latest = readCursor();
+        const versions = latest?.user === target ? latest.confirmed ?? {} : {};
+        next.confirmed = {};
+        for (const table of WORKOUT_TABLES) {
+          const key = SNAPSHOT_KEY[table];
+          for (const [id, row] of Object.entries(reconciled[key])) {
+            const tag = `${table}:${id}`;
+            const stamp = timeOf(row.updatedAt);
+            if (versions[tag] === stamp || (!protect.has(tag) && timeOf(remote[key]?.[id]?.updatedAt) === stamp)) {
+              next.confirmed[tag] = stamp;
+            }
+          }
+        }
+      }
+      writeQuiet(cursorKey, JSON.stringify(next));
       const syncedAt = nowIso();
-      commit({ ...merged, syncedAt });
+      commit({ ...reconciled, syncedAt });
       setStatus({ lastError: null, lastSyncAt: syncedAt, online: true });
     } catch (error) {
       setStatus({ lastError: `server: ${errorMessage(error)}` });
@@ -1321,6 +1413,17 @@ export function createFitnessStore(options: CreateFitnessStoreOptions): SyncedFi
     } else {
       outbox = remaining;
       persistOutbox();
+    }
+    const workoutEntries = [...done, ...dropped].filter(e => WORKOUT_TABLES.some(table => table === e.table));
+    if (workoutEntries.length) {
+      const cursor = readCursor();
+      if (cursor?.confirmed && cursor.user === user?.id) {
+        for (const e of workoutEntries) {
+          if (e.kind === "remove" || dropped.includes(e)) delete cursor.confirmed[outboxKey(e)];
+          else cursor.confirmed[outboxKey(e)] = timeOf(e.row.updatedAt);
+        }
+        writeQuiet(cursorKey, JSON.stringify(cursor));
+      }
     }
     if (dropped.length) {
       bury(dropped, reason);
