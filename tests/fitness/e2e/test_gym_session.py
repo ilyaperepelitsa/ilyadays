@@ -1589,6 +1589,7 @@ def test_workout_and_exercise_images_span_full_width_on_mobile(small_phone, base
         assert abs(box["x"]) <= 1 and abs(box["width"] - vw) <= 1, (selector, box, vw)
     no_horizontal_scroll(page)
     page.goto(base_url + "/fitness/program")
+    expect(tid(page, "program-summary")).to_have_attribute("data-editable", "true")
     tid(page, "slot-edit").first.tap()
     slot_img = page.locator(".fpr-slot-figure img").first
     expect(slot_img).to_be_visible()
@@ -1604,6 +1605,7 @@ def test_program_swap_sheet_near_fullscreen_and_centered_image_on_mobile(small_p
     page, probe = small_phone
     missing_tables(page)
     page.goto(base_url + "/fitness/program")
+    expect(tid(page, "program-summary")).to_have_attribute("data-editable", "true")
     vw, vh = page.evaluate("[innerWidth, innerHeight]")
     first_slot = tid(page, "slot-row").first
     original_id = first_slot.get_attribute("data-exercise-id")
