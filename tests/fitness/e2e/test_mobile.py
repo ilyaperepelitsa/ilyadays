@@ -1,0 +1,146 @@
+"""First-viewport and persistence checks against a fresh, browser-only fitness store."""
+import pytest
+from playwright.sync_api import expect
+
+from conftest import no_horizontal_scroll
+from test_gym_session import SCROLL_SETTLED, log_current, stored, tid
+
+
+def on_screen(control, above=None):
+    box = control.bounding_box()
+    size = control.page.viewport_size
+    bottom = above.bounding_box()["y"] if above else size["height"]
+    assert 0 <= box["x"] and box["x"] + box["width"] <= size["width"] + 1, box
+    assert 0 <= box["y"] and box["y"] + box["height"] <= bottom + 1, box
+
+
+@pytest.mark.parametrize("prefix,scheme", [("", "light"), ("/ru", "dark")])
+def test_overview_to_first_set_and_back(phone, fake_backend, base_url, prefix, scheme):
+    page, probe = phone
+    page.emulate_media(color_scheme=scheme, reduced_motion="reduce")
+    overview = base_url + prefix + "/fitness"
+    page.goto(overview)
+    start = tid(page, "start-session")
+    expect(start).to_be_enabled()
+    nav = page.locator(".fit-nav")
+    on_screen(start, nav)
+    on_screen(tid(page, "adjust-session"), nav)
+    assert not stored(page, "sessions")
+    start.focus()
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(overview + "/train")
+    session = tid(page, "session")
+    expect(session.locator("h2").first).to_be_focused()
+    page.keyboard.press("Tab")
+    rules = session.locator(".trk-safety summary")
+    expect(rules).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(session.locator(".trk-pain .is-red").first).to_be_visible()
+    page.keyboard.press("Enter")
+    done = tid(page, "set-done")
+    expect(done).to_be_enabled()
+    page.evaluate(SCROLL_SETTLED)
+    on_screen(session.locator(".trk-card-title h3").first)
+    on_screen(done, session.locator(".trk-bar"))
+    assert done.bounding_box()["height"] >= 56
+    no_horizontal_scroll(page)
+    session_id = session.get_attribute("data-session-id")
+    assert list(stored(page, "sessions")) == [session_id]
+    assert not stored(page, "sets")
+    log_current(page)
+    page.goto(overview)
+    expect(start).to_have_text("Продолжить" if prefix else "Resume")
+    start.tap()
+    expect(session).to_have_attribute("data-session-id", session_id)
+    assert list(stored(page, "sessions")) == [session_id]
+    assert len(stored(page, "sets")) == 1
+    page.goto(overview + "/progress")
+    log = tid(page, "workout-list")
+    expect(log).to_be_visible()
+    on_screen(log.locator("summary").first, nav)
+    expect(page.locator(".fitp-jump a").first).to_have_attribute("href", "#history")
+    assert log.bounding_box()["y"] < page.locator("#weight").bounding_box()["y"]
+    expect(tid(page, "delete-session")).to_have_count(0)
+    no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+@pytest.mark.parametrize("width,height", [(320, 640), (360, 780), (390, 844), (430, 932)])
+def test_bottom_navigation_and_session_controls(phone, fake_backend, base_url, width, height):
+    page, probe = phone
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(base_url + "/ru/fitness/train")
+    start = tid(page, "start-session")
+    expect(start).to_be_enabled()
+    nav = page.locator(".fit-nav")
+    expect(nav.locator("a")).to_have_count(10)
+    assert nav.evaluate("el => getComputedStyle(el).position") == "fixed"
+    assert abs(nav.bounding_box()["y"] + nav.bounding_box()["height"] - height) <= 1
+    for i, name in enumerate(["train", "program", "progress"]):
+        link = nav.locator(":scope > a").nth(i)
+        expect(link).to_have_attribute("href", "/ru/fitness/" + name)
+        on_screen(link)
+        assert min(link.bounding_box()[key] for key in ("width", "height")) >= 44
+    more = nav.locator("summary")
+    more.focus()
+    page.keyboard.press("Enter")
+    on_screen(nav.locator(".fit-nav-menu"), nav)
+    page.keyboard.press("Escape")
+    expect(more).to_be_focused()
+    on_screen(start, nav)
+    no_horizontal_scroll(page)
+    start.tap()
+    done = tid(page, "set-done")
+    expect(done).to_be_enabled()
+    page.evaluate(SCROLL_SETTLED)
+    bar = page.locator(".trk-bar.is-session")
+    on_screen(done, bar)
+    assert nav.bounding_box()["y"] + nav.bounding_box()["height"] <= 1
+    if height < 740:
+        on_screen(page.locator(".trk-row-exercise"))
+    else:
+        on_screen(page.locator(".trk-card-title h3").first)
+    log_current(page)
+    timer = tid(page, "rest-timer")
+    expect(timer).to_be_visible()
+    assert timer.evaluate("""el => {
+        const [minus, , plus, close] = [...el.children].map(c => c.getBoundingClientRect());
+        const labels = el.querySelectorAll('.trk-rest-clock, .trk-bar-stats');
+        return [minus, plus, close].every(r => r.width >= 44 && r.height >= 44) &&
+            [...labels].every(l => l.getBoundingClientRect().left >= minus.right &&
+                                   l.getBoundingClientRect().right <= plus.left);
+    }""")
+    on_screen(tid(page, "end-session"))
+    no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+@pytest.mark.parametrize("adjust", [True, False])
+def test_adjustment_and_quick_start_use_saved_gym(phone, fake_backend, base_url, adjust):
+    page, probe = phone
+    page.goto(base_url + "/fitness/gyms")
+    tid(page, "gym-create-name").fill("Studio")
+    tid(page, "gym-create").tap()
+    expect(tid(page, "gym-card")).to_have_attribute("data-active", "true")
+    gyms = stored(page, "gyms")
+    page.goto(base_url + "/fitness")
+    expect(page.locator(".fh-gym")).to_contain_text("Studio")
+    if adjust:
+        tid(page, "adjust-session").tap()
+        day = page.locator('[data-testid="day-pick"][data-value="B"]')
+        expect(day).to_be_visible()
+        on_screen(day)
+        gym = page.locator(".trk-gym button").first
+        on_screen(gym)
+        expect(gym).to_have_attribute("aria-pressed", "true")
+        day.tap()
+        expect(tid(page, "next-session")).to_have_attribute("data-day-key", "B")
+        assert not stored(page, "sessions")
+    tid(page, "start-session").tap()
+    session = tid(page, "session")
+    expect(session).to_be_visible()
+    record = stored(page, "sessions")[session.get_attribute("data-session-id")]
+    assert record["dayKey"] == ("B" if adjust else "A")
+    assert record["plan"]["gym"] == gyms[record["gymId"]]
+    assert stored(page, "gyms") == gyms
+    probe.assert_clean()

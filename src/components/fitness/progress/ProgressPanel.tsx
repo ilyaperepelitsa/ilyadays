@@ -54,11 +54,11 @@ export function ProgressPanel({ lang, catalog, groups }: { lang: Lang; catalog: 
         ))
       ) : (
         <>
-          <BodyweightSection lang={lang} data={data} now={now} canWrite={canWrite} store={store} defaultKg={snapshot.settings?.bodyweightKg ?? null} goal={snapshot.settings?.goal ?? null} />
-          <StrengthSection lang={lang} data={data} catalog={catalog} now={now} />
           <Suspense fallback={null}>
             <HistorySection lang={lang} data={data} catalog={catalog} groups={groups} now={now} />
           </Suspense>
+          <BodyweightSection lang={lang} data={data} now={now} canWrite={canWrite} store={store} defaultKg={snapshot.settings?.bodyweightKg ?? null} goal={snapshot.settings?.goal ?? null} />
+          <StrengthSection lang={lang} data={data} catalog={catalog} now={now} />
           <VolumeSection lang={lang} data={data} catalog={catalog} groups={groups} now={now} />
           <AdherenceSection lang={lang} data={data} now={now} />
           <ModelSection lang={lang} data={data} now={now} />

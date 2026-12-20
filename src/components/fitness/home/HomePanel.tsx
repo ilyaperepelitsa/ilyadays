@@ -17,13 +17,14 @@ import {
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
+import { AutoClosedNotice, StartButton, WorkoutSafety } from "../train/SessionStart";
 import { useClock, useCloseOuts, useProgram } from "../train/hooks";
 
 export function HomePanel({ lang }: { lang: Lang }) {
   const { snapshot, mode, canWrite } = useFitness();
   const status = useStoreStatus();
   const minute = useClock(60_000);
-  const { program } = useProgram(minute);
+  const { program, created } = useProgram(minute);
   useCloseOuts();
 
   const data = useMemo(() => {
@@ -42,7 +43,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
     };
   }, [snapshot, program, minute]);
 
-  if (mode === "loading" || !data) {
+  if (mode === "loading" || !data || minute == null) {
     return (
       <div className="fh-panel" aria-busy="true">
         <div className="fit-card trk-skeleton" />
@@ -70,7 +71,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
 
   return (
     <div className="fh-panel">
-      {canWrite && !snapshot.activeProgramId ? <section className="fh-setup"><div><strong>{pick(lang, "Make this plan yours", "Настройте программу под себя")}</strong><p>{pick(lang, "Choose your goals and muscle groups before your first session.", "Выберите цели и группы мышц перед первой тренировкой.")}</p></div><Link prefetch={false} className="fit-button quiet" href={localPath(lang, "/fitness/profile")}>{pick(lang, "Set up your profile", "Настроить профиль")} <span aria-hidden="true">→</span></Link></section> : null}
+      {canWrite && !active && <AutoClosedNotice lang={lang} now={minute} />}
       {active ? (
         <section className="fit-card fh-next is-live">
           <p className="trk-kicker">{canWrite ? pick(lang, "Session in progress", "Идёт тренировка") : pick(lang, "Ilya is training now", "Илья сейчас тренируется")}</p>
@@ -92,9 +93,16 @@ export function HomePanel({ lang }: { lang: Lang }) {
           </div>
           {day ? <p className="fit-muted">{focusText(day.focus, lang)}</p> : null}
           {canWrite ? (
-            <Link prefetch={false} className="fit-button trk-wide" href={trainHref} data-testid="start-session">
-              {pick(lang, "Open today's plan", "Открыть план на сегодня")}
-            </Link>
+            <>
+              <div className="fh-gym">
+                <span>{next.gym ? next.gym.name || pick(lang, "Unnamed gym", "Зал без названия") : pick(lang, "Any gym", "Любой зал")}</span>
+                <Link prefetch={false} className="fh-link" href={trainHref} data-testid="adjust-session">
+                  {pick(lang, "Change gym or day", "Изменить зал или день")}
+                </Link>
+              </div>
+              <StartButton lang={lang} program={program} created={created} next={next} />
+              <WorkoutSafety lang={lang} warmup={next.plan.warmup} />
+            </>
           ) : (
             <Link prefetch={false} className="fit-button ghost trk-wide" href={trainHref}>
               {pick(lang, "See the plan", "Посмотреть план")}
@@ -121,6 +129,8 @@ export function HomePanel({ lang }: { lang: Lang }) {
         </section>
       )}
 
+      {canWrite && !snapshot.activeProgramId ? <section className="fh-setup"><div><strong>{pick(lang, "Make this plan yours", "Настройте программу под себя")}</strong><p>{pick(lang, "Choose your goals and muscle groups before your first session.", "Выберите цели и группы мышц перед первой тренировкой.")}</p></div><Link prefetch={false} className="fit-button quiet" href={localPath(lang, "/fitness/profile")}>{pick(lang, "Set up your profile", "Настроить профиль")} <span aria-hidden="true">→</span></Link></section> : null}
+
       <div className="fh-cards">
         <section className="fit-card fh-card">
           <h3>{pick(lang, "This week", "Эта неделя")}</h3>
@@ -142,6 +152,9 @@ export function HomePanel({ lang }: { lang: Lang }) {
 
         <section className="fit-card fh-card">
           <h3>{pick(lang, "Last session", "Последняя тренировка")}</h3>
+          <Link prefetch={false} className="fh-link" href={localPath(lang, "/fitness/progress#workouts")}>
+            {pick(lang, "Workout log", "Журнал тренировок")}
+          </Link>
           {last ? (
             <>
               <p>

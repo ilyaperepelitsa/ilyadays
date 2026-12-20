@@ -76,8 +76,56 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
   const amount = (n: number, unit: string) => `${fmtKg(n, lang)} ${unitLabel(unit, lang)}`;
   return (
     <Section id="history" title={sectionTitle("history", lang)}>
+      <div className="fitp-workouts" id="workouts" data-testid="workout-list" tabIndex={-1} ref={log}>
+        <h3 className="fitp-h3">{pick(lang, "Workout log", "Журнал тренировок")}</h3>
+        <div className="fitp-log-filter">
+          <label className="fitp-select">
+            {pick(lang, "Machine or exercise", "Тренажёр или упражнение")}
+            <select data-testid="history-machine" value={machine} onChange={e => select(e.target.value, "")}>
+              <option value="">{pick(lang, "All workouts", "Все тренировки")}</option>
+              {machine && !ids.includes(machine) && <option value={machine}>{name(machine)}</option>}
+              {ids.map(id => <option key={id} value={id}>{name(id)}</option>)}
+            </select>
+          </label>
+          {date && <button type="button" className="fit-button quiet" onClick={() => select(machine, "")}>
+            {shortDate(date)}{chosen && value != null && ` · ${amount(value, chosen.unit)}`} · {pick(lang, "Show all dates", "Все даты")} ×
+          </button>}
+          {message && <p role="status">{message}</p>}
+        </div>
+        <div className="fitp-log-list">
+          {!visible.length && <Empty>{pick(lang, "No sessions recorded here yet.", "Здесь пока нет тренировок.")}</Empty>}
+          {visible.slice(0, limit).map(({ session, sets }) => {
+            const gym = session.gymId ? snapshot.gyms[session.gymId]?.name : null;
+            const exercises = machine ? [machine] : Array.from(new Set(sets.map(s => s.exerciseId)));
+            const finisher = session.plan?.finisherLog;
+            return (
+              <details className="fitp-workout" key={session.id} open={Boolean(machine)} data-testid="workout-log">
+                <summary>
+                  {sessionTitle(session)}
+                  <span>{[gym, !machine && sets.length ? pick(lang, `${sets.length} logged`, `Записано подходов — ${sets.length}`) : null, session.status === "active" ? pick(lang, "In progress", "Идёт тренировка") :
+                    session.status === "abandoned" ? pick(lang, "Discarded", "Отменена") : null].filter(Boolean).join(" · ")}</span>
+                </summary>
+                {exercises.map(id => (
+                  <SetLog key={id} lang={lang} id={id} catalog={catalog} sets={sets.filter(s => s.exerciseId === id)} />
+                ))}
+                {!machine && finisher?.doneAt ? <p className="trk-finished">✓ {pick(lang, "Finisher", "Финишер")}
+                  {finisher.elapsedMs >= 1000 && ` · ${fmtClock(Math.floor(finisher.elapsedMs / 1000))}`}</p> : null}
+                {canWrite && session.status !== "active" && (
+                  <button type="button" className="fit-button quiet fitp-delete" data-testid="delete-session" onClick={() => setRemoving(session)}>
+                    {pick(lang, "Delete entire workout", "Удалить тренировку целиком")}
+                  </button>
+                )}
+              </details>
+            );
+          })}
+          {visible.length > limit && <button type="button" className="fit-button quiet" onClick={() => setLimit(limit + 6)}>
+            {pick(lang, "Older workouts", "Предыдущие тренировки")}
+          </button>}
+        </div>
+      </div>
       {maps.length > 0 && (
         <>
+          <h3 className="fitp-h3">{pick(lang, "Volume by exercise", "Объём по упражнениям")}</h3>
           <p className="fitp-lede">{pick(lang,
             "Each square shows a day’s work for one exercise. Choose a square to see the sets.",
             "Каждая ячейка показывает объём одного упражнения за день. Нажмите на неё, чтобы увидеть подходы.")}</p>
@@ -140,53 +188,6 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
           </details>
         </>
       )}
-      <div className="fitp-workouts" id="workouts" data-testid="workout-list" tabIndex={-1} ref={log}>
-        <h3 className="fitp-h3">{pick(lang, "Workout log", "Журнал тренировок")}</h3>
-        <div className="fitp-log-filter">
-          <label className="fitp-select">
-            {pick(lang, "Machine or exercise", "Тренажёр или упражнение")}
-            <select data-testid="history-machine" value={machine} onChange={e => select(e.target.value, "")}>
-              <option value="">{pick(lang, "All workouts", "Все тренировки")}</option>
-              {machine && !ids.includes(machine) && <option value={machine}>{name(machine)}</option>}
-              {ids.map(id => <option key={id} value={id}>{name(id)}</option>)}
-            </select>
-          </label>
-          {date && <button type="button" className="fit-button quiet" onClick={() => select(machine, "")}>
-            {shortDate(date)}{chosen && value != null && ` · ${amount(value, chosen.unit)}`} · {pick(lang, "Show all dates", "Все даты")} ×
-          </button>}
-          {message && <p role="status">{message}</p>}
-        </div>
-        <div className="fitp-log-list">
-          {!visible.length && <Empty>{pick(lang, "No sessions recorded here yet.", "Здесь пока нет тренировок.")}</Empty>}
-          {visible.slice(0, limit).map(({ session, sets }) => {
-            const gym = session.gymId ? snapshot.gyms[session.gymId]?.name : null;
-            const exercises = machine ? [machine] : Array.from(new Set(sets.map(s => s.exerciseId)));
-            const finisher = session.plan?.finisherLog;
-            return (
-              <details className="fitp-workout" key={session.id} open={Boolean(machine)} data-testid="workout-log">
-                <summary>
-                  {sessionTitle(session)}
-                  <span>{[gym, !machine && sets.length ? pick(lang, `${sets.length} logged`, `Записано подходов — ${sets.length}`) : null, session.status === "active" ? pick(lang, "In progress", "Идёт тренировка") :
-                    session.status === "abandoned" ? pick(lang, "Discarded", "Отменена") : null].filter(Boolean).join(" · ")}</span>
-                </summary>
-                {exercises.map(id => (
-                  <SetLog key={id} lang={lang} id={id} catalog={catalog} sets={sets.filter(s => s.exerciseId === id)} />
-                ))}
-                {!machine && finisher?.doneAt ? <p className="trk-finished">✓ {pick(lang, "Finisher", "Финишер")}
-                  {finisher.elapsedMs >= 1000 && ` · ${fmtClock(Math.floor(finisher.elapsedMs / 1000))}`}</p> : null}
-                {canWrite && session.status !== "active" && (
-                  <button type="button" className="fit-button quiet fitp-delete" data-testid="delete-session" onClick={() => setRemoving(session)}>
-                    {pick(lang, "Delete entire workout", "Удалить тренировку целиком")}
-                  </button>
-                )}
-              </details>
-            );
-          })}
-          {visible.length > limit && <button type="button" className="fit-button quiet" onClick={() => setLimit(limit + 6)}>
-            {pick(lang, "Older workouts", "Предыдущие тренировки")}
-          </button>}
-        </div>
-      </div>
       <Sheet open={Boolean(removing && canWrite)} onClose={() => setRemoving(null)} labelledBy="delete-heading">
         {removing && <>
           <h2 id="delete-heading" className="trk-sheet-title">{pick(lang, "Delete this workout?", "Удалить тренировку?")}</h2>

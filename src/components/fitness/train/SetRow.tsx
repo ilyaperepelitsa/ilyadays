@@ -10,7 +10,7 @@
 import type { CSSProperties } from "react";
 import type { Exercise, Lang } from "@/lib/fitness/types";
 import { fmtKg, pick } from "@/lib/fitness/i18n";
-import { RIR_CHOICES, amountText, kgStepLabel, repsLabel, rirLabel, setEffortCoaching, setHint, setText, type Row } from "@/lib/fitness/tracker.mjs";
+import { RIR_CHOICES, amountText, exerciseName, kgStepLabel, repsLabel, rirLabel, setEffortCoaching, setHint, setText, type Row } from "@/lib/fitness/tracker.mjs";
 import { Stepper } from "./Stepper";
 
 export type Draft = { kg: number; reps: number; rir: number | null; rirReported?: boolean };
@@ -45,6 +45,7 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
 }) {
   const logged = row.logged;
   const values: Draft = logged ? { kg: logged.kg, reps: logged.reps, rir: logged.rir } : draft ?? row.suggest;
+  const name = exerciseName(row.exerciseId, lang);
   const text = setText(values, exercise, lang);
   const planText = setText({ kg: row.planned.weightKg, reps: row.planned.reps }, exercise, lang);
   const offPlan = values.kg !== row.planned.weightKg || values.reps !== row.planned.reps;
@@ -75,6 +76,7 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
     <>
       <span className="trk-badge fit-num" aria-hidden="true">{label}</span>
       <span className="trk-row-text">
+        {current && <span className="trk-row-exercise">{name}</span>}
         <span className="trk-row-load fit-num">{text}</span>
         {parts.length ? <span className="trk-row-sub">{parts.join(" · ")}</span> : null}
       </span>
@@ -101,7 +103,7 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
             className="trk-row-body"
             onClick={() => actions.toggle(row)}
             aria-expanded={open}
-            aria-label={`${label}: ${text}. ${pick(lang, "Adjust", "Изменить")}`}
+            aria-label={`${name}, ${label}: ${text}. ${pick(lang, "Adjust", "Изменить")}`}
           >
             {body}
           </button>
@@ -125,7 +127,7 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
             onClick={() => actions.done(row)}
             disabled={arming}
             data-testid="set-row-done"
-            aria-label={`${pick(lang, "Done", "Готово")}: ${text}`}
+            aria-label={`${pick(lang, "Done", "Готово")}: ${name}, ${text}`}
           >
             <span className="trk-tick-ring" aria-hidden="true" />
           </button>
@@ -212,7 +214,7 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
           onClick={() => actions.done(row)}
           disabled={arming}
           data-testid="set-done"
-          aria-label={`${pick(lang, "Done", "Готово")}: ${text}`}
+          aria-label={`${pick(lang, "Done", "Готово")}: ${name}, ${text}`}
         >
           <span aria-hidden="true">✓</span>
           <span className="trk-done-text">{pick(lang, "Done", "Готово")}</span>

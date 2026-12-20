@@ -332,12 +332,10 @@ def test_logging_works_when_the_fitness_tables_are_missing(phone, fake_backend, 
     expect(tid(page, "mode-note")).to_have_attribute("data-mode", "local")
     expect(tid(page, "next-session")).to_have_attribute("data-day-key", "A")
     shots(page, "home-local")
-    taps.tap(tid(page, "start-session"))
-    expect(page).to_have_url(re.compile(r"/fitness/train/?$"))
-    expect(tid(page, "next-session")).to_have_attribute("data-day-key", "A")
-    shots(page, "train-start")
     session_id = start_session(page, taps)
-    taps.mark("start (home Start, then train Start)")
+    expect(page).to_have_url(re.compile(r"/fitness/train/?$"))
+    assert stored(page, "sessions")[session_id]["dayKey"] == "A"
+    taps.mark("start from Overview")
     shots(page, "session-started")
 
     logged, working = [], []
@@ -996,7 +994,7 @@ def test_reopen_restores_the_next_targets(phone, fake_backend, base_url):
     expect(tid(page, "next-session")).to_have_attribute("data-day-key", "B")
 
     # day A again (picked on the start panel), every set as planned: End moves the targets on
-    tid(page, "start-session").tap()
+    tid(page, "adjust-session").tap()
     page.locator("[data-testid='day-pick'][data-value='A']").tap()
     expect(tid(page, "next-session")).to_have_attribute("data-day-key", "A")
     session_id = start_session(page)
@@ -1035,7 +1033,7 @@ def test_done_on_the_summary_leads_to_the_next_day(phone, fake_backend, base_url
     tid(page, "summary-done").tap()
     expect(page).to_have_url(re.compile(r"/fitness/?$"))
     expect(tid(page, "next-session")).to_have_attribute("data-day-key", "B")
-    tid(page, "start-session").tap()
+    tid(page, "adjust-session").tap()
     expect(page).to_have_url(re.compile(r"/fitness/train/?$"))
     expect(tid(page, "next-session")).to_have_attribute("data-day-key", "B")
     expect(tid(page, "session-summary")).to_have_count(0)

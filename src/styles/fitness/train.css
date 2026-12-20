@@ -315,3 +315,47 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
   .trk-setup summary::after, .trk-warmup summary::after, .trk-safety summary::after { transition: none; }
 }
 .trk-history { display: inline-block; margin: 4px 0 0 36px; color: var(--cool); font-size: .85rem; font-weight: 600; }
+
+.trk-gym { margin-block:14px; }
+.trk-gym h3 { margin:0 0 6px; font-size:1rem; }
+.trk-gym :is(button,a) { overflow-wrap:anywhere; max-width:100%; min-height:44px; }
+.trk-gym a { display:inline-flex; align-items:center; }
+.trk-session-head, .trk-plan, .fh-next { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:640px) {
+  .trk-session { gap:8px; }
+  .trk-session-head { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 12px; }
+  .trk-session-head h2 { margin:0; font-size:1.15rem; }
+  .trk-session-head .fit-muted { font-size:.85rem; }
+  .trk-session-head .trk-kicker { flex-basis:100%; }
+  .trk-session .trk-safety { margin-top:0; padding-block:0; }
+  .trk-safety[open] .trk-pain { padding-bottom:10px; }
+  .trk-card-head { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+  .trk-card-head > :not(.trk-card-title,.trk-history) { grid-column:1 / -1; }
+  .trk-card-head .trk-history { display:inline-flex; align-items:center; justify-content:center; min-height:44px; margin:0 0 0 8px; }
+  .trk-card-title { gap:6px; }
+  .trk-card-title h3 a { display:flex; align-items:center; min-height:44px; line-height:1.25; }
+  .trk-card-head .trk-tags { margin:2px 0; }
+  .trk-card-head .trk-note { line-height:1.45; }
+  .trk-actions { margin-block:4px; }
+}
+@media (max-width:359px) {
+  .trk-card, .trk-superset { padding-inline:10px; }
+  .trk-tech img { width:calc(100% + 54px); margin-inline:-27px; }
+  .trk-card-head .trk-act { padding-inline:3px; font-size:.78rem; }
+  .trk-steppers { gap:6px; grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr)); }
+  .trk-steppers .fit-stepper-row { grid-template-columns:44px minmax(0,1fr) 44px; }
+  .trk-steppers .fit-step { min-width:44px; }
+  .trk-steppers .fit-stepper-value { font-size:1rem; overflow-wrap:anywhere; white-space:normal; }
+}
+
+/* Short screens may have to scroll the exercise heading away to make room for Done. */
+.trk-row-exercise { display:none; }
+@media (max-height:740px) {
+  .trk-row-exercise { display:block; font-size:.9rem; font-weight:600; overflow-wrap:anywhere; }
+}
+@media (max-width:400px) {
+  .trk-bar.is-session.has-rest { padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right)); }
+  .has-rest .fit-button.trk-end-button { padding-inline:8px; font-size:.86rem; }
+  .trk-rest-clock { font-size:1.2rem; overflow-wrap:anywhere; }
+  .trk-rest .trk-bar-stats { white-space:normal; text-align:center; }
+}

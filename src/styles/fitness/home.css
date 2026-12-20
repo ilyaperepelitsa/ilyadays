@@ -65,3 +65,14 @@
   .fh-setup { padding:16px; }
 }
 @media(prefers-reduced-motion:reduce) { .fh-hub-tiles .fit-tile { transition:none; } }
+
+.fh-gym { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:0 12px; margin-top:6px; }
+.fh-gym span { overflow-wrap:anywhere; font-weight:600; font-size:.92rem; }
+.fh-gym .fh-link { font-size:.9rem; text-decoration:underline; text-underline-offset:3px; }
+.fh-gym + .fit-button { margin-top:4px; touch-action:manipulation; }
+@media(max-width:640px) {
+  main.fit .fh-hero { padding:14px 16px; }
+  main.fit .fh-hero :is(.fh-eyebrow,.fh-hero-tags) { display:none; }
+  main.fit .fh-hero h1 { font-size:1.85rem; }
+  main.fit .fh-hero .lede { font-size:.88rem; }
+}

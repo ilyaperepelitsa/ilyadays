@@ -204,3 +204,51 @@ main.fit :is(p, li) { text-wrap-style: pretty; }
   .fit-nav .fit-nav-more > summary span { overflow:visible; text-overflow:clip; white-space:normal; overflow-wrap:anywhere; }
   .fit-nav .fit-nav-more > summary svg { width:16px; height:16px; }
 }
+
+/* Keep one thumb bar. While logging, the timer and End take its place and
+   the section links return to the top of the document. */
+@media (max-width:640px) {
+  html:has(.fit-nav) {
+    --fit-dock: var(--fit-nav-height, calc(64px + env(safe-area-inset-bottom, 0px)));
+    scroll-padding-bottom: calc(var(--fit-dock) + 12px);
+  }
+  body:has(main.fit) .site-header { padding-block:4px; gap:6px; }
+  body:has(main.fit) .site-header .site-primary-nav { display:none; }
+  body:has(main.fit) .site-header :is(.brand,.auth-link,.header-end .lang a) {
+    display:inline-flex; align-items:center; min-height:44px; min-width:44px;
+  }
+  main.fit { padding-top:12px; }
+  main.fit .hello { margin-bottom:12px; }
+  main.fit .hello h1 { margin:0 0 6px; font-size:1.65rem; }
+  main.fit .hello .lede { margin:0; font-size:.92rem; line-height:1.45; }
+  .fit .fit-mode-chip { margin:0 0 10px; }
+
+  .fit .fit-nav {
+    position:fixed; inset:auto 0 0; z-index:9; margin:0; gap:4px;
+    padding:5px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom, 0px)) max(6px,env(safe-area-inset-left));
+    border:0; border-top:1px solid var(--line); background:var(--surface);
+  }
+  .fit-nav > a, .fit-nav .fit-nav-more > summary { min-height:52px; }
+  .fit .fit-nav > a, .fit .fit-nav-more > summary { font-size:.74rem; padding-inline:1px; }
+  .fit .fit-nav > a > .action-icon, .fit .fit-nav-more > summary svg { width:19px; height:19px; }
+  .fit-nav-more summary svg { transform:rotate(180deg); }
+  .fit-nav-more[open] summary svg { transform:none; }
+  .fit-nav-menu {
+    top:auto; bottom:calc(100% + 6px); right:max(8px,env(safe-area-inset-right));
+    max-height:min(420px,calc(100dvh - var(--fit-dock) - 64px)); overscroll-behavior:contain;
+  }
+  .fit ~ .site-footer { padding-bottom:calc(var(--fit-dock) + 24px); }
+  .fit .fpr-savebar, .fit .nut-sticky { bottom:calc(var(--fit-dock) + 8px); }
+  .fit .fprofile-mobile-preview, .fit .trk-start .trk-bar { bottom:var(--fit-dock); padding-bottom:10px; }
+  body:has(.fprofile-mobile-preview) .site-footer { padding-bottom:calc(var(--fit-dock) + 96px); }
+
+  [data-session-active] .fit .fit-nav {
+    position:relative; inset:auto; padding:0; border:0; margin:0 0 8px; background:none;
+  }
+  [data-session-active] .fit-nav-menu { bottom:auto; top:calc(100% + 6px); right:0; }
+  [data-session-active] .fit-nav-more summary svg { transform:none; }
+  [data-session-active] .fit-nav-more[open] summary svg { transform:rotate(180deg); }
+  [data-session-active] .fit > .hello {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+}

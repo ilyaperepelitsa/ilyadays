@@ -10,20 +10,21 @@
  * tap on the same spot for a moment after each of them, and the next set's Done waits meanwhile; set ids are per row
  * (setIdFor), so a row logged twice is still one set.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Gym, Lang, Program, Session } from "@/lib/fitness/types";
 import { fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import { newGym, preferForSlot, setPreferred } from "@/lib/fitness/gyms-core.mjs";
 import {
   activePlan, activeSession, adjustSet, dayOf, endSession, exerciseName, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
-  plannedCounts, programOf, reopenSession, safetyInfo, sessionGym, sessionModel, setText, setsOfSession, type Row,
+  plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, type Row,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { ExerciseBlock, type BlockActions, type BlockView } from "./ExerciseBlock";
 import { EndSheet } from "./EndSheet";
 import { SessionBar } from "./RestTimer";
 import { SessionSummary } from "./SessionSummary";
+import { WorkoutSafety } from "./SessionStart";
 import { StartPanel } from "./StartPanel";
 import { SwapSheet, type SwapContext } from "./SwapSheet";
 import type { Draft } from "./SetRow";
@@ -96,6 +97,7 @@ function validDrafts(raw: unknown): Record<string, Draft> {
 
 function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; session: Session; program: Program; readOnly: boolean }) {
   const { snapshot, store } = useFitness();
+  const title = useRef<HTMLHeadingElement>(null);
   const ui = useSessionUi(session.id);
   // unlogged edits live with the session's device state: a phone that drops the tab keeps them
   const drafts = useMemo(() => validDrafts(ui.drafts), [ui.drafts]);
@@ -114,7 +116,6 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   const gym = sessionGym(snapshot, session);
   const currentKey = model.current?.key ?? null;
   const day = dayOf(program, session.dayKey);
-  const safety = safetyInfo();
   // weight holds (master plan §16) of the exercises planned today, as of the session start
   const holds = useMemo(() => {
     const out: Record<string, string> = {};
@@ -130,10 +131,21 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.sessionActive = "";
+    // Land on sync status and the workout. The phone's navigation remains a scroll away.
+    const nav = document.querySelector(".fit-nav");
+    if (nav && window.matchMedia("(max-width:640px)").matches) {
+      const bottom = nav.getBoundingClientRect().bottom;
+      if (bottom > 0) window.scrollBy({ top: bottom, behavior: "instant" });
+    }
     return () => {
       delete root.dataset.sessionActive;
     };
   }, []);
+
+  // Start/Resume removes the triggering control. Keep keyboard navigation in the workout.
+  useEffect(() => {
+    if (!readOnly && document.activeElement === document.body) title.current?.focus({ preventScroll: true });
+  }, [readOnly]);
 
   // keep the next set in view after each logged set (and when a session resumes)
   useEffect(() => {
@@ -294,7 +306,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         <p className="trk-kicker">
           {readOnly ? pick(lang, "Ilya is training now", "Илья сейчас тренируется") : pick(lang, "Session in progress", "Идёт тренировка")}
         </p>
-        <h2>{t2(lang, plan.dayName) || session.dayKey}</h2>
+        <h2 ref={title} tabIndex={-1}>{t2(lang, plan.dayName) || session.dayKey}</h2>
         <p className="fit-muted fit-num">
           {pick(lang, `Started ${fmtTime(session.startedAt, lang)}`, `Начало ${fmtTime(session.startedAt, lang)}`)}
           {" · "}
@@ -305,20 +317,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         ) : null}
       </header>
 
-      {!readOnly ? (
-        <details className="trk-safety">
-          <summary>{pick(lang, "Warm-up and pain rules", "Разминка и правила при боли")}</summary>
-          <p>{t2(lang, safety.warmup ?? plan.warmup)}</p>
-          <ul className="trk-pain">
-            {safety.pain.map((p) => (
-              <li key={p.level} className={`is-${p.level}`}>{t2(lang, p.action)}</li>
-            ))}
-            {safety.redFlags.map((f) => (
-              <li key={f.en} className="is-red">{t2(lang, f)}</li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+      {!readOnly && <WorkoutSafety lang={lang} warmup={plan.warmup} />}
 
       {model.blocks.map((b) => (
         <ExerciseBlock key={b.key} lang={lang} block={b} view={view} actions={actions} />

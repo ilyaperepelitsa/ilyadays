@@ -25,6 +25,9 @@ const ICONS: Record<string, ActionIconName> = {
   "/fitness/gyms": "gym", "/fitness/nutrition": "food", "/fitness/tools": "tools", "/fitness/science": "science",
 };
 
+const PRIMARY = SECTIONS.filter(([path]) => ["/fitness/train", "/fitness/program", "/fitness/progress"].includes(path));
+const MORE = SECTIONS.filter((section) => !PRIMARY.includes(section));
+
 const WIDE_QUERY = "(min-width: 1100px)";
 const subscribeWidth = (update: () => void) => {
   const media = window.matchMedia(WIDE_QUERY);
@@ -34,17 +37,29 @@ const subscribeWidth = (update: () => void) => {
 const isWide = () => window.matchMedia(WIDE_QUERY).matches;
 
 export function SectionNavigation({ lang, current }: { lang: Lang; current: string }) {
+  const nav = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const wide = useSyncExternalStore(subscribeWidth, isWide, () => false);
-  const secondary = SECTIONS.slice(3);
-  const selected = secondary.find(([path]) => current === path || current.startsWith(path + "/"));
-  const compactLabel = selected?.[0] === "/fitness/profile" ? pick(lang, "Profile", "Профиль")
-    : selected?.[0] === "/fitness/exercises" ? pick(lang, "Exercises", "Каталог")
-    : selected?.[0] === "/fitness/tools" ? pick(lang, "Tools", "Расчёты")
-    : selected ? pick(lang, selected[1], selected[2]) : pick(lang, "More", "Ещё");
+  const selected = MORE.find(([path]) => current === path || (path !== "/fitness" && current.startsWith(path + "/")));
+
+  // The footer and page-specific sticky controls need the actual inset, including
+  // wrapped labels, larger text and the phone's safe area.
+  useEffect(() => {
+    const bar = nav.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--fit-nav-height", `${bar.offsetHeight}px`);
+    });
+    observer.observe(bar, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--fit-nav-height");
+    };
+  }, []);
 
   useEffect(() => {
-    const closeOutside = (event: PointerEvent) => {
+    const closeOutside = (event: Event) => {
       if (menu.current?.open && event.target instanceof Node && !menu.current.contains(event.target)) menu.current.open = false;
     };
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -54,28 +69,32 @@ export function SectionNavigation({ lang, current }: { lang: Lang; current: stri
       }
     };
     document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, []);
 
   const link = ([path, en, ru]: typeof SECTIONS[number]) => (
-    <Link key={path} prefetch={false} href={localPath(lang, path)} aria-current={current === path ? "page" : undefined}>
+    <Link key={path} prefetch={false} href={localPath(lang, path)} aria-current={current === path ? "page" : undefined}
+      onNavigate={() => { if (menu.current) menu.current.open = false; }}>
       <ActionIcon name={ICONS[path]} /><span>{pick(lang, en, ru)}</span>
     </Link>
   );
 
   return (
-    <nav className="fit-nav" data-wide={wide || undefined} aria-label={pick(lang, "Fitness sections", "Разделы фитнеса")}>
-      {SECTIONS.slice(0, 3).map((section) => link(section))}
-      {wide ? secondary.map((section) => link(section)) : <details ref={menu} className="fit-nav-more">
+    <nav ref={nav} className="fit-nav" data-wide={wide || undefined} aria-label={pick(lang, "Fitness sections", "Разделы фитнеса")}>
+      {(wide ? SECTIONS : PRIMARY).map(link)}
+      {!wide && <details ref={menu} className="fit-nav-more">
         <summary className={selected ? "is-current" : undefined}>
-          <span>{compactLabel}</span>
+          <span>{pick(lang, "More", "Ещё")}</span>
+          {selected && <span className="sr-only"> · {pick(lang, selected[1], selected[2])}</span>}
           <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </summary>
-        <div className="fit-nav-menu">{secondary.map((section) => link(section))}</div>
+        <div className="fit-nav-menu">{MORE.map(link)}</div>
       </details>}
     </nav>
   );

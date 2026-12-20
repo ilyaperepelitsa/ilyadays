@@ -9,16 +9,14 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Lang, Program, Readiness } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
-import { fmtDate, fmtTime, pick, t2 } from "@/lib/fitness/i18n";
+import { fmtDate, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
-  autoClosedNotice, blocksOf, bodyweightRow, dayOf, exerciseName, focusText, holdOf, holdText, latestBodyweight, nextAfter,
-  prescriptionText, safetyInfo, startSession, validBodyweight,
+  blocksOf, dayOf, exerciseName, focusText, holdOf, holdText, latestBodyweight, nextAfter,
+  prescriptionText, safetyInfo, validBodyweight,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
-import { useStoreStatus } from "../ModeNote";
-import { markSeen, scrollBehavior, useSeen } from "./hooks";
-import { useTapShield } from "./tapShield";
+import { AutoClosedNotice, StartButton } from "./SessionStart";
 
 type Scale = "sleep" | "energy" | "soreness";
 const SCALES: [Scale, string, string, string, string][] = [
@@ -40,12 +38,10 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
   readOnly: boolean;
   now: number;
 }) {
-  const { snapshot, store, mode } = useFitness();
-  const status = useStoreStatus();
+  const { snapshot, store } = useFitness();
   const [dayChoice, setDayChoice] = useState<string | null>(null);
   const [readiness, setReadiness] = useState<Readiness>({});
   const [bwText, setBwText] = useState<string | null>(null);
-  const shield = useTapShield();
 
   const latest = latestBodyweight(snapshot);
   const defaultBw = latest?.kg ?? snapshot.settings?.bodyweightKg ?? null;
@@ -60,12 +56,8 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
   const plan = next.plan;
   const day = dayOf(program, next.dayKey);
   const gyms = Object.values(snapshot.gyms).sort((a, b) => a.name.localeCompare(b.name));
-  const activeGymId = snapshot.settings?.activeGymId ?? null;
-  const gymId = activeGymId && snapshot.gyms[activeGymId] ? activeGymId : null;
-  const notice = autoClosedNotice(snapshot, now);
-  const seen = useSeen(notice?.id ?? null);
+  const gymId = next.gym?.id ?? null;
   const safety = safetyInfo();
-  const waitForPull = created && mode === "synced" && Boolean(status?.syncing);
 
   const pickGym = (id: string | null) => {
     const settings = snapshot.settings;
@@ -86,19 +78,6 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
     setBwText(String(Math.round((base + delta) * 10) / 10));
   };
 
-  const start = () => {
-    if (readOnly || !plan.exercises.length) return;
-    const at = new Date();
-    shield.arm(); // the session's End button takes this button's place
-    if (created) store.upsert("programs", program);
-    const weighIn = bwValid ? bodyweightRow({ snapshot, kg: bwKg, now: at }) : null;
-    if (weighIn) store.upsert("bodyweight", weighIn);
-    const session = startSession({ program, dayKey: next.dayKey, gymId, now: at, readiness, bodyweightKg: bwValid ? bwKg : null, plan: { version: 1, program, gym: gymId ? snapshot.gyms[gymId] : null, states: snapshot.exerciseState, prescription: plan } });
-    store.upsert("sessions", session);
-    if (notice) markSeen(notice.id);
-    window.scrollTo({ top: 0, behavior: scrollBehavior() });
-  };
-
   if (!program.days.length) {
     return (
       <div className="fit-note warn" role="status">
@@ -109,21 +88,8 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
   }
 
   return (
-    <div className="trk-start" onClickCapture={shield.onClickCapture}>
-      {notice && !seen && !readOnly ? (
-        <div className="fit-note warn trk-notice" role="status" data-testid="auto-closed" data-session-id={notice.id}>
-          <span>
-            {pick(
-              lang,
-              `Your session of ${fmtDate(notice.startedAt, lang)} (${fmtTime(notice.startedAt, lang)}) was closed automatically after 6 hours. The sets you logged count for next time.`,
-              `Тренировка ${fmtDate(notice.startedAt, lang)} (${fmtTime(notice.startedAt, lang)}) закрылась автоматически через 6 часов. Записанные подходы учтены на следующий раз.`,
-            )}
-          </span>
-          <button type="button" className="fit-button quiet" onClick={() => markSeen(notice.id)}>
-            {pick(lang, "OK", "Понятно")}
-          </button>
-        </div>
-      ) : null}
+    <div className="trk-start">
+      {!readOnly && <AutoClosedNotice lang={lang} now={now} />}
 
       <section className="fit-card trk-plan" data-testid="next-session" data-day-key={next.dayKey}>
         <p className="trk-kicker">
@@ -148,6 +114,28 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
             ))}
           </div>
         ) : null}
+        {!readOnly && (
+          <div className="trk-gym">
+            <h3>{pick(lang, "Gym", "Зал")}</h3>
+            {gyms.length ? (
+              <div className="fit-seg" role="group" aria-label={pick(lang, "Gym", "Зал")}>
+                {gyms.map((g) => (
+                  <button key={g.id} type="button" aria-pressed={g.id === gymId} onClick={() => pickGym(g.id)}>
+                    {g.name || pick(lang, "Unnamed gym", "Зал без названия")}
+                  </button>
+                ))}
+                <button type="button" aria-pressed={gymId == null} onClick={() => pickGym(null)}>
+                  {pick(lang, "Any gym", "Любой зал")}
+                </button>
+              </div>
+            ) : (
+              <p className="fit-muted">
+                {pick(lang, "Equipment hasn’t been checked yet. ", "Оборудование ещё не проверено. ")}
+                <Link prefetch={false} href={localPath(lang, "/fitness/gyms")}>{pick(lang, "Set up your gym", "Настроить зал")}</Link>
+              </p>
+            )}
+          </div>
+        )}
         <ol className="trk-plan-list">
           {blocksOf(plan.exercises).flatMap((b) =>
             b.items.map((p, i) => {
@@ -172,25 +160,6 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
 
       {!readOnly ? (
         <section className="fit-card trk-setup" aria-label={pick(lang, "Before you start", "Перед началом")}>
-          <h3>{pick(lang, "Gym", "Зал")}</h3>
-          {gyms.length ? (
-            <div className="fit-seg" role="group" aria-label={pick(lang, "Gym", "Зал")}>
-              {gyms.map((g) => (
-                <button key={g.id} type="button" aria-pressed={g.id === gymId} onClick={() => pickGym(g.id)}>
-                  {g.name || pick(lang, "Unnamed gym", "Зал без названия")}
-                </button>
-              ))}
-              <button type="button" aria-pressed={gymId == null} onClick={() => pickGym(null)}>
-                {pick(lang, "Any gym", "Любой зал")}
-              </button>
-            </div>
-          ) : (
-            <p className="fit-muted">
-              {pick(lang, "Equipment hasn’t been checked yet. ", "Оборудование ещё не проверено. ")}
-              <Link prefetch={false} href={localPath(lang, "/fitness/gyms")}>{pick(lang, "Set up your gym", "Настроить зал")}</Link>
-            </p>
-          )}
-
           <h3>{pick(lang, "Body weight", "Вес тела")}</h3>
           <div className="fit-stepper-row trk-bw">
             <button type="button" className="fit-step" onClick={() => stepBw(-0.1)} aria-label={pick(lang, "Body weight −0.1 kg", "Вес −0,1 кг")}>−</button>
@@ -261,9 +230,8 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
 
       {!readOnly ? (
         <div className="trk-bar">
-          <button type="button" className="fit-button trk-wide" data-testid="start-session" onClick={start} disabled={!plan.exercises.length || waitForPull}>
-            {waitForPull ? pick(lang, "Loading your plan…", "Загружаем план…") : pick(lang, `Start ${t2(lang, plan.dayName)}`, `Начать: ${t2(lang, plan.dayName)}`)}
-          </button>
+          <StartButton lang={lang} program={program} created={created} next={next}
+            setup={{ readiness, bodyweightKg: bwValid ? bwKg : null }} />
         </div>
       ) : null}
     </div>
