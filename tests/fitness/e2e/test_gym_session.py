@@ -915,8 +915,16 @@ def test_a_machine_marked_missing_swaps_the_plan_and_the_sheet_explains(phone, f
     options = tid(page, "swap-option")
     expect(options.first).to_be_visible()
     assert [o.get_attribute("data-exercise-id") for o in options.all()] == ["dumbbell-fly", "high-to-low-cable-fly", "low-to-high-cable-fly"]
-    page.keyboard.press("Escape")
+    saved_programs = stored(page, "programs")
+    tid(page, "swap-skip").tap()
     expect(options).to_have_count(0)
+    expect(target).to_have_class(re.compile(r"is-skipped"))
+    page.reload()
+    expect(tid(page, "session")).to_have_attribute("data-session-id", session_id)
+    expect(target).to_have_class(re.compile(r"is-skipped"))
+    assert stored(page, "programs") == saved_programs
+    target.get_by_role("button", name="Unskip", exact=True).tap()
+    expect(target).not_to_have_class(re.compile(r"is-skipped"))
 
     # mid-session: this gym has no fly machine at all
     page.goto(base_url + "/fitness/gyms")

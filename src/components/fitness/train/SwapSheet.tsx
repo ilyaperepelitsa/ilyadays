@@ -1,7 +1,7 @@
 /**
  * "Machine taken or missing?" — the alternatives this gym has for one slot, with their muscles and the load they
  * would start at (the engine's substitute maths), and a toggle that remembers the choice for this gym from now on.
- * When the gym has none, the sheet says which ones are marked "not here" and offers to skip the exercise today or to
+ * You can skip the exercise today even if alternatives are listed. When there are none, the sheet also offers to
  * edit the gym. Stream 04. Test hooks: swap-option (+ data-exercise-id), swap-empty, swap-skip.
  */
 import Link from "next/link";
@@ -31,7 +31,7 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
   planned: PlannedExercise | null;
   ctx: SwapContext;
   onPick: (slotId: string, exerciseId: string, remember: boolean) => void;
-  /** Skip the exercise today (offered when nothing here can replace it) */
+  /** Skip the exercise for this workout only. */
   onSkip: (slotId: string) => void;
   onClose: () => void;
 }) {
@@ -140,18 +140,16 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
             </div>
           )}
           <div className="trk-sheet-actions">
+            <button type="button" className={options.length ? "fit-button quiet" : "fit-button"} data-testid="swap-skip" onClick={() => {
+              setRemember(false);
+              onSkip(planned.slotId);
+            }}>
+              {pick(lang, "Skip exercise today", "Пропустить упражнение сегодня")}
+            </button>
             {!options.length ? (
-              <>
-                <button type="button" className="fit-button" data-testid="swap-skip" onClick={() => {
-                  setRemember(false);
-                  onSkip(planned.slotId);
-                }}>
-                  {pick(lang, "Skip it today", "Пропустить сегодня")}
-                </button>
-                <Link prefetch={false} className="fit-button quiet" href={localPath(lang, "/fitness/gyms")}>
-                  {pick(lang, "Edit the gym's machines", "Изменить тренажёры зала")}
-                </Link>
-              </>
+              <Link prefetch={false} className="fit-button quiet" href={localPath(lang, "/fitness/gyms")}>
+                {pick(lang, "Edit the gym's machines", "Изменить тренажёры зала")}
+              </Link>
             ) : null}
             <button type="button" className="fit-button quiet" onClick={close}>
               {pick(lang, "Cancel", "Отмена")}
