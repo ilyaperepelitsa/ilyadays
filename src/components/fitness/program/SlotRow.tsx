@@ -299,7 +299,7 @@ export function SlotRow({
                             closeSwap();
                           }}
                         >
-                          {pick(lang, "Use this", "Выбрать")}
+                          {pick(lang, "Accept swap", "Подтвердить замену")}
                         </button>
                       </div>
                       {activeAltImage ? (

@@ -397,7 +397,7 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
               {pick(lang, "Discard", "Отменить")}
             </button>
             <button type="button" className="fit-button" data-testid="program-save" disabled={emptyDays.length > 0 || stale || blocked.length > 0} onClick={save}>
-              {mix ? pick(lang, "Save draft only", "Только черновик") : pick(lang, "Save", "Сохранить")}
+              {mix ? pick(lang, "Save draft only", "Только черновик") : pick(lang, "Save program", "Сохранить программу")}
             </button>
           </div>
         </div>
