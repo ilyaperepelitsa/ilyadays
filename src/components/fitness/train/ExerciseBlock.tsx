@@ -8,6 +8,7 @@ import type { CSSProperties } from "react";
 import type { Gym, Lang } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { pick, t2 } from "@/lib/fitness/i18n";
+import { setupNotice } from "@/lib/fitness/swap-info.mjs";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   exerciseName, holdText, muscleTags, noteHasHold, stepsFor, techniqueOf, type BlockModel, type ExerciseModel, type Row,
@@ -72,6 +73,7 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
   const p = e.planned;
   const exercise = exerciseById(p.exerciseId);
   const steps = stepsFor(exercise, view.gym);
+  const notice = setupNotice(p.exerciseId, view.gym, lang);
   const name = exerciseName(p.exerciseId, lang);
   const tags = muscleTags(p.exerciseId, lang);
   const swapped = p.exerciseId !== p.programExerciseId;
@@ -89,7 +91,7 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
       row={r}
       exercise={r.history ? exerciseById(r.exerciseId) : exercise}
       label={label}
-      steps={steps}
+      steps={r.history ? stepsFor(exerciseById(r.exerciseId), view.gym) : steps}
       current={r.key === view.currentKey}
       arming={view.arming && r.key === view.currentKey}
       intro={view.intro}
@@ -129,6 +131,7 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
         {swapped ? (
           <p className="trk-swapped">{pick(lang, `Instead of ${exerciseName(p.programExerciseId, lang)}`, `Вместо: ${exerciseName(p.programExerciseId, lang)}`)}</p>
         ) : null}
+        {notice && !e.skipped && <p className="fit-note warn" data-testid="setup-notice">{notice}</p>}
         {tags.primary.length ? (
           <p className="trk-tags">
             {tags.primary.map((t) => <span key={t} className="trk-tag">{t}</span>)}

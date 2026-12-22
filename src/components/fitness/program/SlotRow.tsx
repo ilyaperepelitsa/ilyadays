@@ -83,7 +83,9 @@ export function SlotRow({
   const used = planned && planned.exerciseId !== slot.exerciseId ? exerciseById(planned.exerciseId) : undefined;
   const target = targetText(planned, used ?? exercise, lang);
   const original = templateSlotOf(program, slot.slotId);
-  const replaced = original && original.exerciseId !== slot.exerciseId ? original.exerciseId : null;
+  const replaced = original
+    ? (original.exerciseId === slot.exerciseId ? null : original.exerciseId)
+    : slot.replaces?.[0];
   const partner = slot.superset ? day.slots.find((s) => s.superset === slot.superset && s.slotId !== slot.slotId) : undefined;
   const bodyId = `fpr-slot-${day.key}-${slot.slotId}`;
   const swapTitleId = `fpr-swap-title-${day.key}-${slot.slotId}`;
@@ -146,12 +148,12 @@ export function SlotRow({
               <img src={previewImage.src} alt={t2(lang, previewImage.alt)} width={1200} height={800} loading="lazy" decoding="async" />
             </figure>
           ) : null}
-          <p className="fpr-why">{t2(lang, slot.why) || pick(lang, "Added by you.", "Добавлено вами.")}</p>
           {replaced ? (
-            <p className="fit-muted fpr-small">
-              {pick(lang, "Instead of", "Вместо")}: {name(replaced, lang)}
+            <p className="fpr-why">
+              {[pick(lang, "Instead of", "Вместо") + " " + name(replaced, lang), swapFit(replaced, slot.exerciseId, lang),
+                swapSetup(slot.exerciseId, lang), swapAvailability(slot.exerciseId, gym, lang)].filter(Boolean).join(" · ")}
             </p>
-          ) : null}
+          ) : <p className="fpr-why">{t2(lang, slot.why) || pick(lang, "Added by you.", "Добавлено вами.")}</p>}
           {planned?.note ? <p className="fpr-engine-note">{t2(lang, planned.note)}</p> : null}
           <p className="fpr-small">
             <Link prefetch={false} href={localPath(lang, `/fitness/exercises/${slot.exerciseId}`)}>

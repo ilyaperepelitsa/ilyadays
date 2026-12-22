@@ -6,6 +6,7 @@
  * caller runs src/lib/trips/openai.mjs completeJson with the owner's own key.
  */
 import { adherence, dayKey } from "./analytics.mjs";
+import { manualSwap, relevantSwap, unloadedVariant } from "./swap-rules.mjs";
 import { isChecklist } from "./gyms-core.mjs";
 import { exerciseById as catalogExerciseById, isAvailable as catalogIsAvailable } from "./catalog.mjs";
 import { deloadDue, holdActive, holdDay, incrementFor, initialState, isAssisted, plateauOf, roundLoad, startingLoad } from "./progression.mjs";
@@ -143,7 +144,7 @@ How the engine works (work with it, do not re-implement it):
 - Breaks are handled automatically, in calendar days (one missed week, 14 days, is not a break): 15-28 days without an exercise -> 5-10 % lighter (to the nearest machine step; when the steps are too coarse for that, the same weight with 2 fewer reps); 29-90 days -> 20 % lighter, back to the bottom of the range; more than 90 days -> 30 % lighter and treated as a new exercise. After a 15-35 day gap whose session met its targets, a gap of about the same length (up to 7 days longer, at most 35) is not cut again, and after a 29-90 day break the load climbs back to the old one a step at a time. Planned deload weeks are skipped when fewer than 60 % of the block's sessions were done. Do not add a deload for a break unless he reports other problems.
 - A planned deload week comes every deloadEveryWeeks weeks (40 % fewer sets, same weights, 2 more reps in reserve).
 - Days rotate in order (A -> B -> C -> A) whatever the calendar, so a missed day never skips a workout.
-- A swapped-in exercise starts at 85 % of the equivalent weight (60 % for another movement pattern; half of that again for a one-arm version of a two-arm exercise) and calibrates. A program swap keeps this link to the replaced exercise's history.
+- Existing exercise history takes priority. For compatible loaded swaps, 85 % (60 % for a different pattern) is a rough starting estimate, never proof of equivalence. Manual equipment variants calibrate separately. Never suggest added weight for bands or prone chest lifts. Allowed options do not prove equipment availability. Ask the user to check the setup. If swapOptions is empty, suggest checking manual swaps or skipping today.
 - change_load is checked as rounded to the machine step: at most +10 % or one step above the current weight; with no history at most one step above the exercise's starting weight.
 - Loads are kg. Dumbbells and carries: kg per hand. Assisted machines: the number is the assistance, lower is harder. Bodyweight exercises: added load, 0 = bodyweight only.
 - context.states[] is what the engine plans for his NEXT session of each exercise (workingKg x targetReps; his last session is already counted in it). context.recentSessions is what he actually lifted. states[].heldUntil = a weight hold already set (the day it ends), else null.
@@ -251,7 +252,7 @@ export function advisorContext({ program, states, sessions, sets, settings, body
   const swapOptions = {};
   for (const id of ids) {
     swapOptions[id] = swapCandidates(id, gym)
-      .filter((c) => c.available && exerciseAllowed(program, cat.exerciseById(c.id)))
+      .filter(c => c.available && !manualSwap(id, c.id) && exerciseAllowed(program, cat.exerciseById(c.id)))
       .slice(0, 6)
       .map((c) => ({ id: c.id, name: enName(c.id, cat), equipment: cat.exerciseById(c.id)?.equipment ?? "" }));
   }
@@ -408,6 +409,7 @@ const WHY = /** @type {const} */ ({
   slot: { en: "No such exercise slot in your program.", ru: "В программе нет такого упражнения." },
   exercise: { en: "Unknown exercise.", ru: "Неизвестное упражнение." },
   notInProgram: { en: "That exercise is not in your program.", ru: "Этого упражнения нет в программе." },
+  manual: { en: "Review the setup and choose this swap manually.", ru: "Проверьте оборудование и выберите замену вручную." },
   likeForLike: { en: "Not a like-for-like replacement for that exercise.", ru: "Не равноценная замена этому упражнению." },
   available: { en: "Not available at your gym.", ru: "Нет в вашем зале." },
   dayHasIt: { en: "That day already has this exercise.", ru: "В этот день это упражнение уже есть." },
@@ -493,7 +495,8 @@ function checkChange(raw, program, cat, ctx) {
       const to = cat.exerciseById(change.newExerciseId);
       if (!to) return bad(WHY.exercise);
       if (to.id === hit.slot.exerciseId) return bad(WHY.same);
-      if (!likeForLike(hit.slot.exerciseId, to.id)) return bad(WHY.likeForLike);
+      if (manualSwap(hit.slot.exerciseId, to.id)) return bad(WHY.manual);
+      if (!exerciseAllowed(program, to) || !relevantSwap(hit.slot.exerciseId, to.id) || !likeForLike(hit.slot.exerciseId, to.id)) return bad(WHY.likeForLike);
       const available = cat.isAvailable ?? catalogIsAvailable;
       if (ctx.gym && !available(to.id, ctx.gym)) return bad(WHY.available);
       if (hit.day.slots.some((s) => s.exerciseId === to.id)) return bad(WHY.dayHasIt);
@@ -548,6 +551,7 @@ function checkChange(raw, program, cat, ctx) {
       return good();
     }
     // change_load: the load as it will be APPLIED (rounded to this gym's step) is what gets checked and shown
+    if (unloadedVariant(exercise.id)) return bad(WHY.range);
     const zeroOk = ZERO_OK.has(exercise.equipment) || isAssisted(exercise);
     if (!(change.value >= 0) || change.value > 500 || (!zeroOk && change.value <= 0)) return bad(WHY.range);
     const kg = roundLoad(change.value, exercise, ctx.gym, "nearest");

@@ -9,7 +9,7 @@
  * skip the write. Planning eligibility is independent of equipment verification.
  */
 
-import { isSwapVariant, manualSwap, relevantSwap } from "./swap-rules.mjs";
+import { isSwapVariant, manualSwap, relevantSwap, unloadedVariant } from "./swap-rules.mjs";
 import { allowsTargets } from "./training-scope.mjs";
 import { linkedItems } from "./gym-inventory.mjs";
 
@@ -372,12 +372,13 @@ const positiveOr = (v, fallback) => {
  * progression.incrementFor). @param {Gym | null | undefined} gym @param {{ id: string, equipment: string, increment?: number }} exercise
  */
 export function effectiveIncrement(gym, exercise) {
+  if (unloadedVariant(exercise.id)) return 0;
   const g = gym?.increments;
   return positiveOr(g ? (g[exercise.id] ?? g[exercise.equipment]) : undefined, exercise.increment);
 }
 
 /** The step without this exercise's own override (equipment-type override, else the catalog). @param {Gym | null | undefined} gym @param {{ id: string, equipment: string, increment?: number }} exercise */
-export const baseIncrement = (gym, exercise) => positiveOr(gym?.increments?.[exercise.equipment], exercise.increment);
+export const baseIncrement = (gym, exercise) => unloadedVariant(exercise.id) ? 0 : positiveOr(gym?.increments?.[exercise.equipment], exercise.increment);
 
 /** Chips for one machine: 2.5, 5, the default and the current value, ascending. @param {Gym | null | undefined} gym @param {{ id: string, equipment: string, increment?: number }} exercise @returns {number[]} */
 export function incrementChoices(gym, exercise) {

@@ -372,3 +372,12 @@ test('applyProposal is pure: deep-frozen inputs, new objects out, the same answe
   assert.notEqual(a.states, frozen.states);
   assert.deepEqual(a.applied.map((c) => c.type), ['set_days', 'change_load', 'deload', 'hold', 'note']);
 });
+
+test('the advisor leaves manual equipment and partial lumbar choices to the swap sheet', () => {
+  const context = advisorContext({ program, states: {}, now: NOW });
+  assert.deepEqual(context.swapOptions['lower-back-machine'], []);
+  assert.ok(!context.swapOptions['machine-crunch'].some(o => o.id === 'standing-cable-crunch'));
+  const changes = ['prone-chest-lift', 'dual-back-extension', 'bird-dog'].map(newExerciseId =>
+    change({ type: 'swap_exercise', dayKey: 'B', slotId: 'B6', exerciseId: 'lower-back-machine', newExerciseId }));
+  assert.equal(validateProposal(proposal(changes), program, null, { now: NOW }).changes.length, 0);
+});

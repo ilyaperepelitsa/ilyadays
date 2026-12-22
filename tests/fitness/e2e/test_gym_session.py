@@ -1676,6 +1676,7 @@ def test_lumbar_swaps_are_explicit_and_survive_session_reload(phone, fake_backen
     tid(target, "swap-open").tap()
     dual = page.locator("[data-testid='swap-option'][data-exercise-id='dual-back-extension']")
     expect(dual).to_be_visible()
+    expect(tid(target, "setup-notice")).to_contain_text("Unverified setup")
     expect(dual).to_contain_text("restraint")
     expect(dual).to_contain_text("unverified")
     expect(page.locator("[data-testid='swap-option'][data-exercise-id='bird-dog']")).to_contain_text("hands and knees")
@@ -1715,6 +1716,7 @@ def test_ru_practical_swap_preview_keeps_saved_program(small_phone, base_url):
     assert sheet.evaluate("d => d.scrollWidth <= d.clientWidth + 1")
     tid(sheet, "slot-swap-confirm").tap()
     expect(slot).to_have_attribute("data-exercise-id", "dual-back-extension")
+    expect(slot.locator(".fpr-why")).to_contain_text("подберите вес заново")
     expect(tid(page, "program-save").first).to_be_enabled()
     assert {table: stored(page, table) for table in before} == before
     no_horizontal_scroll(page)

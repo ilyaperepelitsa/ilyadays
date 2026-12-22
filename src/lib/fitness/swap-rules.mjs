@@ -15,6 +15,10 @@ const variants = new Set(Object.values(SWAP_LINKS).flat());
 /** @param {string} id */
 export const isSwapVariant = id => variants.has(id);
 
+/** These movements have no added kg, even with a generic gym step override.
+ * @param {string} id */
+export const unloadedVariant = id => id === "prone-chest-lift" || id === "band-face-pull" || id === "band-pallof-press";
+
 /** These setups need a deliberate choice. The old lumbar and Pallof fallbacks
  * also change the exercise goal, even when the gym allows them.
  * @param {string} from @param {string} to */

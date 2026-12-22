@@ -8,7 +8,7 @@
  * Conventions: loads are kg as logged. Assisted machines log the ASSISTANCE (lower = harder); bodyweight exercises
  * log ADDED load (0 = bodyweight only); dumbbells and carries log kg per hand.
  */
-import { isSwapVariant } from "./swap-rules.mjs";
+import { isSwapVariant, unloadedVariant } from "./swap-rules.mjs";
 import { exerciseById as catalogExerciseById } from "./catalog.mjs";
 import {
   COMPOUND_PATTERNS, REP_MAX_PERCENT, RULES, WARMUP, WARMUP_RAMP,
@@ -56,6 +56,7 @@ const ZERO_OK = new Set(["bodyweight", "band", "assisted"]);
  * @param {Exercise} exercise @param {Gym | null | undefined} [gym]
  */
 export function incrementFor(exercise, gym) {
+  if (unloadedVariant(exercise.id)) return 0;
   const g = gym?.increments;
   const v = g ? (g[exercise.id] ?? g[exercise.equipment]) : undefined;
   const inc = typeof v === "number" && v > 0 ? v : exercise.increment;
@@ -363,6 +364,10 @@ export function firstSessionTestProtocol(exercise, { repRange, gym } = {}) {
   if (exercise.id === "prone-chest-lift") return {
     en: "First time: bodyweight only. Lift your chest slightly, legs down. Keep 2–3 reps in reserve. Stop for pain.",
     ru: "Только вес тела. Чуть приподнимайте грудь, ноги на полу. Оставляйте 2–3 повтора в запасе. При боли остановитесь.",
+  };
+  if (unloadedVariant(exercise.id)) return {
+    en: "First time: check the anchor and use light band tension. Keep 2–3 clean reps in reserve. Track reps without added weights.",
+    ru: "Сначала проверьте крепление и возьмите лёгкую ленту. Оставляйте 2–3 чистых повтора в запасе. Считайте повторы без отягощений.",
   };
   if (isBodyweight(exercise) || !inc) {
     return text2((l) => l === "ru"
@@ -852,8 +857,11 @@ export function nextState(state, loggedSets, params, exercise, now, opts = {}) {
       outcome = "held";
       nextT = topEff;
       keeps = true;
-      if (rule !== "rep-target") variant = "harder";
-      note = text2((l) => (assisted
+      if (rule !== "rep-target" && !unloadedVariant(exercise.id)) variant = "harder";
+      note = unloadedVariant(exercise.id) ? {
+        en: "Top of the range. Keep the movement controlled and repeat without added weights.",
+        ru: "Верх диапазона. Повторите с контролем движения без дополнительного веса.",
+      } : text2((l) => (assisted
         ? (l === "ru" ? "Помощь больше не нужна — можно переходить к варианту без помощи." : "No assistance left — you are ready for the bodyweight version.")
         : (l === "ru" ? "Верх диапазона, а вес добавить нельзя: возьмите более сложный вариант или отягощение." : "Top of the range with no load to add: move to a harder variant or add weight.")));
     } else if (holding) {

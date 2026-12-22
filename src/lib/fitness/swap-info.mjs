@@ -1,4 +1,5 @@
 // @ts-check
+import { isSwapVariant } from "./swap-rules.mjs";
 import { categoriesForExercise } from "./equipment-categories.mjs";
 import { effectiveAvailability } from "./gyms-core.mjs";
 /** @param {Lang} lang @param {string} en @param {string} ru */
@@ -94,4 +95,16 @@ export function swapFit(from, to, lang) {
     return pick(lang, "Chest isolation · no press", "Изоляция грудных · без жима");
   if (to === "ab-wheel-rollout") return pick(lang, "Resists trunk extension · different task", "Сопротивление разгибанию · другая задача");
   return "";
+}
+
+/** An unresolved slot stays in the plan so the user can swap or skip it.
+ * @param {string} id @param {Gym | null | undefined} gym @param {Lang} lang */
+export function setupNotice(id, gym, lang) {
+  const { available, mark } = effectiveAvailability(gym, id);
+  if (!available) return mark === "missing"
+    ? pick(lang, "Marked missing at this gym. Swap or skip today.", "В зале отмечено «нет». Замените или пропустите сегодня.")
+    : pick(lang, "Excluded by this gym’s checklist. Swap or skip today.", "Нет в списке этого зала. Замените или пропустите сегодня.");
+  if (mark !== "unknown" || (!isSwapVariant(id) && id !== "lower-back-machine" && id !== "pallof-press")
+    || !categoriesForExercise(id).length) return "";
+  return [pick(lang, "Unverified setup", "Оборудование не проверено"), swapSetup(id, lang)].join(" · ");
 }

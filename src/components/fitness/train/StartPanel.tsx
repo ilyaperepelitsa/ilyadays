@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import type { Lang, Program, Readiness } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { fmtDate, pick, t2 } from "@/lib/fitness/i18n";
+import { setupNotice } from "@/lib/fitness/swap-info.mjs";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   blocksOf, dayOf, exerciseName, focusText, holdOf, holdText, latestBodyweight, nextAfter,
@@ -140,6 +141,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
           {blocksOf(plan.exercises).flatMap((b) =>
             b.items.map((p, i) => {
               const ex = exerciseById(p.exerciseId);
+              const notice = setupNotice(p.exerciseId, next.gym, lang);
               const hold = holdOf(snapshot.exerciseState[p.exerciseId], now);
               return (
                 <li key={p.slotId} className={b.superset ? "is-superset" : undefined}>
@@ -149,6 +151,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
                     {b.superset && i > 0 ? <span className="trk-tag soft">{pick(lang, "superset", "суперсет")}</span> : null}
                   </span>
                   <span className="trk-plan-target fit-num">{prescriptionText(p, ex, lang)}</span>
+                  {notice && <span className="trk-plan-hold" data-testid="setup-notice">{notice}</span>}
                   {hold ? <span className="trk-plan-hold">{holdText(hold, lang)}</span> : null}
                 </li>
               );

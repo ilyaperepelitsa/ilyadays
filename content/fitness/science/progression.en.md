@@ -109,7 +109,7 @@ These exact next-set choices, the ±1 RIR tolerance, and the confirmation thresh
 | 29–90 days | 20 % lighter; target back to the bottom; a test session |
 | More than 90 days | 30 % lighter and treated as a new exercise: the baseline is found again |
 | Planned deload week | 40 % fewer sets (rounded, at least one), the same weights, 2 more reps in reserve and 2 fewer reps; no progression |
-| Swapping in another exercise | 85 % of the equivalent weight (60 % if the movement differs), converted between machines, dumbbells and barbells; then a test session |
+| Exercise swaps | Use history first. Loaded swaps may start at 85% of estimated load (60% across patterns). Calibrate new equipment variants separately. |
 | Switching goal mode | Weights carried to the new rep range through the percentage table, 5 % lighter for the first session, which runs as a test |
 | Skipped exercise | Targets unchanged, with a note |
 

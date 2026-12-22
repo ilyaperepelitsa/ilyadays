@@ -7,13 +7,14 @@ import { GYM_CATALOG } from '../../src/lib/fitness/gyms.mjs';
 import { gymMatrix, gymSetup } from '../../src/lib/fitness/gym-options.mjs';
 import { enforcePlanPreferences, exerciseAllowed, trainingPreferences, uncoveredFocus } from '../../src/lib/fitness/plan-preferences.mjs';
 import { swapCandidates, swapSlot } from '../../src/lib/fitness/program-edit.mjs';
-import { initialState, substituteState } from '../../src/lib/fitness/progression.mjs';
+import { incrementFor, initialState, nextState, substituteState } from '../../src/lib/fitness/progression.mjs';
 import { planSession, resolveExercise } from '../../src/lib/fitness/session.mjs';
 import { emptySnapshot, fromRemote, toRemote } from '../../src/lib/fitness/store-core.mjs';
-import { floorPriority, lumbarHint, swapAvailability, swapFit, swapSetup } from '../../src/lib/fitness/swap-info.mjs';
+import { floorPriority, lumbarHint, setupNotice, swapAvailability, swapFit, swapSetup } from '../../src/lib/fitness/swap-info.mjs';
 import { isSwapVariant } from '../../src/lib/fitness/swap-rules.mjs';
 import { buildProgram } from '../../src/lib/fitness/templates.mjs';
-import { activePlan, startSession, swapChoices } from '../../src/lib/fitness/tracker.mjs';
+import { params, sets } from './engine-fixtures.mjs';
+import { activePlan, adjustSet, startSession, stepsFor, swapChoices } from '../../src/lib/fitness/tracker.mjs';
 
 const now = '2026-11-01T08:00:00.000Z';
 const upper = enforcePlanPreferences({
@@ -146,5 +147,32 @@ test('bilingual labels identify equipment, floor position and changes in trainin
     assert.match(swapSetup('standing-cable-crunch', lang), /High pulley|Верхний блок/);
     assert.match(swapSetup('reverse-crunch', lang), /Flat bench|скамья/);
     assert.ok(floorPriority('standing-cable-crunch') < floorPriority('cable-crunch'));
+  }
+});
+
+test('missing, checklist and unverified setups stay visible after choosing a swap', () => {
+  assert.match(setupNotice(back, { ...gym, missing: [back] }, 'en'), /Marked missing.*Swap or skip/);
+  assert.match(setupNotice('pallof-press', { ...gym, checklist: true }, 'ru'), /Нет в списке.*пропустите/);
+  assert.match(setupNotice(dual, null, 'en'), /Unverified setup.*restraint/);
+  assert.match(setupNotice('band-face-pull', gym, 'ru'), /не проверено.*крепление/);
+  assert.equal(setupNotice(dual, { ...gym, checked: [dual] }, 'en'), '');
+  assert.equal(setupNotice(prone, gym, 'ru'), '');
+});
+
+test('unloaded variants never suggest added kilos, even with a gym override or top-range sets', () => {
+  for (const id of [prone, 'band-face-pull', 'band-pallof-press']) {
+    const e = exerciseById(id);
+    const g = { ...gym, increments: { [e.equipment]: 2.5, [id]: 5 } };
+    assert.equal(incrementFor(e, g), 0);
+    assert.equal(stepsFor(e, g).kg, 0);
+    assert.equal(adjustSet({ kg: 0, reps: 8, rir: 2 }, { kgDelta: 5 }, e).kg, 0);
+    const first = initialState(e, { now, gym: g, repRange: [8, 12], rir: 2 });
+    assert.doesNotMatch(first.note.en, /add load/);
+    assert.doesNotMatch(first.note.ru, /добавьте отягощение/);
+    const mature = { ...first, sessions: 3, targetReps: 12, baseline: { status: 'established' } };
+    const next = nextState(mature, sets(0, [12, 12], 2, { exerciseId: id }), params({ repRange: [8, 12] }), e, now, { gym: g });
+    assert.equal(next.state.workingKg, 0);
+    assert.match(next.note.en, /without added weights/);
+    assert.match(next.note.ru, /без дополнительного веса/);
   }
 });

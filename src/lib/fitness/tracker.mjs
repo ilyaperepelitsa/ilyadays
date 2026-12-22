@@ -8,7 +8,7 @@
  */
 import safety from "../../../content/fitness/safety.json" with { type: "json" };
 import { groupById, muscleById } from "./catalog.mjs";
-import { manualSwap } from "./swap-rules.mjs";
+import { manualSwap, unloadedVariant } from "./swap-rules.mjs";
 import { exerciseAllowed } from "./plan-preferences.mjs";
 import { DEFAULT_TEMPLATE_ID, RULES, buildProgram, newId, toIso, toMs, unitOf } from "./templates.mjs";
 import { deloadDue, incrementFor, initialState, isAssisted, isCompound, substituteState, warmupRamp } from "./progression.mjs";
@@ -370,7 +370,7 @@ export function logPlannedSet({ session, planned, exerciseId, slotId, index, now
 export function stepsFor(exercise, gym) {
   const unit = unitOf(exercise);
   const reps = RULES.unitStep[unit] ?? 1;
-  if (!exercise || exercise.equipment === "band") return { reps, kg: 0 };
+  if (!exercise || exercise.equipment === "band" || unloadedVariant(exercise.id)) return { reps, kg: 0 };
   const inc = incrementFor(exercise, gym);
   if (inc > 0) return { reps, kg: inc };
   return { reps, kg: exercise.equipment === "bodyweight" && unit === "reps" ? 2.5 : 0 };
@@ -383,7 +383,7 @@ export function stepsFor(exercise, gym) {
  * @param {Exercise | null} [exercise] @returns {S}
  */
 export function adjustSet(set, { repsDelta = 0, kgDelta = 0, rir } = {}, exercise) {
-  const loadable = !exercise || exercise.equipment !== "band";
+  const loadable = !exercise || (exercise.equipment !== "band" && !unloadedVariant(exercise.id));
   /** @type {S} */
   const next = { ...set, reps: clampReps(set.reps + repsDelta), kg: loadable ? clampKg(set.kg + kgDelta) : set.kg };
   if (rir !== undefined) {
