@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Gym, Lang, Program } from "@/lib/fitness/types";
 import { pick, t2 } from "@/lib/fitness/i18n";
-import { equipmentLabel } from "@/lib/fitness/catalog-core.mjs";
-import { categoriesForExercise } from "@/lib/fitness/equipment-categories.mjs";
+import { swapFit, swapSetup } from "@/lib/fitness/swap-info.mjs";
 import { gymMatrix, gymOverride, gymSetup, previewGymMix, programRevision, reviewSetup, type GymChoice, type GymMix } from "@/lib/fitness/gym-options.mjs";
 import { LEGS_TEMPLATE_ID, TEMPLATES } from "@/lib/fitness/templates.mjs";
 import { exerciseName } from "@/lib/fitness/tracker.mjs";
@@ -19,9 +18,7 @@ function dayLabel(row: Matrix["days"][number], lang: Lang) {
 }
 
 function setup(option: Option, lang: Lang) {
-  if (option.matches[0].mark === "free") return pick(lang, "No equipment", "Без оборудования");
-  const names = categoriesForExercise(option.id).map(c => c.name[lang]);
-  return names.join(pick(lang, " or ", " или ")) || (option.equipment && equipmentLabel(option.equipment, lang));
+  return swapSetup(option.id, lang);
 }
 
 function evidenceLabel(lang: Lang, evidence: Match["evidence"]) {
@@ -101,7 +98,7 @@ function SlotOptions({ row, lang, expandAll, focused, startDay, selected, taken,
         <th scope="row">
           <span className="fpr-mx-tag">{slotId} · {pick(lang, "Alternative", "Замена")}</span>
           {name(a)}
-          <small>{setup(a, lang)}</small>
+          <small>{[swapFit(direct.id, a.id, lang), setup(a, lang)].filter(Boolean).join(" · ")}</small>
           {a.programOnly && <small>{pick(lang, "Editor option", "Вариант редактора")}</small>}
           {!!a.alsoIn.length && <small>{pick(lang, "Also in ", "Также в ") + a.alsoIn.join(", ")}</small>}
           {taken.has(a.id) && <small className="fpr-mx-conflict">

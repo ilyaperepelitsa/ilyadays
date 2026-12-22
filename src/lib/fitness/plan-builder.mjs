@@ -2,6 +2,7 @@
 /** Personal plan construction: one primary prescription plus ordered supporting goals and durable exclusions. */
 import { buildProgram, GOAL_IDS, groupWeights, toIso, withLegs } from './templates.mjs';
 import { enforcePlanPreferences, exerciseAllowed, prioritizeFocus, trainingPreferences } from './plan-preferences.mjs';
+import { isSwapVariant } from './swap-rules.mjs';
 import { EXERCISES, exerciseById, groupOfMuscle, isMachine } from './catalog.mjs';
 import { addSlot } from './program-edit.mjs';
 import { weeklySets, weeklySetsTarget } from './progression.mjs';
@@ -38,7 +39,7 @@ export function ensureFocusCoverage(program, now) {
     const frequency = next.days.length ? next.daysPerWeek / next.days.length : 1;
     const headroom = (/** @type {string} */ id) => Math.floor(Math.min(...Object.entries(groupWeights(id))
       .map(([g, weight]) => (ceiling - (totals[g] ?? 0)) / (weight * frequency))));
-    const candidate = EXERCISES.filter((e) => exerciseAllowed(next, e) && e.primary.some((m) => groupOfMuscle(m) === group) && headroom(e.id) >= 1)
+    const candidate = EXERCISES.filter((e) => !isSwapVariant(e.id) && exerciseAllowed(next, e) && e.primary.some((m) => groupOfMuscle(m) === group) && headroom(e.id) >= 1)
       .sort((a, b) => Number(isMachine(b.equipment)) - Number(isMachine(a.equipment)))[0];
     if (!candidate || !next.days.length) continue;
     const remaining = headroom(candidate.id);

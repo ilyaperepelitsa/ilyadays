@@ -9,8 +9,10 @@ import { useId, useMemo, useState } from "react";
 import type { ExerciseState, Gym, Lang, PlannedExercise, PlannedSession, Program, Settings } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { pick } from "@/lib/fitness/i18n";
-import { EXERCISES, equipmentLabel, exerciseById } from "@/lib/fitness/catalog.mjs";
-import { effectiveAvailability, inventoryView } from "@/lib/fitness/gyms-core.mjs";
+import { floorPriority, lumbarHint, swapAvailability, swapFit, swapSetup } from "@/lib/fitness/swap-info.mjs";
+import { exerciseAllowed } from "@/lib/fitness/plan-preferences.mjs";
+import { EXERCISES, exerciseById } from "@/lib/fitness/catalog.mjs";
+import { inventoryView } from "@/lib/fitness/gyms-core.mjs";
 import { exerciseName, muscleTags, prescriptionText, swapChoices, swapInSession } from "@/lib/fitness/tracker.mjs";
 import { Sheet } from "./Sheet";
 
@@ -46,7 +48,8 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
   const choices = useMemo(() => (planned ? swapChoices(planned, ctx.gym) : { options: [], missing: [] }), [planned, ctx.gym]);
   const options = useMemo(() => {
     if (!planned) return [];
-    return choices.options.map((id) => {
+    const eligible = choices.options.filter(id => exerciseAllowed(ctx.program, exerciseById(id)));
+    return eligible.sort((a, b) => floorPriority(a) - floorPriority(b)).map((id) => {
       const swapped = swapInSession(ctx.plan, planned.slotId, id, ctx.states, undefined, {
         program: ctx.program,
         dayKey: ctx.plan.dayKey,
@@ -60,7 +63,8 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
       return {
         id,
         name: exerciseName(id, lang),
-        equipment: ex ? equipmentLabel(ex.equipment, lang) : "",
+        equipment: swapSetup(id, lang),
+        fit: swapFit(planned.programExerciseId, id, lang),
         muscles: muscleTags(id, lang).primary.join(", "),
         start: next ? prescriptionText(next, ex, lang) : "",
         known: Boolean(ctx.states[id]),
@@ -70,7 +74,9 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
   }, [planned, choices, ctx, lang]);
   const gymName = ctx.gym?.name || null;
   const inventory = ctx.gym && inventoryView(ctx.gym, { exercises: EXERCISES });
-  const missingNames = choices.missing.map((id) => exerciseName(id, lang));
+  const hint = planned && lumbarHint(planned.programExerciseId, lang);
+  const missingNames = choices.missing.filter(id => exerciseAllowed(ctx.program, exerciseById(id)))
+    .map(id => [exerciseName(id, lang), swapSetup(id, lang)].join(" · "));
 
   return (
     <Sheet open={planned != null} onClose={close} labelledBy={titleId} className="trk-swap">
@@ -79,12 +85,13 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
           <h2 id={titleId} className="trk-sheet-title">
             {pick(lang, `Swap ${exerciseName(planned.exerciseId, lang)}`, `Замена: ${exerciseName(planned.exerciseId, lang)}`)}
           </h2>
+          {hint && <p className="fit-note">{hint}</p>}
           {options.length ? (
             <>
               <p className="fit-muted trk-sheet-lede">
                 {gymName
-                  ? pick(lang, `Closest matches at ${gymName}`, `Похожие упражнения в зале «${gymName}»`)
-                  : pick(lang, "Best matches across all equipment", "Похожие упражнения · Все тренажёры")}
+                  ? pick(lang, `Check the setup at ${gymName} before choosing.`, `Проверьте оборудование в зале «${gymName}» перед выбором.`)
+                  : pick(lang, "Check the equipment before choosing.", "Перед выбором проверьте оборудование.")}
               </p>
               <ul className="trk-options">
                 {options.map((o) => (
@@ -97,12 +104,11 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
                         {o.name}
                         {o.original ? <span className="trk-tag">{pick(lang, "in the plan", "по плану")}</span> : null}
                       </span>
-                      <span className="trk-option-meta">{[o.equipment, o.muscles].filter(Boolean).join(" · ")}
-                        {inventory && effectiveAvailability(inventory, o.id).mark === "unknown" && pick(lang, " · unverified", " · не проверено")}
-                      </span>
+                      {o.fit && <span className="trk-option-meta">{o.fit}</span>}
+                      <span className="trk-option-meta">{[o.equipment, swapAvailability(o.id, inventory, lang), o.muscles].filter(Boolean).join(" · ")}</span>
                       {o.start ? (
                         <span className="trk-option-start fit-num">
-                          {o.known ? pick(lang, "Your target: ", "Ваша цель: ") : pick(lang, "Starts at ", "Старт: ")}
+                          {o.known ? pick(lang, "Your target: ", "Ваша цель: ") : pick(lang, "Test first · ", "Сначала проверьте · ")}
                           {o.start}
                         </span>
                       ) : null}
@@ -120,7 +126,7 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
               </label>
             </>
           ) : (
-            <div className="trk-sheet-lede" data-testid="swap-empty" data-missing={choices.missing.length}>
+            <div className="trk-sheet-lede" data-testid="swap-empty" data-missing={missingNames.length}>
               <p>
                 {missingNames.length
                   ? pick(
@@ -128,7 +134,7 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
                       `No eligible swap. Missing or unverified equipment for ${missingNames.join(", ")}.`,
                       `Нет подходящей замены. Оборудование отсутствует или не проверено для упражнений ${missingNames.join(", ")}.`,
                     )
-                  : pick(lang, "The catalog has no alternative for this exercise yet.", "Для этого упражнения в каталоге пока нет замен.")}
+                  : pick(lang, "No eligible swap for this plan and gym.", "Нет подходящей замены для этой программы и зала.")}
               </p>
               <p className="fit-muted">
                 {pick(

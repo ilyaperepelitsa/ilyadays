@@ -10,8 +10,7 @@
 import { enforcePlanPreferences, exerciseAllowed } from "./plan-preferences.mjs";
 import { GOAL_IDS } from "./goal-ids.mjs";
 import data from "../../../content/fitness/templates.json" with { type: "json" };
-import registry from "../../../content/fitness/registry.json" with { type: "json" };
-import { exerciseById as catalogExerciseById, groupOfMuscle } from "./catalog.mjs";
+import { REGISTRY_EXERCISES, exerciseById as catalogExerciseById, groupOfMuscle } from "./catalog.mjs";
 
 /** @typedef {import("./types").GoalMode} GoalMode */
 /** @typedef {import("./types").Program} Program */
@@ -136,9 +135,6 @@ export const COMPOUND_PATTERNS = new Set([
   "horizontal-push", "incline-push", "decline-push", "vertical-push", "vertical-pull", "horizontal-pull",
   "squat", "lunge", "hip-hinge", "hip-extension",
 ]);
-
-/** @type {Record<string, { class: string, classes: string[], slice: string, pattern: string }>} */
-const REGISTRY_EXERCISES = /** @type {any} */ (registry.exercises);
 
 /** @type {ExerciseLookup} */
 const DEFAULT_LOOKUP = { exerciseById: catalogExerciseById };

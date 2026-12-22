@@ -1,0 +1,146 @@
+[
+  {
+    "id": "dual-back-extension",
+    "name": { "en": "Seated back extension on an ab/back machine", "ru": "Разгибание спины сидя в тренажёре «пресс / спина»" },
+    "aka": ["Abdominal / Back Extension", "Dual lumbar extension", "Комбинированный тренажёр для поясницы"],
+    "equipment": "selectorized", "pattern": "spinal-extension", "class": "spinal-extension",
+    "primary": ["erectors"], "secondary": ["quadratus-lumborum", "glute-max", "hamstrings"],
+    "difficulty": 1, "unilateral": false, "supported": false, "lowerBackLoad": "moderate",
+    "increment": 5, "repRange": [8, 15],
+    "alternatives": ["lower-back-machine", "prone-chest-lift", "back-extension-45", "reverse-hyperextension", "bird-dog"],
+    "setup": {
+      "en": "Use only a combination station labelled for back extension. Follow its diagram to lock the back pad in extension mode and secure the hips or thighs. A crunch-only machine cannot do this. Ask staff if the setting is unclear.",
+      "ru": "Нужен тренажёр с указанным режимом разгибания спины. По схеме закрепите валик за спиной в режиме разгибания и зафиксируйте таз или бёдра. Тренажёр только для скручиваний не подходит. Если сомневаетесь, спросите сотрудника зала."
+    },
+    "cues": {
+      "en": ["Check the lock, foot supports and restraint before loading.", "Test the lightest setting in a small comfortable range. Stack markings vary.", "Keep the pelvis still and ease back to upright without arching.", "Return slowly with your neck relaxed. Stop for sharp or radiating pain."],
+      "ru": ["До начала проверьте замок, опоры для стоп и фиксатор.", "Начните с минимального веса в небольшой комфортной амплитуде. Шкалы весов различаются.", "Не сдвигайте таз. Плавно выпрямитесь до вертикали без прогиба.", "Возвращайтесь медленно, расслабьте шею. При резкой или отдающей боли остановитесь."]
+    },
+    "mistakes": {
+      "en": ["Using the abdominal setting backwards.", "Driving through the hips or throwing the head back.", "Copying the weight from another machine."],
+      "ru": ["Использовать режим скручивания в обратную сторону.", "Толкать тазом или запрокидывать голову.", "Переносить вес с другого тренажёра."]
+    },
+    "sources": [
+      "Life Fitness, Axiom Series Abdominal / Back Extension. https://www.lifefitness.com/en-gb/catalog/strength-training/selectorized/axiom-series-abdominal-back-extension",
+      "Steele et al., specificity of lumbar extensor training and pelvic restraint. https://pubmed.ncbi.nlm.nih.gov/24092889/"
+    ]
+  },
+  {
+    "id": "prone-chest-lift",
+    "name": { "en": "Prone chest lift", "ru": "Приподнимание груди лёжа на животе" },
+    "aka": ["Prone trunk extension", "Разгибание спины лёжа"],
+    "equipment": "bodyweight", "pattern": "spinal-extension", "class": "spinal-extension",
+    "primary": ["erectors"], "secondary": ["traps-mid"],
+    "difficulty": 1, "unilateral": false, "supported": false, "lowerBackLoad": "moderate",
+    "increment": 0, "repRange": [5, 10],
+    "alternatives": ["lower-back-machine", "dual-back-extension", "bird-dog"],
+    "setup": {
+      "en": "Lie face down on a mat with arms along your sides and legs resting on the floor. This is a small bodyweight movement. It cannot reproduce a restrained machine's resistance.",
+      "ru": "Лягте на живот на коврик, руки вдоль тела, ноги остаются на полу. Это небольшое движение с весом тела. Оно не воспроизводит нагрузку тренажёра с фиксацией таза."
+    },
+    "cues": {
+      "en": ["Keep your gaze down and neck long.", "Let your arms reach back as you gently raise the chest a little.", "Leave your pelvis and legs resting on the mat.", "Lower slowly. Stop if it hurts or symptoms spread into a leg."],
+      "ru": ["Смотрите вниз, держите шею прямо.", "Слегка приподнимите грудь, потянувшись руками назад.", "Оставьте таз и ноги на коврике.", "Опускайтесь медленно. При боли или отдаче в ногу остановитесь."]
+    },
+    "mistakes": {
+      "en": ["Pushing up with the hands.", "Lifting the legs or chasing a deep backbend.", "Adding plates or swinging up."],
+      "ru": ["Отталкиваться руками от пола.", "Поднимать ноги или сильно прогибаться.", "Брать дополнительный вес или двигаться рывком."]
+    },
+    "sources": [
+      "OSF HealthCare, Prone Multifidus Activation. https://healthlibrary.osfhealthcare.org/3%2C90683",
+      "Steele et al., specificity of lumbar extensor training. https://pubmed.ncbi.nlm.nih.gov/24092889/"
+    ]
+  },
+  {
+    "id": "band-pallof-press",
+    "name": { "en": "Standing band Pallof press", "ru": "Жим Паллофа стоя с лентой" },
+    "aka": ["Band anti-rotation press", "Паллоф с резиной"],
+    "equipment": "band", "pattern": "anti-rotation", "class": "anti-rotation",
+    "primary": ["obliques"], "secondary": ["transverse-abdominis", "rectus-abdominis", "glute-med"],
+    "difficulty": 1, "unilateral": true, "supported": false, "lowerBackLoad": "low",
+    "increment": 0, "repRange": [8, 12],
+    "alternatives": ["pallof-press", "single-arm-cable-row", "side-plank", "bird-dog"],
+    "setup": {
+      "en": "Inspect a long light band and secure it to a fixed band anchor at chest height. Stand sideways with both hands at the chest and just enough tension to feel a sideways pull.",
+      "ru": "Осмотрите длинную лёгкую ленту и надёжно закрепите на неподвижной опоре для лент на уровне груди. Встаньте боком, держите ленту двумя руками у груди с лёгким натяжением."
+    },
+    "cues": {
+      "en": ["Set your feet apart and soften your knees.", "Reach straight ahead while keeping hips and chest facing forward.", "Pause, breathe and bring the hands back slowly.", "Repeat on the other side at the same distance."],
+      "ru": ["Расставьте стопы, слегка согните колени.", "Вытяните руки вперёд, удерживая таз и грудь прямо.", "Сделайте паузу, дышите и медленно верните руки.", "Повторите другой стороной на том же расстоянии."]
+    },
+    "mistakes": {
+      "en": ["Using a frayed band or movable anchor.", "Twisting toward the band or leaning away.", "Holding your breath or letting the band snap back."],
+      "ru": ["Использовать повреждённую ленту или подвижную опору.", "Поворачиваться к опоре или отклоняться от неё.", "Задерживать дыхание или резко отпускать ленту."]
+    },
+    "sources": ["UCSF Sports Rehabilitation, Core Strengthening Basics, Pallof press. https://sportsrehab.ucsf.edu/sites/g/files/tkssra10961/files/doc/Core_Strengthening_Basics_Protocol_Nov2025.pdf#page=3"]
+  },
+  {
+    "id": "standing-cable-crunch",
+    "name": { "en": "Standing cable crunch", "ru": "Скручивания стоя на верхнем блоке" },
+    "aka": ["Standing rope crunch", "Скручивания с канатом стоя"],
+    "equipment": "cable", "pattern": "trunk-flexion", "class": "trunk-flexion",
+    "primary": ["rectus-abdominis"], "secondary": ["obliques"],
+    "difficulty": 2, "unilateral": false, "supported": false, "lowerBackLoad": "moderate",
+    "increment": 2.5, "repRange": [8, 15],
+    "alternatives": ["machine-crunch", "cable-crunch", "reverse-crunch"],
+    "setup": {
+      "en": "Attach a rope to the high pulley. Face away from the stack with space to stand securely and a rope end beside each ear. Start light.",
+      "ru": "Закрепите канат на верхнем блоке. Устойчиво встаньте спиной к блоку на свободном месте, концы каната у ушей. Начните с малого веса."
+    },
+    "cues": {
+      "en": ["Stand with feet hip-width apart and knees soft.", "Keep the elbows tucked and hands beside the head.", "Bring the ribs toward the pelvis in a comfortable curl.", "Return under control. Stop if your back hurts."],
+      "ru": ["Стопы на ширине таза, колени слегка согнуты.", "Держите локти ближе к корпусу, кисти у головы.", "Плавно приблизьте рёбра к тазу в комфортной амплитуде.", "Медленно вернитесь. При боли в спине остановитесь."]
+    },
+    "mistakes": {
+      "en": ["Folding only at the hips.", "Pulling the head down with the hands.", "Choosing a load that pulls you off balance."],
+      "ru": ["Наклоняться только в тазобедренных суставах.", "Тянуть голову вниз руками.", "Брать вес, из-за которого теряется равновесие."]
+    },
+    "sources": ["American Council on Exercise, Standing Crunch. https://www.acefitness.org/resources/everyone/exercise-library/331/standing-crunch/"]
+  },
+  {
+    "id": "rope-hammer-curl",
+    "name": { "en": "Cable rope hammer curl", "ru": "Молотковые сгибания с канатом на блоке" },
+    "aka": ["Neutral grip cable curl", "Молотки на блоке"],
+    "equipment": "cable", "pattern": "elbow-flexion", "class": "brachialis-curl",
+    "primary": ["brachialis", "brachioradialis"], "secondary": ["biceps"],
+    "difficulty": 1, "unilateral": false, "supported": false, "lowerBackLoad": "low",
+    "increment": 2.5, "repRange": [8, 15],
+    "alternatives": ["hammer-curl", "reverse-curl", "cable-curl"],
+    "setup": {
+      "en": "Fit a rope to a low pulley. Face the cable and hold one end in each hand. Test a light stack setting with both hands together.",
+      "ru": "Закрепите канат на нижнем блоке. Встаньте лицом к нему и возьмите по концу каната в каждую руку. Проверьте малый вес двумя руками вместе."
+    },
+    "cues": {
+      "en": ["Keep palms facing each other and wrists straight.", "Hold your elbows beside your ribs.", "Bend both elbows without swaying.", "Lower slowly, keeping tension on the rope."],
+      "ru": ["Ладони обращены друг к другу, кисти прямые.", "Удерживайте локти возле рёбер.", "Согните обе руки без раскачивания.", "Медленно разогните руки, сохраняя натяжение."]
+    },
+    "mistakes": {
+      "en": ["Turning the palms up.", "Swinging the shoulders forward.", "Equating the stack with the weight of one dumbbell."],
+      "ru": ["Разворачивать ладони вверх.", "Подавать плечи вперёд рывком.", "Приравнивать вес блока к весу одной гантели."]
+    },
+    "sources": ["BLK BOX, Cable Rope Hammer Curl. https://www.blkboxgym.com/exercise-library/cable-rope-hammer-curl"]
+  },
+  {
+    "id": "band-face-pull",
+    "name": { "en": "Standing band face pull", "ru": "Тяга ленты к лицу стоя" },
+    "aka": ["Banded face pull with external rotation", "Тяга резины к лицу"],
+    "equipment": "band", "pattern": "rear-delt", "class": "rear-delt",
+    "primary": ["delt-rear", "rotator-cuff"], "secondary": ["traps-mid", "traps-lower", "rhomboids", "delt-side"],
+    "difficulty": 2, "unilateral": false, "supported": false, "lowerBackLoad": "low",
+    "increment": 0, "repRange": [10, 20],
+    "alternatives": ["face-pull", "reverse-pec-deck", "band-pull-apart", "band-external-rotation"],
+    "setup": {
+      "en": "Use an undamaged light band and a fixed band anchor at face height. Check the attachment under gentle tension before facing it. Skip if the anchor could slip.",
+      "ru": "Нужны целая лёгкая лента и неподвижное крепление на уровне лица. Прежде чем встать лицом к нему, проверьте крепление при слабом натяжении. Если оно может соскользнуть, пропустите упражнение."
+    },
+    "cues": {
+      "en": ["Stand tall and keep the ribs down.", "Draw the band toward your face, spreading the hands apart.", "Rotate the upper arms outward within a comfortable range.", "Ease the band back slowly. Stop for shoulder pain."],
+      "ru": ["Встаньте прямо, не выпячивайте рёбра.", "Тяните ленту к лицу, разводя кисти в стороны.", "Плавно разверните плечи наружу в комфортной амплитуде.", "Медленно верните руки. При боли в плече остановитесь."]
+    },
+    "mistakes": {
+      "en": ["Using a loose anchor or worn band.", "Leaning back or shrugging.", "Forcing rotation or releasing tension abruptly."],
+      "ru": ["Использовать ненадёжную опору или изношенную ленту.", "Отклоняться назад или поднимать плечи.", "Разворачивать плечи через силу или резко отпускать ленту."]
+    },
+    "sources": ["BodBot, Standing band face pulls with external rotation. https://www.bodbot.com/Exercises/782/Face-Pulls-with-External-Rotation-_-Standing%2C-with-Resistance-Bands"]
+  }
+]

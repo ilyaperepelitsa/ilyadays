@@ -34,8 +34,8 @@ export function ExercisesView({ lang }: { lang: Lang }) {
       <p className="fx-lede fit-muted">
         {pick(
           lang,
-          `${EXERCISES.length} exercises. Each page has technique pictures, cues, common mistakes and the closest swaps for a busy or missing machine.`,
-          `${EXERCISES.length} упражнений. На каждой странице — схемы техники, подсказки, частые ошибки и ближайшие замены, если тренажёр занят или его нет.`,
+          `${EXERCISES.length} exercises. Compare equipment, technique, common mistakes and alternatives for a busy or missing machine.`,
+          `${EXERCISES.length} упражнений. Сравните оборудование, технику, частые ошибки и варианты замены, если тренажёр занят или его нет.`,
         )}
       </p>
       <ExercisesBrowser lang={lang} items={browserItems(lang)} groups={groups} goals={GOAL_IDS.map((id) => ({ id, label: t2(lang, GOAL_MODES[id].name) }))} template={OWNER_TEMPLATE.days as unknown as TemplateDays} />

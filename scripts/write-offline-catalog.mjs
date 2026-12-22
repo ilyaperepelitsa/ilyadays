@@ -50,7 +50,10 @@ const readJson = (rel, fallback) => {
     return fallback;
   }
 };
-const exerciseIds = readJson("content/fitness/exercises.json", []).map((exercise) => exercise.id).filter(Boolean);
+const exerciseIds = [
+  ...readJson("content/fitness/exercises.json", []),
+  ...readJson("content/fitness/swap-variants.json", []),
+].map((exercise) => exercise.id).filter(Boolean);
 const scienceDir = path.join(ROOT, "content/fitness/science");
 const topics = fs.existsSync(scienceDir)
   ? fs.readdirSync(scienceDir).filter((name) => name.endsWith(".en.md")).map((name) => name.slice(0, -6)).sort()

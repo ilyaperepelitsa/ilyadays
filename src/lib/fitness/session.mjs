@@ -8,9 +8,9 @@
  * isAvailable }); it defaults to src/lib/fitness/catalog.mjs. Ids the catalog does not know yet get a fallback
  * exercise built from the registry, so planning never crashes on an empty catalog.
  */
-import registry from "../../../content/fitness/registry.json" with { type: "json" };
+import { manualSwap, relevantSwap } from "./swap-rules.mjs";
 import {
-  EXERCISES,
+  EXERCISES, REGISTRY_EXERCISES,
   alternativesFor as catalogAlternativesFor,
   exerciseById as catalogExerciseById,
   isAvailable as catalogIsAvailable,
@@ -50,9 +50,6 @@ import {
 /** Hours after which an active session counts as auto-closed (master plan §1, Settings.autoCloseHours). */
 export const AUTO_CLOSE_HOURS = 6;
 const HOUR_MS = 3_600_000;
-
-/** @type {Record<string, { class: string, classes: string[], slice: string, pattern: string }>} */
-const REGISTRY_EXERCISES = /** @type {any} */ (registry.exercises);
 
 /** @type {Catalog} */
 export const DEFAULT_CATALOG = {
@@ -196,7 +193,8 @@ export function resolveExercise(slot, gym, catalog = DEFAULT_CATALOG, program) {
   if (fits(prefs[slot.slotId])) return prefs[slot.slotId];
   if (fits(prefs[slot.exerciseId])) return prefs[slot.exerciseId];
   if (catalog.isAvailable(slot.exerciseId, gym)) return slot.exerciseId;
-  const options = catalog.alternativesFor(slot.exerciseId, gym).filter((id) => !program || exerciseAllowed(program, catalog.exerciseById(id)));
+  const options = catalog.alternativesFor(slot.exerciseId, gym).filter(id =>
+    !manualSwap(slot.exerciseId, id) && (!program || exerciseAllowed(program, catalog.exerciseById(id))));
   // one exercise in two slots shares one progression memory: an alternative that no other slot of the program uses at
   // a different rep range or RIR goes first
   const taken = new Set(program
@@ -207,7 +205,7 @@ export function resolveExercise(slot, gym, catalog = DEFAULT_CATALOG, program) {
 
 // A bodyweight exercise may still need a bar, wheel, bench or captain's chair.
 const NO_EQUIPMENT = new Set(["push-up", "diamond-push-up", "neck-isometrics", "bird-dog", "dead-bug",
-  "plank", "side-plank", "bicycle-crunch", "mcgill-curl-up", "reverse-crunch"]);
+  "prone-chest-lift", "plank", "side-plank", "bicycle-crunch", "mcgill-curl-up", "reverse-crunch"]);
 
 /** @param {string} id */
 export const needsEquipment = id => !NO_EQUIPMENT.has(id);
@@ -405,7 +403,8 @@ export function suggestVariant(state, exercise, programExercise, { gym, catalog,
   const pool = [];
   for (const id of ids) {
     const e = catalog.exerciseById(id);
-    if (e && catalog.isAvailable(id, gym) && unitOf(e) === unit) pool.push(e);
+    if (e && !manualSwap(programExercise.id, id) && relevantSwap(programExercise.id, id)
+      && catalog.isAvailable(id, gym) && unitOf(e) === unit) pool.push(e);
   }
   if (state.variant === "harder") {
     const level = exercise.difficulty ?? 1;

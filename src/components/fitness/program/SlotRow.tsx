@@ -8,7 +8,8 @@ import Link from "next/link";
 import type { ExerciseSlot, ExerciseState, Gym, Lang, PlannedExercise, Program, ProgramDay, ProgressionRuleId } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { pick, t2 } from "@/lib/fitness/i18n";
-import { equipmentLabel, exerciseById, groupOfMuscle } from "@/lib/fitness/catalog.mjs";
+import { floorPriority, lumbarHint, swapAvailability, swapFit, swapSetup } from "@/lib/fitness/swap-info.mjs";
+import { exerciseById, groupOfMuscle } from "@/lib/fitness/catalog.mjs";
 import {
   REST_STEP_SEC, moveSlot, removeSlot, setSlot, slotBounds, swapCandidates, swapSlot, templateSlotOf,
 } from "@/lib/fitness/program-edit.mjs";
@@ -87,12 +88,16 @@ export function SlotRow({
   const bodyId = `fpr-slot-${day.key}-${slot.slotId}`;
   const swapTitleId = `fpr-swap-title-${day.key}-${slot.slotId}`;
   const set = (patch: Parameters<typeof setSlot>[3]) => onEdit((p, at) => setSlot(p, day.key, slot.slotId, patch, at));
-  const candidates = swapping ? swapCandidates(slot.exerciseId, gym).filter((c) => exerciseAllowed(program, exerciseById(c.id))).sort((x, y) => Number(y.available) - Number(x.available)) : [];
+  const candidates = swapping ? swapCandidates(slot.exerciseId, gym)
+    .filter(c => exerciseAllowed(program, exerciseById(c.id)))
+    .sort((x, y) => Number(y.available) - Number(x.available) || floorPriority(x.id) - floorPriority(y.id)) : [];
+  const hint = lumbarHint(slot.exerciseId, lang);
+  const summary = (id: string) => [swapFit(slot.exerciseId, id, lang), swapSetup(id, lang), swapAvailability(id, gym, lang)]
+    .filter(Boolean).join(" · ");
   const activeAltId = swapping
     ? (candidates.some((c) => c.id === selectedAltId) ? selectedAltId : (candidates[0]?.id ?? null))
     : null;
   const activeAlt = activeAltId ? exerciseById(activeAltId) : undefined;
-  const activeAltMark = activeAltId && gym ? effectiveAvailability(gym, activeAltId).mark : null;
   const activeAltImage = activeAlt?.images?.find((i) => i.angle === "sequence") ?? activeAlt?.images?.[0];
   const closeSwap = () => {
     setSwapping(false);
@@ -278,6 +283,7 @@ export function SlotRow({
                 </div>
 
                 <div className="fpr-swap-sheet-content">
+                  {hint && <p className="fit-note">{hint}</p>}
                   {activeAlt && activeAltId ? (
                     <div className="fpr-swap-selected" data-testid="slot-swap-selected" data-exercise-id={activeAltId}>
                       <div className="fpr-swap-selected-head">
@@ -285,9 +291,7 @@ export function SlotRow({
                           <span className="fpr-eyebrow">{pick(lang, "Selected alternative", "Выбранная замена")}</span>
                           <strong>{name(activeAltId, lang)}</strong>
                           <span className="fit-muted fpr-small">
-                            {equipmentLabel(activeAlt.equipment, lang)}
-                            {activeAltMark === "missing" && pick(lang, " · missing", " · нет в зале")}
-                            {activeAltMark === "unknown" && pick(lang, " · unverified", " · не проверено")}
+                            {summary(activeAltId)}
                           </span>
                         </div>
                         <button
@@ -312,10 +316,8 @@ export function SlotRow({
                   ) : null}
 
                   <ul className="fpr-swaps fpr-swap-sheet-list" aria-label={pick(lang, "Replacements", "Замены")}>
-                    {candidates.length === 0 ? <li className="fit-muted">{pick(lang, "No alternatives in the catalog.", "В каталоге нет замен.")}</li> : null}
+                    {candidates.length === 0 ? <li className="fit-muted">{pick(lang, "No alternatives match this plan.", "Нет замен для этой программы.")}</li> : null}
                     {candidates.map((c) => {
-                      const ex = exerciseById(c.id);
-                      const mark = gym && effectiveAvailability(gym, c.id).mark;
                       const isSelected = activeAltId === c.id;
                       return (
                         <li key={c.id}>
@@ -331,9 +333,7 @@ export function SlotRow({
                             <ExerciseThumbnail id={c.id} />
                             <span className="fpr-swap-name">{name(c.id, lang)}</span>
                             <span className="fit-muted fpr-small">
-                              {ex ? equipmentLabel(ex.equipment, lang) : ""}
-                              {mark === "missing" && pick(lang, " · missing", " · нет в зале")}
-                              {mark === "unknown" && pick(lang, " · unverified", " · не проверено")}
+                              {summary(c.id)}
                             </span>
                           </button>
                         </li>

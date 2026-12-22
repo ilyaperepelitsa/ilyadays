@@ -294,6 +294,8 @@
 .fpr-swap-sheet-title { display: grid; gap: 2px; min-width: 0; }
 .fpr-swap-close { flex: none; min-width: 44px; min-height: 44px; padding: 10px; }
 .fpr-swap-sheet-content {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;

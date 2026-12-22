@@ -7,6 +7,8 @@
  * Server code, the engine and tests import this; client components import ./catalog-core.mjs (no JSON) instead.
  * Stream 02 may ADD exports here; existing exports keep their signatures.
  */
+import variants from "../../../content/fitness/swap-variants.json" with { type: "json" };
+import { SWAP_LINKS } from "./swap-rules.mjs";
 import exercisesData from "../../../content/fitness/exercises.json" with { type: "json" };
 import registry from "../../../content/fitness/registry.json" with { type: "json" };
 import imagesData from "../../../content/fitness/images.json" with { type: "json" };
@@ -36,7 +38,12 @@ export {
 /** @type {ImageIndex} */
 const IMAGES = /** @type {any} */ (imagesData);
 /** @type {Record<string, { class: string, classes: string[], slice: string, pattern: string }>} */
-const REGISTRY_EXERCISES = /** @type {any} */ (registry.exercises);
+export const REGISTRY_EXERCISES = { ...registry.exercises };
+for (const e of variants) {
+  const group = registry.classes.find(c => c.id === e.class);
+  if (!group) throw new Error(`Unknown swap class for ${e.id}`);
+  REGISTRY_EXERCISES[e.id] = { class: e.class, classes: [e.class], slice: group.slice, pattern: e.pattern };
+}
 
 /** @param {IndexedFile} file */
 const mediaUrl = (file) => `/media/${file.src}?v=${file.v}`;
@@ -51,9 +58,13 @@ function angleAlt(angle, name) {
 /** @param {string} id @param {Text2} name @returns {ExerciseImage[]} */
 const imagesOf = (id, name) => (IMAGES.exercises[id] ?? []).map((f) => ({ angle: f.angle, src: mediaUrl(f), alt: angleAlt(f.angle, name) }));
 
-/** Every exercise, in registry order; `images` filled from content/fitness/images.json. */
+/** Preserve the versioned seed and its ordering. The additional exercises have
+ * independent inventory, history and load IDs in the app and offline pages. */
 /** @type {Exercise[]} */
-export const EXERCISES = /** @type {Exercise[]} */ (/** @type {any[]} */ (exercisesData)).map((e) => ({ ...e, images: imagesOf(e.id, e.name) }));
+export const EXERCISES = /** @type {Exercise[]} */ (/** @type {any[]} */ ([...exercisesData, ...variants])).map(e => ({
+  ...e, images: imagesOf(e.id, e.name),
+  alternatives: [...(SWAP_LINKS[e.id] ?? []), ...e.alternatives],
+}));
 /** @type {MuscleGroup[]} */
 export const MUSCLES = /** @type {any} */ (registry.muscles);
 /** Coarse groups in display order: { id, name: {en, ru}, region, order } */
@@ -61,7 +72,9 @@ export const MUSCLES = /** @type {any} */ (registry.muscles);
 export const GROUPS = registry.groups;
 /** Equivalence classes: { id, pattern, slice, members } */
 /** @type {ExerciseClass[]} */
-export const CLASSES = registry.classes;
+export const CLASSES = registry.classes.map(c => ({
+  ...c, members: [...c.members, ...variants.filter(e => e.class === c.id).map(e => e.id)],
+}));
 /** The owner's program ids (slot id → exercise id) */
 export const OWNER_TEMPLATE = registry.ownerTemplate;
 export const REGISTRY_VERSION = registry.version;

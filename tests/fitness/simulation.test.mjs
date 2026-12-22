@@ -77,9 +77,9 @@ const PROFILES = {
   stalled: { rate: 0.01, tau: 35, stallWeek: 6, overshoot: 0.05 },
 };
 
-/** No Pallof station and no carry implements: B7 → side plank, C7 → dead hang (pure bodyweight holds, in seconds). */
+/** No Pallof station and no carry implements: explicitly choose B7 → side plank, C7 → dead hang (pure bodyweight holds, in seconds). */
 const SMALL_GYM = {
-  id: 'gym-small', name: 'Small gym', available: [], preferred: {}, updatedAt: iso(CREATED),
+  id: 'gym-small', name: 'Small gym', available: [], preferred: { B7: 'side-plank' }, updatedAt: iso(CREATED),
   missing: ['pallof-press', 'single-arm-cable-row', 'bird-dog', 'cable-woodchop', 'farmers-carry', 'suitcase-carry', 'plate-pinch'],
 };
 

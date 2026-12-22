@@ -8,6 +8,8 @@
  */
 import safety from "../../../content/fitness/safety.json" with { type: "json" };
 import { groupById, muscleById } from "./catalog.mjs";
+import { manualSwap } from "./swap-rules.mjs";
+import { exerciseAllowed } from "./plan-preferences.mjs";
 import { DEFAULT_TEMPLATE_ID, RULES, buildProgram, newId, toIso, toMs, unitOf } from "./templates.mjs";
 import { deloadDue, incrementFor, initialState, isAssisted, isCompound, substituteState, warmupRamp } from "./progression.mjs";
 import {
@@ -442,6 +444,12 @@ export function activePlan({ snapshot, session, program, swaps, catalog }) {
     for (const p of frozen.exercises) {
       const slot = dayOf(session.plan.program, session.dayKey)?.slots.find((s) => s.slotId === p.slotId);
       const toId = slot ? resolveExercise(slot, gym, catalog ?? DEFAULT_CATALOG, session.plan.program) : prefs[p.slotId];
+      // A pre-update session can already contain a fallback that now needs
+      // explicit selection. Keep that frozen prescription if still eligible.
+      const cat = catalog ?? DEFAULT_CATALOG;
+      if (slot && toId === slot.exerciseId && p.exerciseId !== toId && manualSwap(toId, p.exerciseId)
+        && !cat.isAvailable(toId, gym) && cat.isAvailable(p.exerciseId, gym)
+        && exerciseAllowed(session.plan.program, cat.exerciseById(p.exerciseId))) continue;
       if (toId && p.exerciseId !== toId) frozen = swapInSession(frozen, p.slotId, toId, session.plan.states, catalog ?? DEFAULT_CATALOG, { gym, settings: { ...planSettings(snapshot, session.bodyweightKg), bodyweightKg: session.bodyweightKg ?? undefined }, now: session.startedAt });
     }
     return frozen;

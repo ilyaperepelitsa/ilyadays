@@ -1661,3 +1661,61 @@ def test_program_swap_sheet_near_fullscreen_and_centered_image_on_mobile(small_p
 
     no_horizontal_scroll(page)
     probe.assert_clean()
+
+
+def test_lumbar_swaps_are_explicit_and_survive_session_reload(phone, fake_backend, base_url):
+    page, probe = phone
+    fake_backend.state = "missing"
+    block_realtime(page)
+    open_train(page, base_url, "A")
+    tid(page, "adjust-session").tap()
+    page.locator("[data-testid='day-pick'][data-value='B']").tap()
+    session_id = start_session(page)
+    before = {table: stored(page, table) for table in ("programs", "gyms", "sets", "exerciseState")}
+    target = card(page, "B6")
+    tid(target, "swap-open").tap()
+    dual = page.locator("[data-testid='swap-option'][data-exercise-id='dual-back-extension']")
+    expect(dual).to_be_visible()
+    expect(dual).to_contain_text("restraint")
+    expect(dual).to_contain_text("unverified")
+    expect(page.locator("[data-testid='swap-option'][data-exercise-id='bird-dog']")).to_contain_text("hands and knees")
+    expect(page.locator("[data-testid='swap-option'][data-exercise-id='prone-chest-lift']")).to_contain_text("Partial")
+    expect(page.locator(".trk-remember input")).not_to_be_checked()
+    expect(tid(page, "swap-skip")).to_be_enabled()
+    assert dual.bounding_box()["height"] >= 44
+    no_horizontal_scroll(page)
+    dual.tap()
+    expect(target).to_have_attribute("data-exercise-id", "dual-back-extension")
+    page.reload()
+    expect(tid(page, "session")).to_have_attribute("data-session-id", session_id)
+    expect(target).to_have_attribute("data-exercise-id", "dual-back-extension")
+    assert {table: stored(page, table) for table in before} == before
+    no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+def test_ru_practical_swap_preview_keeps_saved_program(small_phone, base_url):
+    page, probe = small_phone
+    missing_tables(page)
+    page.emulate_media(color_scheme="dark")
+    page.goto(base_url + "/ru/fitness/program")
+    expect(tid(page, "program-summary")).to_have_attribute("data-editable", "true")
+    before = {table: stored(page, table) for table in ("programs", "gyms", "sets")}
+    slot = page.locator("[data-testid='slot-row'][data-slot-id='B6']")
+    tid(slot, "slot-edit").tap()
+    tid(slot, "slot-swap-open").tap()
+    sheet = page.locator("dialog.fpr-swap-sheet[open]")
+    expect(sheet).to_contain_text("Тренажёр только для пресса не подходит")
+    option = sheet.locator("[data-testid='slot-swap-option'][data-exercise-id='dual-back-extension']")
+    expect(option).to_contain_text("фиксатор")
+    expect(option).to_contain_text("не проверено")
+    option.tap()
+    expect(tid(sheet, "slot-swap-selected")).to_have_attribute("data-exercise-id", "dual-back-extension")
+    expect(slot).to_have_attribute("data-exercise-id", "lower-back-machine")
+    assert sheet.evaluate("d => d.scrollWidth <= d.clientWidth + 1")
+    tid(sheet, "slot-swap-confirm").tap()
+    expect(slot).to_have_attribute("data-exercise-id", "dual-back-extension")
+    expect(tid(page, "program-save").first).to_be_enabled()
+    assert {table: stored(page, table) for table in before} == before
+    no_horizontal_scroll(page)
+    probe.assert_clean()

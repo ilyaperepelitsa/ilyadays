@@ -8,26 +8,27 @@ import { useMemo } from "react";
 import { localPath } from "@/lib/i18n";
 import { useFitness } from "@/components/fitness/Provider";
 import { LineChart } from "@/components/fitness/progress/charts";
-import { effectiveAvailability, isAvailableAt } from "@/lib/fitness/gyms-core.mjs";
+import { allowsTargets } from "@/lib/fitness/training-scope.mjs";
+import { effectiveAvailability } from "@/lib/fitness/gyms-core.mjs";
 import { linkedItems } from "@/lib/fitness/gym-inventory.mjs";
 import { fmtDate, fmtKg, kgLabel, pick, pluralRu } from "@/lib/fitness/i18n";
 import type { Lang, LoggedSet } from "@/lib/fitness/types";
 import { exerciseHistory, type HistoryFacts } from "./history.mjs";
-import { useActive, useActiveGym, type TemplateDays } from "./useActive";
+import { useActive, type TemplateDays } from "./useActive";
 
 /** One alternative as the server prepares it (names already in the page language). */
-export type AltItem = { id: string; name: string; className: string; equipment: string };
+export type AltItem = { id: string; name: string; className: string; equipment: string; fit: string; pattern: string; groups: string[] };
 
 const href = (lang: Lang, id: string) => localPath(lang, `/fitness/exercises/${id}`);
 
 /** "In my program · A1" and, when the active gym lacks this exercise, the swap to use there. */
 export function ProgramStatus({ lang, exerciseId, template, alternatives }: { lang: Lang; exerciseId: string; template: TemplateDays; alternatives: AltItem[] }) {
-  const { gym, slots } = useActive(template);
+  const { gym, slots, program } = useActive(template);
   const mine = slots[exerciseId] ?? [];
   const { available, mark } = effectiveAvailability(gym, exerciseId);
   const preferred = gym?.preferred?.[exerciseId];
-  const options = available ? [] : alternatives.filter(a => isAvailableAt(gym, a.id));
-  const swap = options.find(a => a.id === preferred) ?? options[0];
+  const swap = alternatives.find(a => a.id === preferred && allowsTargets(program?.preferences, a.pattern, a.groups)
+    && effectiveAvailability(gym, a.id).available);
   if (!mine.length && available) return null;
   return (
     <div className="fx-status">
@@ -42,12 +43,12 @@ export function ProgramStatus({ lang, exerciseId, template, alternatives }: { la
             : pick(lang, `Unverified at ${gym.name}.`, `Не проверено в зале «${gym.name}».`)}{" "}
           {swap ? (
             <>
-              {pick(lang, "Suggested swap", "Возможная замена")}{" "}
+              {pick(lang, "Your choice", "Ваш выбор")}{" "}
               <Link prefetch={false} href={href(lang, swap.id)}>
                 {swap.name}
               </Link>
             </>
-          ) : null}
+          ) : <a href="#fx-alternatives">{pick(lang, "Compare alternatives", "Сравнить замены")}</a>}
         </p>
       ) : null}
     </div>
@@ -56,12 +57,16 @@ export function ProgramStatus({ lang, exerciseId, template, alternatives }: { la
 
 /** Ordered alternatives with their class and equipment, marked for the active gym. */
 export function AlternativesList({ lang, exerciseId, items }: { lang: Lang; exerciseId: string; items: AltItem[] }) {
-  const gym = useActiveGym();
+  const { snapshot } = useFitness();
+  const gym = snapshot.gyms[snapshot.settings?.activeGymId ?? ""];
+  const prefs = snapshot.programs[snapshot.activeProgramId ?? ""]?.preferences;
+  const eligible = items.filter(a => allowsTargets(prefs, a.pattern, a.groups));
   const preferred = gym?.preferred?.[exerciseId];
   return (
     <>
       <ol className="fx-alts">
-        {items.map((a) => {
+        {!eligible.length && <li>{pick(lang, "No alternatives match this plan.", "Нет замен для этой программы.")}</li>}
+        {eligible.map((a) => {
           const { mark, available } = effectiveAvailability(gym, a.id);
           const verified = gym && mark === "has" && (gym.checked || linkedItems(gym, a.id).some(i => i.confidence === "confirmed"));
           return (
@@ -69,7 +74,7 @@ export function AlternativesList({ lang, exerciseId, items }: { lang: Lang; exer
               <Link prefetch={false} href={href(lang, a.id)} className="fx-alt">
                 <span className="fx-alt-name">{a.name}</span>
                 <span className="fx-alt-meta">
-                  {a.className} · {a.equipment}
+                  {a.fit || a.className} · {a.equipment}
                 </span>
                 {gym && (
                   <span className={mark === "missing" ? "fx-mark no" : verified ? "fx-mark ok" : "fx-mark"}>
@@ -88,7 +93,7 @@ export function AlternativesList({ lang, exerciseId, items }: { lang: Lang; exer
       <p className="fx-small fit-muted">
         {gym
           ? pick(lang, `Marks are for ${gym.name}.`, `Отметки — для зала «${gym.name}».`)
-          : pick(lang, "Pick your gym to see which of these it has:", "Выберите свой зал, чтобы видеть, что в нём есть:")}{" "}
+          : pick(lang, "Equipment is unverified. Choose a gym.", "Оборудование не проверено. Выберите зал.")}{" "}
         {gym ? null : (
           <Link prefetch={false} href={localPath(lang, "/fitness/gyms")}>
             {pick(lang, "Gyms", "Залы")}

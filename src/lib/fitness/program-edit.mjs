@@ -14,6 +14,7 @@ import {
   unitOf, withLegs,
 } from "./templates.mjs";
 import { enforcePlanPreferences, exerciseAllowed, prioritizeFocus } from "./plan-preferences.mjs";
+import { relevantSwap } from "./swap-rules.mjs";
 import { classMates, exerciseById as catalogExerciseById, isAvailable as catalogIsAvailable } from "./catalog.mjs";
 
 /** @typedef {import("./types").Exercise} Exercise */
@@ -678,7 +679,7 @@ export function swapCandidates(exerciseId, gym) {
   /** @type {string[]} */
   const ids = [];
   const add = (/** @type {string} */ id) => {
-    if (id !== exerciseId && !ids.includes(id) && catalogExerciseById(id)) ids.push(id);
+    if (id !== exerciseId && relevantSwap(exerciseId, id) && !ids.includes(id) && catalogExerciseById(id)) ids.push(id);
   };
   for (const id of catalogExerciseById(exerciseId)?.alternatives ?? []) add(id);
   for (const id of classMates(exerciseId)) add(id);

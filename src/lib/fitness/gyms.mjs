@@ -6,8 +6,7 @@
  * Re-exports every gyms-core function; the ones that need exercise data default `catalog` to GYM_CATALOG.
  * GYM_EXERCISES is the trimmed catalog the /fitness/gyms server view hands to the client (~60 KB instead of 576 KB).
  */
-import registry from "../../../content/fitness/registry.json" with { type: "json" };
-import { EXERCISES, groupsOf } from "./catalog.mjs";
+import { EXERCISES, groupsOf, REGISTRY_EXERCISES } from "./catalog.mjs";
 import { buildProgram } from "./templates.mjs";
 import * as core from "./gyms-core.mjs";
 
@@ -26,9 +25,6 @@ export {
   preferForSlot, renameGym, setAvailability, setIncrement, setNotes, setPreferred,
 } from "./gyms-core.mjs";
 
-/** @type {Record<string, { classes?: string[] }>} */
-const REGISTRY_EXERCISES = /** @type {any} */ (registry.exercises);
-
 /**
  * Every catalog exercise, trimmed to what the gym screen needs (no cues, setup, sources or images).
  * @type {readonly GymExercise[]}
@@ -40,6 +36,8 @@ export const GYM_EXERCISES = Object.freeze(EXERCISES.map((e) => {
     name: { en: e.name.en, ru: e.name.ru },
     equipment: e.equipment,
     group: groupsOf(e.id)[0] ?? "other",
+    groups: groupsOf(e.id),
+    pattern: e.pattern,
     alternatives: [...e.alternatives],
     classes: [...(REGISTRY_EXERCISES[e.id]?.classes ?? (e.class ? [e.class] : []))],
     increment: e.increment,

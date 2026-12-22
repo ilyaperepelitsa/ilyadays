@@ -12,6 +12,7 @@ import {
   groupsOf, isAvailable, isMachine, machineImage, machinesFirst, muscleById, muscleImage, muscleNames, ownerPrimary,
   patternLabel, patternShort, programSlots, repRangeLabel, searchExercises, searchItems,
 } from "../../src/lib/fitness/catalog.mjs";
+import { SWAP_LINKS } from "../../src/lib/fitness/swap-rules.mjs";
 import { BACK, BODY, FRONT, SHAPE_GROUPS, VIEW_H, VIEW_W, compactCrop } from "../../src/components/fitness/exercises/shapes.mjs";
 import { exerciseHistory } from "../../src/components/fitness/exercises/history.mjs";
 
@@ -20,6 +21,7 @@ const root = path.resolve(import.meta.dirname, "../..");
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 const registry = readJson("content/fitness/registry.json");
 const raw = readJson("content/fitness/exercises.json");
+const variants = readJson("content/fitness/swap-variants.json");
 const images = readJson("content/fitness/images.json");
 const types = fs.readFileSync(path.join(root, "src/lib/fitness/types.ts"), "utf8");
 /** @param {string} name */
@@ -34,22 +36,26 @@ const ids = (/** @type {{id: string}[]} */ list) => list.map((e) => e.id);
 const baseGym = { id: "g", name: "Test gym", available: [], missing: [], preferred: {}, updatedAt: "2026-11-08T00:00:00.000Z" };
 
 describe("catalog data", () => {
-  it("has every registry id once, in registry order, and nothing else", () => {
-    assert.equal(EXERCISES.length, 138);
-    assert.deepEqual(ids(EXERCISES), Object.keys(registry.exercises));
+  it("keeps every reference id in order followed by exactly the explicit swap variants", () => {
+    assert.equal(raw.length, 138);
+    assert.equal(variants.length, 6);
+    assert.deepEqual(new Set(ids(variants)), new Set(Object.values(SWAP_LINKS).flat()));
+    assert.deepEqual(ids(EXERCISES), [...Object.keys(registry.exercises), ...ids(variants)]);
     assert.equal(new Set(ids(EXERCISES)).size, EXERCISES.length);
     for (const e of EXERCISES) assert.match(e.id, /^[a-z0-9]+(-[a-z0-9]+)*$/, e.id);
   });
 
-  it("is content/fitness/exercises.json with only `images` filled in from the picture index", () => {
-    assert.equal(raw.length, EXERCISES.length);
-    EXERCISES.forEach((e, i) => assert.deepEqual({ ...e, images: [] }, { ...raw[i], images: [] }, e.id));
+  it("changes only images and declared links when joining authored data", () => {
+    const authored = [...raw, ...variants];
+    EXERCISES.forEach((e, i) => assert.deepEqual({ ...e, images: [] }, {
+      ...authored[i], images: [], alternatives: [...(SWAP_LINKS[e.id] ?? []), ...authored[i].alternatives],
+    }, e.id));
   });
 
   it("matches the registry's class and pattern and the type unions", () => {
     for (const e of EXERCISES) {
-      const reg = registry.exercises[e.id];
-      assert.equal(e.class, reg.class, `${e.id} class`);
+      const reg = registry.exercises[e.id] ?? registry.classes.find(c => c.id === e.class);
+      assert.equal(e.class, reg.class ?? reg.id, `${e.id} class`);
       assert.equal(e.pattern, reg.pattern, `${e.id} pattern`);
       assert.ok(MOVEMENT_PATTERNS.includes(e.pattern), `${e.id} pattern ${e.pattern} not in MovementPattern`);
       assert.ok(EQUIPMENT_UNION.includes(e.equipment), `${e.id} equipment ${e.equipment} not in Equipment`);

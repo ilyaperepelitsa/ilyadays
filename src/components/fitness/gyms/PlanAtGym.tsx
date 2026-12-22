@@ -6,8 +6,8 @@
 import { useState } from "react";
 import type { Gym, Lang } from "@/lib/fitness/types";
 import { t2 } from "@/lib/fitness/i18n";
-import { equipmentShort } from "@/lib/fitness/catalog-core.mjs";
-import { effectiveAvailability, preferForSlot, resolveSlot, type GymCatalog, type SlotAtGym } from "@/lib/fitness/gyms-core.mjs";
+import { swapAvailability, swapFit, swapSetup } from "@/lib/fitness/swap-info.mjs";
+import { effectiveAvailability, preferForSlot, type GymCatalog, type SlotAtGym } from "@/lib/fitness/gyms-core.mjs";
 import { type SectionProps, exerciseName, tr } from "./shared";
 
 type SlotProps = {
@@ -36,14 +36,12 @@ function SlotRow({ lang, slot, gym, catalog, canWrite, open, onToggle, onChoose 
     if (original === "unknown") notes.push(T("Original unverified", "Исходное упражнение не проверено"));
     if (original === "missing") notes.push(T("Original missing", "Исходного тренажёра нет"));
   }
-  if (slot.status === "stuck") notes.push(T("No eligible swap", "Нет подходящей замены"));
+  if (slot.status === "stuck") notes.push(T("No automatic swap", "Нет автоматической замены"));
   if (slot.preferenceIgnored && slot.preference) {
     notes.push(T(`preferred ${name(slot.preference)} cannot be used here`, `предпочтение «${name(slot.preference)}» здесь недоступно`));
   }
   const options = slot.choices.filter((id) => id !== slot.programExerciseId);
   const chosen = slot.status === "preferred" ? slot.exerciseId : null;
-  // what "automatic" means here: the program exercise when it is here, else its first alternative here
-  const automatic = resolveSlot({ slotId: slot.slotId, exerciseId: slot.programExerciseId }, { ...gym, preferred: {} }, catalog);
   const panelId = `fit-gym-pref-${slot.slotId}`;
   return (
     <li
@@ -71,12 +69,12 @@ function SlotRow({ lang, slot, gym, catalog, canWrite, open, onToggle, onChoose 
           <p className="fit-gym-hint">{T("Preferred at this gym", "Предпочтение в этом зале")}</p>
           <div className="fit-seg fit-gym-options">
             <button type="button" aria-pressed={chosen === null} data-testid="pref-option" data-exercise-id="" onClick={() => onChoose(null)}>
-              {T("Automatic", "Автоматически")}: {name(automatic)}
+              {T("Automatic", "Автоматически")}: {name(slot.automaticId)}
             </button>
             {options.map((id) => (
               <button key={id} type="button" aria-pressed={chosen === id} data-testid="pref-option" data-exercise-id={id} onClick={() => onChoose(id)}>
                 {name(id)}
-                <small>{equipmentShort(catalog.exerciseById(id)?.equipment ?? "", lang)}</small>
+                <small>{[swapFit(slot.programExerciseId, id, lang), swapSetup(id, lang), swapAvailability(id, gym, lang)].filter(Boolean).join(" · ")}</small>
               </button>
             ))}
           </div>
@@ -99,7 +97,7 @@ export function PlanAtGym({ lang, gym, catalog, plan, canWrite, write, preview }
       ? T("No planned swaps. Check unverified items before training.", "Замен в плане нет. Проверьте оборудование перед тренировкой.")
       : [
           plan.changed ? T(`${plan.changed} of ${total} exercises change here.`, `Замены в этом зале: ${plan.changed} из ${total}.`) : "",
-          plan.stuck ? T(`${plan.stuck} have no alternative here and stay as planned.`, `Без замены: ${plan.stuck} — останутся как в плане.`) : "",
+          plan.stuck ? T(`${plan.stuck} have no automatic swap and stay as planned.`, `Без автоматической замены: ${plan.stuck} — останутся как в плане.`) : "",
         ].filter(Boolean).join(" ");
   return (
     <section className="fit-gym-block" aria-labelledby="fit-gym-plan">

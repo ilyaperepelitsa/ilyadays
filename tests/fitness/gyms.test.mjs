@@ -415,7 +415,7 @@ test('GYM_EXERCISES is a trimmed copy of the catalog with registry classes and c
     assert.equal(row.equipment, ex.equipment);
     assert.equal(row.increment, ex.increment);
     assert.deepEqual(row.alternatives, ex.alternatives);
-    assert.deepEqual(row.classes, registry.exercises[row.id].classes);
+    assert.deepEqual(row.classes, registry.exercises[row.id]?.classes ?? [ex.class]);
     assert.equal(row.group, groupsOf(row.id)[0] ?? 'other');
     assert.ok(groups.has(row.group), `${row.id} group ${row.group}`);
     for (const heavy of ['cues', 'mistakes', 'setup', 'sources', 'images', 'startLoad']) assert.equal(heavy in row, false, `${row.id}.${heavy}`);

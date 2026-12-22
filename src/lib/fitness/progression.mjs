@@ -8,6 +8,7 @@
  * Conventions: loads are kg as logged. Assisted machines log the ASSISTANCE (lower = harder); bodyweight exercises
  * log ADDED load (0 = bodyweight only); dumbbells and carries log kg per hand.
  */
+import { isSwapVariant } from "./swap-rules.mjs";
 import { exerciseById as catalogExerciseById } from "./catalog.mjs";
 import {
   COMPOUND_PATTERNS, REP_MAX_PERCENT, RULES, WARMUP, WARMUP_RAMP,
@@ -359,6 +360,10 @@ export function firstSessionTestProtocol(exercise, { repRange, gym } = {}) {
       ? `Первый раз: начните с большой помощью и убирайте по ${num(inc || 5, l)} кг в каждом подходе по ${amount(lo, unit, l)}, отдых 1–2 минуты. Остановитесь, когда подход из ${amount(lo, unit, l)} ощущается так, будто в запасе ещё 2–3 повторения. Эта помощь станет рабочей; сделайте с ней оставшиеся подходы.`
       : `First time: start with plenty of assistance and take off ${num(inc || 5, l)} kg each set of ${amount(lo, unit, l)}, resting 1–2 min. Stop when a set of ${lo} feels like 2–3 more reps were possible. That assistance becomes your working load; do the remaining sets with it.`);
   }
+  if (exercise.id === "prone-chest-lift") return {
+    en: "First time: bodyweight only. Lift your chest slightly, legs down. Keep 2–3 reps in reserve. Stop for pain.",
+    ru: "Только вес тела. Чуть приподнимайте грудь, ноги на полу. Оставляйте 2–3 повтора в запасе. При боли остановитесь.",
+  };
   if (isBodyweight(exercise) || !inc) {
     return text2((l) => l === "ru"
       ? `Первый раз: сделайте подход с чистой техникой и остановитесь, когда в запасе останется 2–3 повторения. Если получается больше ${amount(hi, unit, l)}, добавьте отягощение или возьмите более сложный вариант; если меньше ${lo} — более лёгкий.`
@@ -1415,10 +1420,15 @@ export function convertState(state, fromRange, toRange, { rir, exercise, gym, bo
 export function substituteState(fromState, fromExercise, toExercise, opts = {}) {
   const range = opts.repRange ?? fromState.repRange;
   const rir = opts.rir ?? fromState.rir;
+  // A stack, a band and a per-hand load are not interchangeable. A new
+  // variant gets its own calibration in both directions, never a copied load.
+  if (isSwapVariant(fromExercise.id) || isSwapVariant(toExercise.id)) {
+    return initialState(toExercise, { ...opts, repRange: range, rir });
+  }
   const plain = (/** @type {Exercise} */ e) => !isAssisted(e) && !isBodyweight(e) && e.equipment !== "band" && unitOf(e) === "reps";
   const swapNote = text2((l) => (l === "ru"
-    ? "Замена: старт с 85 % от эквивалентного веса, первая тренировка — тестовая."
-    : "Swapped in: starts at 85 % of the equivalent load; the first session counts as a test."));
+    ? "Замена. Стартовый вес приблизительный, проверьте нагрузку на первой тренировке."
+    : "Swapped in. The starting load is an estimate. The first session counts as a test."));
   if (!plain(fromExercise) || !plain(toExercise) || !(fromState.workingKg > 0)) {
     const s = initialState(toExercise, { bodyweightKg: opts.bodyweightKg, goal: opts.goal, now: opts.now, repRange: range, rir, gym: opts.gym });
     return { ...s, note: joinText([swapNote, ...(s.note ? [s.note] : [])]) };

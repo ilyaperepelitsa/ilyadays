@@ -9,6 +9,8 @@
  * skip the write. Planning eligibility is independent of equipment verification.
  */
 
+import { isSwapVariant, manualSwap, relevantSwap } from "./swap-rules.mjs";
+import { allowsTargets } from "./training-scope.mjs";
 import { linkedItems } from "./gym-inventory.mjs";
 
 /** @typedef {import("./types").Gym} Gym */
@@ -22,6 +24,8 @@ import { linkedItems } from "./gym-inventory.mjs";
  * @property {Text2} name
  * @property {readonly string[]} [aka]
  * @property {string} equipment
+ * @property {string[]} [groups]  all primary groups for profile exclusions
+ * @property {string} [pattern]
  * @property {string} [group]  coarse group of the first primary muscle ("chest", …; "other" when there is none)
  * @property {readonly string[]} alternatives  ordered by similarity (catalog)
  * @property {readonly string[]} [classes]  registry substitution classes
@@ -42,7 +46,7 @@ import { linkedItems } from "./gym-inventory.mjs";
  */
 /** @typedef {{ slotId: string, exerciseId: string, repRange?: readonly number[], rir?: number }} PlanSlot */
 /** @typedef {{ key: string, name?: Text2, slots: readonly PlanSlot[] }} PlanDay */
-/** @typedef {{ days: readonly PlanDay[] }} PlanLike */
+/** @typedef {{ days: readonly PlanDay[], preferences?: import("./types").TrainingPreferences }} PlanLike */
 /** @typedef {"plan" | "preferred" | "swapped" | "stuck"} SlotStatus */
 /**
  * One program slot at a gym.
@@ -50,6 +54,7 @@ import { linkedItems } from "./gym-inventory.mjs";
  * @property {string} dayKey
  * @property {string} slotId
  * @property {string} programExerciseId  what the program slot names
+ * @property {string} automaticId  resolution without gym preferences
  * @property {string} exerciseId  what the planner uses here (session.mjs resolveExercise)
  * @property {SlotStatus} status  plan = as written; preferred = a gym preference; swapped = the program exercise is
  *   not here, first available alternative; stuck = not here and no alternative is (kept as written)
@@ -189,7 +194,8 @@ export function isAvailableAt(gym, id) {
 export function inventoryView(gym, catalog) {
   if (Array.isArray(gym.checked) || !gym.available.length) return gym;
   const listed = new Set([...gym.available, ...gym.missing]);
-  return catalog.exercises.length && catalog.exercises.every(e => listed.has(e.id)) ? { ...gym, checked: [] } : gym;
+  const legacy = catalog.exercises.filter(e => !isSwapVariant(e.id));
+  return legacy.length && legacy.every(e => listed.has(e.id)) ? { ...gym, checked: [] } : gym;
 }
 
 /** @param {Gym | null | undefined} gym @param {string} id @returns {Availability} */
@@ -409,10 +415,16 @@ export function alternativesAt(id, gym, catalog) {
 /** Two slots prescribe differently (rep range or RIR): one exercise in both would share one progression memory. @param {PlanSlot} a @param {PlanSlot} b */
 const differs = (a, b) => Boolean(a.repRange && b.repRange) && (a.repRange?.[0] !== b.repRange?.[0] || a.repRange?.[1] !== b.repRange?.[1] || a.rir !== b.rir);
 
+/** @param {GymCatalog} catalog @param {string} id @param {PlanLike | null} [program] */
+function allowed(catalog, id, program) {
+  const e = catalog.exerciseById(id);
+  return Boolean(e && allowsTargets(program?.preferences, e.pattern ?? "", e.groups ?? [e.group ?? ""]));
+}
+
 /** @param {PlanSlot} slot @param {Gym | null | undefined} gym @param {GymCatalog} catalog @param {PlanLike | null} [program] */
 function resolveDetail(slot, gym, catalog, program) {
   /** @param {unknown} id @returns {id is string} */
-  const fits = (id) => typeof id === "string" && id !== "" && Boolean(catalog.exerciseById(id))
+  const fits = (id) => typeof id === "string" && id !== "" && allowed(catalog, id, program)
     && isAvailableAt(gym, id) && compatible(slot.exerciseId, id, catalog);
   const prefs = gym?.preferred ?? {};
   const bySlot = hasOwn(prefs, slot.slotId) ? prefs[slot.slotId] : undefined;
@@ -422,11 +434,11 @@ function resolveDetail(slot, gym, catalog, program) {
   const programAvailable = isAvailableAt(gym, slot.exerciseId);
   // the first alternative that is here and that no other slot of the program uses at another prescription, else the
   // first that is here (session.mjs resolveExercise)
-  const options = programAvailable || applied ? [] : alternativesAt(slot.exerciseId, gym, catalog);
+  const options = programAvailable ? [] : alternativesAt(slot.exerciseId, gym, catalog)
+    .filter(id => !manualSwap(slot.exerciseId, id) && allowed(catalog, id, program));
   const taken = new Set((program?.days ?? []).flatMap((d) => d.slots).filter((s) => s.slotId !== slot.slotId && differs(s, slot)).map((s) => s.exerciseId));
-  const exerciseId = applied
-    ?? (programAvailable ? slot.exerciseId : (options.find((id) => !taken.has(id)) ?? options[0] ?? slot.exerciseId));
-  return { exerciseId, applied, stored, programAvailable };
+  const automaticId = options.find(id => !taken.has(id)) ?? options[0] ?? slot.exerciseId;
+  return { exerciseId: applied ?? automaticId, automaticId, applied, stored, programAvailable };
 }
 
 /**
@@ -448,7 +460,7 @@ export function slotChoices(slot, gym, catalog) {
   const out = [];
   /** @param {string} id */
   const add = (id) => {
-    if (!out.includes(id) && catalog.exerciseById(id) && isAvailableAt(gym, id) && compatible(slot.exerciseId, id, catalog)) out.push(id);
+    if (relevantSwap(slot.exerciseId, id) && !out.includes(id) && catalog.exerciseById(id) && isAvailableAt(gym, id) && compatible(slot.exerciseId, id, catalog)) out.push(id);
   };
   add(slot.exerciseId);
   const ex = catalog.exerciseById(slot.exerciseId);
@@ -468,7 +480,7 @@ export function planAtGym(program, gym, catalog) {
     key: day.key,
     name: day.name ? { en: day.name.en, ru: day.name.ru } : { en: day.key, ru: day.key },
     slots: day.slots.map((slot) => {
-      const { exerciseId, applied, stored, programAvailable } = resolveDetail(slot, gym, catalog, program);
+      const { exerciseId, automaticId, applied, stored, programAvailable } = resolveDetail(slot, gym, catalog, program);
       /** @type {SlotStatus} */
       const status = applied && applied !== slot.exerciseId
         ? "preferred"
@@ -479,11 +491,12 @@ export function planAtGym(program, gym, catalog) {
         slotId: slot.slotId,
         programExerciseId: slot.exerciseId,
         exerciseId,
+        automaticId,
         status,
         programAvailable,
         preference: applied ?? stored,
         preferenceIgnored: Boolean(stored) && !applied,
-        choices: slotChoices(slot, gym, catalog),
+        choices: slotChoices(slot, gym, catalog).filter(id => allowed(catalog, id, program)),
       };
       return row;
     }),

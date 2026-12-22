@@ -1,28 +1,11 @@
 // @ts-check
 /** Durable training preferences shared by construction, edits and template conversion. */
-import { GROUPS, exerciseById, groupOfMuscle } from './catalog.mjs';
+import { allowsTargets, trainingPreferences } from './training-scope.mjs';
+import { exerciseById, groupOfMuscle } from './catalog.mjs';
+export { LOWER_BODY_GROUPS, trainingPreferences } from './training-scope.mjs';
 
 /** @typedef {import('./types').Program} Program */
-/** @typedef {import('./types').TrainingPreferences} TrainingPreferences */
 /** @typedef {import('./types').Exercise} Exercise */
-/** @typedef {import('./types').GoalMode} GoalMode */
-const GOALS = new Set(['strength', 'hypertrophy', 'recomp', 'endurance', 'maintenance']);
-const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
-export const LOWER_BODY_GROUPS = Object.freeze(['quads', 'hamstrings', 'adductors', 'glutes', 'calves']);
-const LOWER = new Set(LOWER_BODY_GROUPS);
-// Loaded carries load the lower body even when grip is the main catalog muscle.
-const LOWER_PATTERNS = new Set(['squat', 'lunge', 'hip-hinge', 'knee-flexion', 'knee-extension', 'hip-abduction', 'hip-adduction', 'hip-extension', 'calf-raise', 'carry']);
-
-/** @param {Partial<TrainingPreferences> | null | undefined} input @param {GoalMode} [primary] @returns {TrainingPreferences} */
-export function trainingPreferences(input, primary = 'recomp') {
-  const bodyScope = input?.bodyScope === 'full' || input?.bodyScope === 'custom' ? input.bodyScope : 'upper';
-  const secondaryGoals = [...new Set(input?.secondaryGoals ?? [])].filter((g) => GOALS.has(g) && g !== primary);
-  // Older callers used the broad 'legs' label; persist actual catalog groups instead.
-  const excludedGroups = [...new Set((input?.excludedGroups ?? []).flatMap((g) => g === 'legs' ? [...LOWER_BODY_GROUPS] : [g]))].filter((g) => GROUP_IDS.has(g));
-  if (bodyScope === 'upper') for (const g of LOWER) if (!excludedGroups.includes(g)) excludedGroups.push(g);
-  const focusGroups = [...new Set(input?.focusGroups ?? [])].filter((g) => GROUP_IDS.has(g) && !excludedGroups.includes(g));
-  return { secondaryGoals, bodyScope, excludedGroups, focusGroups };
-}
 
 /** Put chosen muscles first without adding sets or splitting supersets. Explicit manual reordering stays possible.
  * @param {Program} program @param {{exerciseById:(id:string)=>Exercise|undefined}} [catalog] @returns {Program} */
@@ -57,10 +40,7 @@ export function uncoveredFocus(program, catalog = { exerciseById }) {
 export function exerciseAllowed(program, exercise) {
   if (!program.preferences) return true; // legacy programs retain their documented behavior
   if (!exercise) return false;
-  const p = trainingPreferences(program.preferences, program.goal);
-  const excludesLowerBody = p.bodyScope === 'upper' || LOWER_BODY_GROUPS.every((g) => p.excludedGroups.includes(g));
-  if (excludesLowerBody && LOWER_PATTERNS.has(exercise.pattern)) return false;
-  return !exercise.primary.some((m) => p.excludedGroups.includes(groupOfMuscle(m) ?? m));
+  return allowsTargets(program.preferences, exercise.pattern, exercise.primary.map(m => groupOfMuscle(m) ?? m));
 }
 
 /** Apply exclusions without inserting replacement exercises or changing the user's day order.

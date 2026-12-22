@@ -1,0 +1,26 @@
+// @ts-check
+// App-only additions to the immutable reference catalog. Keep this ID list light
+// so gym checklists can recognize old bulk defaults without loading exercise pages.
+/** @type {Record<string, string[]>} */
+export const SWAP_LINKS = {
+  "lower-back-machine": ["dual-back-extension", "prone-chest-lift"],
+  "pallof-press": ["band-pallof-press"],
+  "face-pull": ["band-face-pull"],
+  "machine-crunch": ["standing-cable-crunch"],
+  "cable-crunch": ["standing-cable-crunch"],
+  "hammer-curl": ["rope-hammer-curl"],
+};
+
+const variants = new Set(Object.values(SWAP_LINKS).flat());
+/** @param {string} id */
+export const isSwapVariant = id => variants.has(id);
+
+/** These setups need a deliberate choice. The old lumbar and Pallof fallbacks
+ * also change the exercise goal, even when the gym allows them.
+ * @param {string} from @param {string} to */
+export const manualSwap = (from, to) => isSwapVariant(from) || isSwapVariant(to)
+  || from === "lower-back-machine" || from === "pallof-press";
+
+/** Broad classes also contain single-joint flyes. Don't offer one as a triceps press.
+ * @param {string} from @param {string} to */
+export const relevantSwap = (from, to) => !(from === "triceps-press-machine" && to === "high-to-low-cable-fly");

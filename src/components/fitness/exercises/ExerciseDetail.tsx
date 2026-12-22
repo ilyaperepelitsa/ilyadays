@@ -9,8 +9,9 @@ import { localPath } from "@/lib/i18n";
 import type { Exercise, Lang, SetPrescription } from "@/lib/fitness/types";
 import { fmtKg, kgLabel, pick, t2 } from "@/lib/fitness/i18n";
 import {
-  OWNER_TEMPLATE, equipmentLabel, exerciseById, exerciseClassLabel, machineImage, muscleNames, patternLabel, repRangeLabel,
+  OWNER_TEMPLATE, equipmentLabel, exerciseById, exerciseClassLabel, groupsOf, machineImage, muscleNames, patternLabel, repRangeLabel,
 } from "@/lib/fitness/catalog.mjs";
+import { lumbarHint, swapFit, swapSetup } from "@/lib/fitness/swap-info.mjs";
 import { startingLoad, warmupRamp } from "@/lib/fitness/progression.mjs";
 import { RULES, WARMUP } from "@/lib/fitness/templates.mjs";
 import { SourceText } from "../program/SourceText";
@@ -103,7 +104,10 @@ export function ExerciseDetail({ lang, ex }: { lang: Lang; ex: Exercise }) {
   const alternatives: AltItem[] = ex.alternatives
     .map((id) => exerciseById(id))
     .filter((alt): alt is Exercise => Boolean(alt))
-    .map((alt) => ({ id: alt.id, name: t2(lang, alt.name), className: exerciseClassLabel(alt.id, lang), equipment: equipmentLabel(alt.equipment, lang) }));
+    .map(alt => ({
+      id: alt.id, name: t2(lang, alt.name), className: exerciseClassLabel(alt.id, lang),
+      equipment: swapSetup(alt.id, lang), fit: swapFit(ex.id, alt.id, lang), pattern: alt.pattern, groups: groupsOf(alt.id),
+    }));
   const facts = { id: ex.id, equipment: ex.equipment, assistance: ex.assistance, repUnit: ex.repUnit };
   const list = (ids: string[]) => ids.map((id) => names[id] ?? id).join(", ");
   const map = (
@@ -191,7 +195,7 @@ export function ExerciseDetail({ lang, ex }: { lang: Lang; ex: Exercise }) {
 
           <section className="fit-card fx-section" aria-labelledby="fx-alternatives">
             <h2 id="fx-alternatives">{pick(lang, "Alternatives", "Замены")}</h2>
-            <p className="fx-small fit-muted">{pick(lang, "Machine busy or missing? Closest first.", "Тренажёр занят или его нет? Самые близкие — первыми.")}</p>
+            <p className="fx-small fit-muted">{lumbarHint(ex.id, lang) || pick(lang, "Compare the movement and check the setup before swapping.", "Сравните движения и проверьте оборудование перед заменой.")}</p>
             <AlternativesList lang={lang} exerciseId={ex.id} items={alternatives} />
           </section>
 
