@@ -1668,7 +1668,6 @@ def test_lumbar_swaps_are_explicit_and_survive_session_reload(phone, fake_backen
     fake_backend.state = "missing"
     block_realtime(page)
     open_train(page, base_url, "A")
-    tid(page, "adjust-session").tap()
     page.locator("[data-testid='day-pick'][data-value='B']").tap()
     session_id = start_session(page)
     before = {table: stored(page, table) for table in ("programs", "gyms", "sets", "exerciseState")}
@@ -1685,6 +1684,7 @@ def test_lumbar_swaps_are_explicit_and_survive_session_reload(phone, fake_backen
     expect(tid(page, "swap-skip")).to_be_enabled()
     assert dual.bounding_box()["height"] >= 44
     no_horizontal_scroll(page)
+    page.wait_for_timeout(800)  # Swap can open the option inside the 700 ms double-tap shield.
     dual.tap()
     expect(target).to_have_attribute("data-exercise-id", "dual-back-extension")
     page.reload()
