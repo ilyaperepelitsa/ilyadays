@@ -38,17 +38,24 @@
 .trk-title-row + p { margin: 0; }
 .trk-time { flex: none; color: var(--muted); font-size: .9rem; font-weight: 600; white-space: nowrap; }
 .trk-days { margin: 12px 0 4px; }
-.trk-duration { margin-top: 10px; }
-.trk-duration label { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; font-weight:600; }
-.trk-duration label span { flex:1 1 7rem; }
-.trk-duration select {
-  /* WebKit's native select overrides min-height alone. */
-  height:max(44px, 2.75rem); min-width:7rem; max-width:100%; padding:6px 10px;
-  color:var(--ink); background:var(--surface-2); border:1px solid var(--line);
-  border-radius:10px; font:inherit; font-size:1rem; cursor:pointer;
+.trk-duration { margin-top:12px; }
+.trk-duration label { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px; font-weight:600; }
+.trk-duration label strong { color:var(--accent); white-space:nowrap; }
+.trk-duration input[type="range"] {
+  display:block; box-sizing:border-box; height:44px; min-width:0; width:calc(100% - 28px); margin:0 14px;
+  padding:0; border:0; background:transparent; accent-color:var(--accent); cursor:pointer;
 }
-.trk-duration select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.trk-duration .trk-note:empty { margin:0; }
+.trk-duration-stops { display:flex; justify-content:space-between; margin-top:-2px; }
+.trk-duration-stops button {
+  min-width:44px; min-height:44px; padding:0 6px; border:1px solid transparent; border-radius:10px;
+  color:var(--ink); background:transparent; font:600 1rem var(--sans); cursor:pointer; touch-action:manipulation;
+}
+.trk-duration-stops button[aria-pressed="true"] { background:var(--accent-soft); border-color:var(--accent); }
+.trk-duration :is(button,input):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.trk-duration-status { margin-top:6px; font-size:.9rem; line-height:1.4; overflow-wrap:anywhere; }
+.trk-duration-status p { margin:6px 0 2px; color:var(--muted); font-size:.86rem; }
+.trk-duration-delta { display:grid; grid-template-columns:minmax(0, 6.5em) minmax(0, 1fr); gap:8px; padding:4px 0; }
+.trk-duration-delta[data-delta="0"] { color:var(--muted); }
 .trk-duration summary { min-height:44px; padding-block:10px; color:var(--ink); cursor:pointer; }
 .fit-seg.trk-days button { min-width: 56px; text-align: center; font-weight: 700; }
 @media (max-width: 380px) {

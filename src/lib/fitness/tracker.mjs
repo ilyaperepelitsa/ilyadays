@@ -13,7 +13,7 @@ import { exerciseAllowed } from "./plan-preferences.mjs";
 import { DEFAULT_TEMPLATE_ID, RULES, buildProgram, newId, toIso, toMs, unitOf } from "./templates.mjs";
 import { calendarDaysBetween, deloadDue, incrementFor, initialState, isAssisted, isCompound, substituteState, warmupRamp } from "./progression.mjs";
 import {
-  AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, fallbackExercise, nextDayKey, plannedMinutes, planSession, resolveExercise, sessionStatus, summarize,
+  AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, fallbackExercise, nextDayKey, plannedMinutes, planSession, resolveExercise, sessionStatus, summarize, visitExtras,
 } from "./session.mjs";
 import { adherence, bodyweightLookup, dailyMean, effectiveLoad, ewma, prs } from "./analytics.mjs";
 
@@ -777,7 +777,7 @@ export function sessionModel({ plan, sets, ui }) {
         s.exerciseId !== p.exerciseId || s.reps < s.plannedReps ||
         (s.rir != null && s.prescription?.rirReported !== false && s.rir < (s.prescription?.targetRir ?? p.sets[s.setIndex]?.rir ?? 0))
       ));
-      const rows = buildRows(p, slotSets, { extra: ui?.extra?.[p.slotId] ?? (offer ? 1 : 0), skipped });
+      const rows = buildRows(p, slotSets, { extra: ui?.extra?.[p.slotId] ?? (offer ? visitExtras(p) : 0), skipped });
       const want = p.sets.filter((s) => s.kind !== "warmup").length;
       const got = slotSets.filter((s) => s.kind !== "warmup").length;
       done += Math.min(want, got);
@@ -1223,25 +1223,40 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
   if (targetMinutes == null || !Number.isSafeInteger(targetMinutes) || targetMinutes <= 0) return plan;
   const visit = { ...plan, targetMinutes };
   if (plan.estimatedMinutes <= targetMinutes) {
-    if (plan.deload || plan.estimatedMinutes === targetMinutes) return visit;
-    const added = new Set();
-    visit.exercises = plan.exercises.slice();
+    if (targetMinutes <= 60 || plan.deload || plan.estimatedMinutes === targetMinutes) return visit;
+    // Spread the first round across exercises before adding a second round.
+    // A new exercise can offer a single optional row, never a second one.
+    const seen = new Set();
+    const first = [], second = [];
     for (const [i, p] of plan.exercises.entries()) {
-      if (added.size >= 3) break;
       const ex = catalog.exerciseById(p.exerciseId);
       const state = states[p.exerciseId];
       if (!ex || ex.lowerBackLoad !== "low" || ex.pattern === "neck" || unitOf(ex) !== "reps"
-        || p.calibration || p.superset || added.has(p.exerciseId) || p.exerciseId !== p.programExerciseId
-        || !state?.lastAt || state.fails || holdOf(state, now) || calendarDaysBetween(state.lastAt, toMs(now)) > 14
-        || !["progressed", "held"].includes(state.lastOutcome)) continue;
+        || p.superset || seen.has(p.exerciseId) || p.exerciseId !== p.programExerciseId
+        || state?.fails || holdOf(state, now)) continue;
+      if (state?.lastAt && (calendarDaysBetween(state.lastAt, toMs(now)) > 14
+        || !["progressed", "held"].includes(state.lastOutcome))) continue;
       const work = p.sets.filter((s) => s.kind === "working");
       if (!work.length || work.length >= 5 || (work.at(-1)?.rir ?? 0) < 1) continue;
-      visit.exercises[i] = { ...p, visitExtra: true };
+      seen.add(p.exerciseId);
+      first.push(i);
+      if (state?.lastAt && !p.calibration && work.length < 4) second.push(i);
+    }
+    // Reserve half the available volume for the longest visit. Never add
+    // required work, shorten a rest, or manufacture volume to fill a clock.
+    const capacity = Math.min(6, first.length + second.length);
+    const limit = targetMinutes >= 120 ? capacity : Math.ceil(capacity / 2);
+    visit.exercises = plan.exercises.slice();
+    let count = 0;
+    for (const i of [...first, ...second]) {
+      if (count >= limit) break;
+      const p = visit.exercises[i];
+      visit.exercises[i] = { ...p, visitExtra: p.visitExtra ? 2 : 1 };
       const minutes = plannedMinutes(visit.exercises, visit.finisher, catalog);
       if (minutes > targetMinutes) visit.exercises[i] = p;
       else {
         visit.estimatedMinutes = minutes;
-        added.add(p.exerciseId);
+        count++;
       }
     }
     return visit;
@@ -1577,8 +1592,9 @@ export function prescriptionText(planned, exercise, lang) {
   const first = work[0];
   if (!first) return "";
   const hint = setHint(exercise, lang);
-  const extra = planned.visitExtra ? (lang === "ru" ? " + 1 по желанию" : " + 1 optional") : "";
-  return `${setText({ kg: first.weightKg, reps: first.reps }, exercise, lang)} · ${setsWord(work.length, lang)}${extra}${hint ? ` · ${hint}` : ""}`;
+  const additional = visitExtras(planned);
+  const extra = additional ? (lang === "ru" ? ` (${additional} по желанию)` : ` (${additional} optional)`) : "";
+  return `${setText({ kg: first.weightKg, reps: first.reps }, exercise, lang)} · ${setsWord(work.length + additional, lang)}${extra}${hint ? ` · ${hint}` : ""}`;
 }
 
 /** Unit label for the reps stepper. @param {Exercise | null | undefined} exercise @param {Lang} lang */

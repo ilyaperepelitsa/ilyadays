@@ -281,8 +281,8 @@ export type PlannedExercise = {
   sets: SetPrescription[];
   restSec: number;
   calibration?: boolean;
-  /** Offer an optional added set for this visit, outside the progression baseline. */
-  visitExtra?: boolean;
+  /** Removable visit rows outside the progression baseline. Older frozen plans used true for one. */
+  visitExtra?: boolean | 1 | 2;
   repRange?: [number, number];
   loadStep?: number;
   superset?: string;

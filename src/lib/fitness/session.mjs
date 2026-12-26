@@ -355,6 +355,11 @@ function startingState({ program, slot, exercise, range, states, gym, bodyweight
   return { state: onGrid(state, exercise, gym), notes, gap, gapReset };
 }
 
+/** @param {Pick<PlannedExercise, "visitExtra">} exercise */
+export function visitExtras({ visitExtra }) {
+  return visitExtra === 2 ? 2 : visitExtra ? 1 : 0;
+}
+
 /** @param {PlannedExercise[]} exercises @param {Text2 | undefined} finisher @param {Catalog} catalog */
 export function plannedMinutes(exercises, finisher, catalog = DEFAULT_CATALOG) {
   let sec = WARMUP.minutes * 60;
@@ -364,7 +369,7 @@ export function plannedMinutes(exercises, finisher, catalog = DEFAULT_CATALOG) {
     const warm = p.sets.length - working.length;
     const reps = working[0]?.reps ?? 10;
     const setSec = unit === "reps" ? RULES.minutes.setSec : unit === "meters" ? reps * 1.2 + 20 : reps + 15;
-    const count = working.length + (p.visitExtra ? 1 : 0);
+    const count = working.length + visitExtras(p);
     sec += warm * RULES.minutes.rampSetSec + count * setSec + Math.max(0, count - 1) * p.restSec + RULES.minutes.transitionSec;
   }
   sec += finisherMinutes(finisher) * 60;

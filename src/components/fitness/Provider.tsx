@@ -141,7 +141,7 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       lastError: status.lastError,
       ensureProfile,
       accountEpoch: account.epoch,
-      visitMinutes: writable && !mismatch ? visitMinutes : null,
+      visitMinutes: writable && !mismatch ? visitMinutes ?? 60 : null,
       setVisitMinutes,
     }),
     [mismatch, snapshot, store, status.mode, status.online, status.lastError, auth, ensureProfile, account.epoch, writable, visitMinutes],

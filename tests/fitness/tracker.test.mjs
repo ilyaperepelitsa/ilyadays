@@ -362,6 +362,24 @@ describe('rest timer and elapsed time', () => {
 });
 
 describe('visit duration', () => {
+  it('gives distinct row counts for each slider stop on every fresh owner day', () => {
+    const { snap, program } = world();
+    for (const [dayKey, expected] of Object.entries({ A: [6, 16, 18, 19], B: [11, 15, 16, 17], C: [11, 16, 18, 20] })) {
+      const full = T.nextAfter(snap, program, START, { dayKey }).plan;
+      const before = structuredClone(full);
+      const counts = [30, 60, 90, 120].map(minutes => {
+        const plan = T.visitPlan(full, minutes, {}, START);
+        const { blocks } = T.sessionModel({ plan: JSON.parse(JSON.stringify(plan)), sets: [] });
+        const exercises = blocks.flatMap(b => b.exercises);
+        assert.ok(exercises.every(e => e.working.filter(r => r.added).length <= 1));
+        assert.ok(plan.estimatedMinutes <= minutes);
+        return exercises.reduce((sum, e) => sum + e.working.length, 0);
+      });
+      assert.deepEqual(counts, expected);
+      assert.deepEqual(full, before);
+    }
+  });
+
   it('fits complete blocks, keeping the warm-up, rest and targets, without modifying the program or full plan', () => {
     const { snap, program } = world();
     const full = T.nextAfter(snap, program, START).plan;
@@ -442,7 +460,16 @@ describe('visit duration', () => {
     const swap = T.swapInSession(long, 'A1', 'dumbbell-bench-press', {});
     assert.equal(swap.exercises[0].visitExtra, undefined);
     assert.ok(T.visitPlan(established, full.estimatedMinutes + 1, states, START).estimatedMinutes <= full.estimatedMinutes + 1);
-    for (const plan of [full, { ...established, deload: true }]) {
+    const extended = T.visitPlan(established, 120, states, START);
+    assert.deepEqual(extended.exercises.map(p => p.visitExtra ?? 0), [1, 2, 0, 0, 2, 0]);
+    const second = extended.exercises[1];
+    assert.match(T.prescriptionText(second, exerciseById(second.exerciseId), 'en'), /4 sets \(2 optional\)/);
+    assert.match(T.prescriptionText(second, exerciseById(second.exerciseId), 'ru'), /4 подхода \(2 по желанию\)/);
+    assert.equal(model(extended).blocks[1].exercises[0].working.filter(r => r.added).length, 2);
+    assert.deepEqual(T.plannedCounts(model(extended)), T.plannedCounts(model(full)));
+    const old = { ...extended, exercises: [{ ...second, visitExtra: true }] };
+    assert.equal(model(old).blocks[0].exercises[0].working.filter(r => r.added).length, 1);
+    for (const plan of [{ ...full, deload: true }, { ...established, deload: true }]) {
       assert.ok(!T.visitPlan(plan, 90, states, START).exercises.some(p => p.visitExtra));
     }
     states['machine-chest-press'].holdUntil = at(1440);

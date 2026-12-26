@@ -1,49 +1,95 @@
+import { useId } from "react";
 import { useRouter } from "next/navigation";
 import type { Lang, PlannedSession, Program, Readiness } from "@/lib/fitness/types";
+import { visitExtras } from "@/lib/fitness/session.mjs";
 import { localPath } from "@/lib/i18n";
 import { fmtDate, fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import {
-  activeSession, autoClosedNotice, bodyweightRow, exerciseName, type nextAfter, planSettings, safetyInfo, startSession,
+  activeSession, autoClosedNotice, bodyweightRow, exerciseName, type nextAfter, planSettings, safetyInfo, setsWord, startSession, visitPlan,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
 import { markSeen, useSeen } from "./hooks";
 import { useTapShield } from "./tapShield";
 
-const DURATIONS = [...Array.from({ length: 23 }, (_, i) => 10 + i * 5), 135, 150, 165, 180];
+const DURATIONS = [30, 60, 90, 120];
+
+function setCounts(plan: PlannedSession) {
+  return new Map(plan.exercises.map((p) => [
+    p.slotId, p.sets.filter((s) => s.kind !== "warmup").length + visitExtras(p),
+  ]));
+}
 
 export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedSession; plan: PlannedSession }) {
   const { setVisitMinutes } = useFitness();
-  const target = plan.targetMinutes;
-  const extras = plan.exercises.filter((p) => p.visitExtra).map((p) => p.slotId);
+  const id = useId();
+  const target = plan.targetMinutes ?? 60;
+  const min = pick(lang, "min", "мин");
+  const value = `${target} ${min}`;
+  const current = setCounts(plan);
+  const total = [...current.values()].reduce((sum, n) => sum + n, 0);
+  const extras = plan.exercises.reduce((sum, p) => sum + visitExtras(p), 0);
+  const changes = new Map<number, string[]>();
+  const standard = target === 60 ? plan : visitPlan(full, 60);
+  if (target !== 60) {
+    const base = setCounts(standard);
+    for (const p of full.exercises) {
+      const count = current.get(p.slotId) ?? 0;
+      const before = base.get(p.slotId) ?? 0;
+      if (!before && !count) continue;
+      const delta = count - before;
+      const names = changes.get(delta) ?? [];
+      names.push(exerciseName(p.exerciseId, lang));
+      changes.set(delta, names);
+    }
+  }
+  const groups = [...changes.entries()].sort(([a], [b]) => Math.abs(b) - Math.abs(a));
   const omitted = full.exercises.slice(plan.exercises.length).map((p) => exerciseName(p.exerciseId, lang));
   if (full.finisher && !plan.finisher) omitted.push(pick(lang, "Finisher", "Финишер"));
-  const min = pick(lang, "min", "мин");
+
   return (
     <div className="trk-duration">
-      <label>
-        <span>{pick(lang, "Target session time", "Время тренировки")}</span>
-        <select data-testid="target-minutes" value={target ?? ""}
-          onChange={(e) => setVisitMinutes(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">{pick(lang, "Full plan", "Весь план")}</option>
-          {DURATIONS.map((n) => <option key={n} value={n}>{n} {min}</option>)}
-        </select>
+      <label htmlFor={id}>
+        {pick(lang, "Target session time", "Время тренировки")}
+        <strong className="fit-num" aria-hidden="true">{value}</strong>
       </label>
-      <div className="trk-note" role="status" aria-atomic="true">
-        {target != null && (
-          plan.estimatedMinutes > target
-            ? pick(lang, `The first block needs about ${plan.estimatedMinutes} min including warm-up. Allow more time.`,
-              `На первый блок с разминкой нужно около ${plan.estimatedMinutes} мин. Запланируйте больше времени.`)
-            : pick(lang, `This visit only · ~${plan.estimatedMinutes} min with warm-up · ${plan.exercises.length} of ${full.exercises.length} exercises`,
-              `Только сегодня · ~${plan.estimatedMinutes} мин с разминкой · упражнений ${plan.exercises.length} из ${full.exercises.length}`)
+      <input id={id} type="range" data-testid="target-minutes" min={30} max={120} step={30}
+        value={target} aria-valuetext={value} onChange={(e) => setVisitMinutes(e.target.valueAsNumber)} />
+      <div className="trk-duration-stops">
+        {DURATIONS.map((n) => (
+          <button key={n} type="button" className="fit-num" aria-label={`${n} ${min}`}
+            aria-pressed={n === target} onClick={() => setVisitMinutes(n)}>{n}</button>
+        ))}
+      </div>
+      <div className="trk-duration-status" role="status" aria-atomic="true" data-testid="visit-changes">
+        <div className="fit-num">
+          <b>{setsWord(total, lang)}</b>
+          {extras > 0 && pick(lang, ` (${extras} optional)`, ` (${extras} по желанию)`)}
+          {` · ~${plan.estimatedMinutes} ${min}`}
+        </div>
+        {plan.estimatedMinutes > target && (
+          <p>{pick(lang, "The first block needs more time with warm-up.", "На первый блок с разминкой нужно больше времени.")}</p>
         )}
-        {target != null && target > full.estimatedMinutes && (
-          <div>{extras.length
-            ? pick(lang, `One optional extra set on ${extras.join(", ")}.`, `По одному дополнительному подходу по желанию — ${extras.join(", ")}.`)
-            : pick(lang, "Full plan fits. No extra sets suggested.", "Весь план помещается. Дополнительных подходов нет.")}</div>
+        {target !== 60 && (
+          <>
+            <p>{pick(lang, "Compared with 60 min", "По сравнению с 60 мин")}</p>
+            {groups.map(([delta, names]) => (
+              <div className="trk-duration-delta" key={delta} data-delta={delta}>
+                <b>{delta === 0 ? pick(lang, "Same", "Без изменений")
+                  : (delta > 0 ? "+" : "−") + setsWord(Math.abs(delta), lang)}</b>
+                <span>{names.join(", ")}</span>
+              </div>
+            ))}
+            {Boolean(standard.finisher) !== Boolean(plan.finisher) && (
+              <p>{plan.finisher ? pick(lang, "Finisher included", "С финишером") : pick(lang, "Finisher left out", "Без финишера")}</p>
+            )}
+            {target > 60 && !extras && (
+              <p>{pick(lang, "No extra sets fit the remaining time and training limits.", "С учётом времени и ограничений дополнительные подходы не предложены.")}</p>
+            )}
+          </>
         )}
       </div>
-      {omitted.length > 0 && (
+      {target === 60 && omitted.length > 0 && (
         <details className="trk-note">
           <summary>{pick(lang, "Left out this visit", "Пропустим сегодня")} ({omitted.length})</summary>
           {omitted.join(" · ")}

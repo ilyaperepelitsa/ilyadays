@@ -207,8 +207,10 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       setOpenRows((o) => ({ ...o, [row.key]: !(o[row.key] ?? row.key === currentKey) }));
     },
     removeAdded(slotId) {
-      const floor = exerciseOfSlot(slotId)?.addedLogged ?? 0;
-      updateSessionUi(session.id, (u) => ({ ...u, extra: { ...u.extra, [slotId]: Math.max(floor, (u.extra?.[slotId] ?? 0) - 1) } }));
+      const exercise = exerciseOfSlot(slotId);
+      const floor = exercise?.addedLogged ?? 0;
+      const initial = exercise?.working.filter((row) => row.added).length ?? 0;
+      updateSessionUi(session.id, (u) => ({ ...u, extra: { ...u.extra, [slotId]: Math.max(floor, (u.extra?.[slotId] ?? initial) - 1) } }));
     },
     skip(slotId, skip) {
       updateSessionUi(session.id, (u) => ({ ...u, skipped: { ...u.skipped, [slotId]: skip } }));
