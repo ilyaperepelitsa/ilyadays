@@ -40,8 +40,10 @@
 .trk-days { margin: 12px 0 4px; }
 .trk-duration { margin-top: 10px; }
 .trk-duration label { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; font-weight:600; }
+.trk-duration label span { flex:1 1 7rem; }
 .trk-duration select {
-  min-height:44px; min-width:7.5rem; max-width:100%; padding:6px 10px;
+  /* WebKit's native select overrides min-height alone. */
+  height:max(44px, 2.75rem); min-width:7rem; max-width:100%; padding:6px 10px;
   color:var(--ink); background:var(--surface-2); border:1px solid var(--line);
   border-radius:10px; font:inherit; font-size:1rem; cursor:pointer;
 }
@@ -49,6 +51,9 @@
 .trk-duration .trk-note:empty { margin:0; }
 .trk-duration summary { min-height:44px; padding-block:10px; color:var(--ink); cursor:pointer; }
 .fit-seg.trk-days button { min-width: 56px; text-align: center; font-weight: 700; }
+@media (max-width: 380px) {
+  .fit-seg.trk-days button { min-width: 48px; padding-inline: 8px; }
+}
 .trk-day-next { font-weight: 500; color: var(--muted); }
 .trk-plan-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
 .trk-plan-list li {
