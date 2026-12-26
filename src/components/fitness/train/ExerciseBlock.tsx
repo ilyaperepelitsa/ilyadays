@@ -17,7 +17,7 @@ import { SetRow, type Draft, type RowActions } from "./SetRow";
 
 export type BlockActions = RowActions & {
   addSet: (slotId: string) => void;
-  openSwap: (slotId: string) => void;
+  openSwap: (slotId: string, pointer: boolean) => void;
   toggleWarmups: (slotId: string, open: boolean) => void;
   toggleTechnique: (slotId: string) => void;
 };
@@ -79,11 +79,8 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
   const order = (n: number): CSSProperties | undefined => (inSuperset ? { order: n } : undefined);
   const warmOpen = view.warmOpen[p.slotId] ?? (p.slotId === view.firstSlotId || e.warmups.some((r) => r.key === view.currentKey));
   const techOpen = Boolean(view.techOpen[p.slotId]);
-  const plannedWork = p.sets.filter((s) => s.kind !== "warmup").length;
   const loggedWork = e.working.filter((r) => r.logged).length + e.history.filter((r) => r.kind !== "warmup").length;
-  const doneWork = Math.min(loggedWork, plannedWork);
-  const extra = loggedWork - doneWork;
-  const extraLabel = extra ? pick(lang, `, plus ${extra} extra`, `, дополнительно ${extra}`) : "";
+  const visibleWork = loggedWork + e.working.filter((r) => r.state === "planned").length;
   const warmDone = e.warmups.filter((r) => r.logged).length;
   const isOpen = (row: Row) => view.openRows[row.key] ?? row.key === view.currentKey;
   const row = (r: Row, label: string, style?: CSSProperties) => (
@@ -122,8 +119,8 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
           <h3>
             <Link prefetch={false} href={localPath(lang, `/fitness/exercises/${p.exerciseId}`)}>{name}</Link>
           </h3>
-          <span className="trk-count fit-num" role="img" aria-label={pick(lang, `${doneWork} of ${plannedWork} working sets`, `${doneWork} из ${plannedWork} рабочих подходов`) + extraLabel}>
-            {doneWork}/{plannedWork}{extra ? ` +${extra}` : ""}
+          <span className="trk-count fit-num" role="img" aria-label={pick(lang, `${loggedWork} of ${visibleWork} working sets`, `${loggedWork} из ${visibleWork} рабочих подходов`)}>
+            {loggedWork}/{visibleWork}
           </span>
         </div>
         <Link className="trk-history" data-testid="set-history" prefetch={false} href={localPath(lang, `/fitness/progress?exercise=${encodeURIComponent(p.exerciseId)}#workouts`)}>
@@ -157,7 +154,7 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
           </button>
           {!view.readOnly ? (
             <>
-              <button type="button" className="trk-act" data-testid="swap-open" disabled={e.skipped} onClick={() => actions.openSwap(p.slotId)}>
+              <button type="button" className="trk-act" data-testid="swap-open" disabled={e.skipped} onClick={(event) => actions.openSwap(p.slotId, event.detail > 0)}>
                 <span className="trk-act-icon" aria-hidden="true">⇄ </span>{pick(lang, "Swap", "Замена")}
               </button>
               <button type="button" className="trk-act" aria-pressed={e.skipped}

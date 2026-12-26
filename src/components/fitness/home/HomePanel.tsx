@@ -12,13 +12,13 @@ import { localPath } from "@/lib/i18n";
 import { fmtDate, fmtKg, fmtTime, kgLabel, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
-  activePlan, activeSession, blocksOf, bodyweightTrend, completion, dayOf, exerciseName, focusText, holdOf, holdText,
-  lastSessionInfo, nextAfter, prescriptionText, programOf, setsOfSession, visitPlan, weekStatus,
+  activePlan, activeSession, blocksOf, bodyweightTrend, dayOf, exerciseName, focusText, holdOf, holdText,
+  lastSessionInfo, nextAfter, prescriptionText, programOf, sessionModel, setsOfSession, visitPlan, weekStatus,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
 import { AutoClosedNotice, StartButton, VisitDuration, WorkoutSafety } from "../train/SessionStart";
-import { useClock, useCloseOuts, useProgram } from "../train/hooks";
+import { useClock, useCloseOuts, useProgram, useSessionUi } from "../train/hooks";
 
 export function HomePanel({ lang }: { lang: Lang }) {
   const { snapshot, mode, canWrite, visitMinutes } = useFitness();
@@ -31,11 +31,10 @@ export function HomePanel({ lang }: { lang: Lang }) {
     if (minute == null) return null;
     const active = activeSession(snapshot, minute);
     const activeProgram = active ? programOf(snapshot, active, program) : program;
-    const progress = active ? completion(activePlan({ snapshot, session: active, program: activeProgram }), setsOfSession(snapshot.sets, active.id)) : null;
     return {
       active,
       activeDay: active ? dayOf(activeProgram, active.dayKey) : undefined,
-      progress,
+      activeProgram,
       next: nextAfter(snapshot, program, minute),
       week: weekStatus(snapshot, program.daysPerWeek, minute),
       last: lastSessionInfo(snapshot, minute),
@@ -43,6 +42,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
     };
   }, [snapshot, program, minute]);
 
+  const ui = useSessionUi(canWrite ? data?.active?.id ?? null : null);
   if (mode === "loading" || !data || minute == null) {
     return (
       <div className="fh-panel" aria-busy="true">
@@ -50,8 +50,12 @@ export function HomePanel({ lang }: { lang: Lang }) {
       </div>
     );
   }
-  const { active, activeDay, progress, next: full, week, last, body } = data;
-  const next = { ...full, plan: visitPlan(full.plan, visitMinutes, snapshot.exerciseState, minute) };
+  const { active, activeDay, activeProgram, next: full, week, last, body } = data;
+  const progress = active ? sessionModel({
+    plan: activePlan({ snapshot, session: active, program: activeProgram, swaps: ui.swaps }),
+    sets: setsOfSession(snapshot.sets, active.id), ui,
+  }).progress : null;
+  const next = { ...full, plan: visitPlan(full.plan, visitMinutes, snapshot.exerciseState, minute, undefined, snapshot) };
   const day = dayOf(program, next.dayKey);
   const trainHref = localPath(lang, "/fitness/train");
 
@@ -95,7 +99,6 @@ export function HomePanel({ lang }: { lang: Lang }) {
           {day ? <p className="fit-muted">{focusText(day.focus, lang)}</p> : null}
           {canWrite ? (
             <>
-              <VisitDuration lang={lang} full={full.plan} plan={next.plan} now={minute} />
               <div className="fh-gym">
                 <span>{next.gym ? next.gym.name || pick(lang, "Unnamed gym", "Зал без названия") : pick(lang, "Any gym", "Любой зал")}</span>
                 <Link prefetch={false} className="fh-link" href={trainHref} data-testid="adjust-session">
@@ -103,6 +106,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
                 </Link>
               </div>
               <StartButton lang={lang} program={program} created={created} next={next} />
+              <VisitDuration lang={lang} full={full.plan} plan={next.plan} now={minute} />
               <WorkoutSafety lang={lang} warmup={next.plan.warmup} />
             </>
           ) : (

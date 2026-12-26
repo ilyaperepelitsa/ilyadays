@@ -30,7 +30,7 @@ export function VisitDuration({ lang, full, plan, now }: { lang: Lang; full: Pla
   const total = [...current.values()].reduce((sum, n) => sum + n, 0);
   const extras = plan.exercises.reduce((sum, p) => sum + visitExtras(p), 0);
   const changes = new Map<number, string[]>();
-  const standard = target === 60 ? plan : visitPlan(full, 60);
+  const standard = target === 60 ? plan : visitPlan(full, 60, snapshot.exerciseState, now, undefined, snapshot);
   const timing = strengthTiming(plan, snapshot, now);
   const free = target - timing.minutes;
   const timeDelta = plan.estimatedMinutes - standard.estimatedMinutes;
@@ -76,16 +76,18 @@ export function VisitDuration({ lang, full, plan, now }: { lang: Lang; full: Pla
           <strong>{timing.low === timing.high
             ? pick(lang, `Allow roughly ~${timing.low} min`, `Ориентир — ~${timing.low} мин`)
             : pick(lang, `Allow roughly ${timing.low}–${timing.high} min`, `Ориентир — ${timing.low}–${timing.high} мин`)}</strong>
-          {free > 0 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min unallocated`, ` · в запасе ~${free} мин`)}</span>}
+          {free > 0 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min short`, ` · до цели ~${free} мин`)}</span>}
           <span>{timing.visits === 0 ? pick(lang, "Based on planned rest and station changes. Too few comparable sets yet.",
             "По плановому отдыху и смене тренажёров. Пока мало сопоставимых подходов.")
-            : pick(lang, `~${timing.minutes} min with recent timing and planned rest. Visits sampled — ${timing.visits}. Equipment waits vary.`,
-              `~${timing.minutes} мин по прошлым подходам и плановому отдыху. Тренировок в выборке — ${timing.visits}. Ожидание тренажёров меняется.`)}</span>
+            : pick(lang, `Recent visits used — ${timing.visits}. Set intervals include rest. Equipment waits vary.`,
+              `Учтено тренировок — ${timing.visits}. Интервалы включают отдых. Ожидание тренажёров меняется.`)}</span>
         </p>
-        {target > timing.high && <p>{pick(lang, "The plan may finish early. Extra sets are limited by exercise and recovery.",
-          "План может закончиться раньше. Дополнительные подходы ограничены с учётом упражнений и восстановления.")}</p>}
-        {plan.estimatedMinutes > target && (
-          <p>{pick(lang, "The first block needs more time with warm-up.", "На первый блок с разминкой нужно больше времени.")}</p>
+        {free > 2 && <p data-testid="visit-limit">{plan.deload
+          ? pick(lang, "Deload day. Keep the lighter workload.", "Разгрузочный день. Сохраняем сниженный объём.")
+          : pick(lang, "This day may finish early. Set limits and recovery checks restrict extra work.",
+            "Тренировка может закончиться раньше. Объём ограничен числом подходов и восстановлением.")}</p>}
+        {free < 0 && (
+          <p>{pick(lang, "A little longer to keep full blocks, warm-up and rest.", "Чуть дольше, чтобы сохранить целые блоки, разминку и отдых.")}</p>
         )}
         {target !== 60 && (
           <>
@@ -102,11 +104,11 @@ export function VisitDuration({ lang, full, plan, now }: { lang: Lang; full: Pla
             {target > 60 && !extras && (
               <p>{pick(lang, "No extra sets fit the remaining time and training limits.", "С учётом времени и ограничений дополнительные подходы не предложены.")}</p>
             )}
-            {extras > 0 && (
-              <p>{pick(lang, "Skip optional sets if you can’t keep good form or the planned reps in reserve.",
-                "Пропустите дополнительные подходы, если не получается сохранить технику или нужный запас повторений.")}</p>
-            )}
           </>
+        )}
+        {extras > 0 && (
+          <p>{pick(lang, "Skip extra sets if form slips or you can’t keep the planned reps in reserve.",
+            "Если не удаётся сохранить технику или запас повторений, пропустите дополнительные подходы.")}</p>
         )}
       </div>
       {target === 60 && omitted.length > 0 && (

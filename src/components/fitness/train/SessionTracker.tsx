@@ -106,7 +106,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     updateSessionUi(session.id, (u) => ({ ...u, drafts: change(validDrafts(u.drafts)) }));
   const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
   const [techOpen, setTechOpen] = useState<Record<string, boolean>>({});
-  const [swapSlot, setSwapSlot] = useState<string | null>(null);
+  const [swapSlot, setSwapSlot] = useState<{ id: string; pointer: boolean } | null>(null);
   const [ending, setEnding] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -263,9 +263,9 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     addSet(slotId) {
       addSets([slotId], 1);
     },
-    openSwap(slotId) {
-      shield.arm(); // the sheet's options slide up under the thumb
-      setSwapSlot(slotId);
+    openSwap(slotId, pointer) {
+      if (pointer) shield.arm(true);
+      setSwapSlot({ id: slotId, pointer });
     },
     toggleWarmups(slotId, open) {
       updateSessionUi(session.id, (u) => ({ ...u, warm: { ...u.warm, [slotId]: open } }));
@@ -330,7 +330,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
 
   const extend = (option: (typeof extensions)[number], label: string) => {
     const at = new Date();
-    if (readOnly || !store.canWrite() || store.getSnapshot() !== snapshot || activeSession(snapshot, at)?.id !== session.id) return;
+    if (!option.changes.length || readOnly || !store.canWrite() || store.getSnapshot() !== snapshot || activeSession(snapshot, at)?.id !== session.id) return;
     shield.arm(true);
     store.upsert("sessions", { ...option.session, updatedAt: at.toISOString() });
     setNotice(label);
@@ -349,7 +349,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     }),
     [plan, program, snapshot, gym, session.bodyweightKg, session.startedAt, session.plan, sets, ui.swaps],
   );
-  const swapExercise = swapSlot ? exerciseOfSlot(swapSlot) : null;
+  const swapExercise = swapSlot ? exerciseOfSlot(swapSlot.id) : null;
 
   const view: BlockView = {
     currentKey,
@@ -463,6 +463,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         <>
           <SwapSheet
             lang={lang}
+            arming={!!swapSlot?.pointer && shield.holding}
             planned={swapExercise?.planned ?? null}
             ctx={swapCtx}
             onPick={pickSwap}
@@ -475,8 +476,8 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
           <EndSheet
             lang={lang}
             open={ending != null}
-            done={model.completion.done}
-            total={model.completion.total}
+            done={model.progress.done}
+            total={model.progress.total}
             skipped={model.blocks.flatMap(b => b.exercises).filter(e => e.skipped).map(e => exerciseName(e.planned.exerciseId, lang))}
             minutes={minutes}
             hasWalk={Boolean(walk?.endedAt)}

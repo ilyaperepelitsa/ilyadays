@@ -365,6 +365,9 @@ def test_logging_works_when_the_fitness_tables_are_missing(phone, fake_backend, 
     expect(page.locator(LOGGED)).to_have_count(len(logged))
     shots(page, "after-reload")
 
+    # The time-aware default may include a removable extra before the next exercise.
+    if current_set(page)["kind"] == "backoff":
+        tid(page, "remove-set").tap()
     # the machine of the next exercise is taken: swap it for today
     slot = current_set(page)["slot"]
     target = card(page, slot)

@@ -54,7 +54,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
     () => nextAfter(snapshot, program, now, { dayKey: dayChoice, bodyweightKg: bwValid ? bwKg : null }),
     [snapshot, program, now, dayChoice, bwValid, bwKg],
   );
-  const plan = visitPlan(full.plan, visitMinutes, snapshot.exerciseState, now);
+  const plan = visitPlan(full.plan, visitMinutes, snapshot.exerciseState, now, undefined, snapshot);
   const next = { ...full, plan };
   const day = dayOf(program, next.dayKey);
   const gyms = Object.values(snapshot.gyms).sort((a, b) => a.name.localeCompare(b.name));

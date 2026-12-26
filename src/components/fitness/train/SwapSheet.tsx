@@ -27,7 +27,8 @@ export type SwapContext = {
   swaps: Record<string, string>;
 };
 
-export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
+export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming }: {
+  arming: boolean;
   lang: Lang;
   /** The slot being swapped; null = closed */
   planned: PlannedExercise | null;
@@ -82,11 +83,11 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
     <Sheet open={planned != null} onClose={close} labelledBy={titleId} className="trk-swap">
       {planned ? (
         <>
-          <h2 id={titleId} className="trk-sheet-title">
+          <h2 id={titleId} className="trk-sheet-title" tabIndex={-1}>
             {pick(lang, `Swap ${exerciseName(planned.exerciseId, lang)}`, `Замена: ${exerciseName(planned.exerciseId, lang)}`)}
           </h2>
           {onSkip && (
-            <button type="button" className="fit-button quiet trk-swap-skip" data-testid="swap-skip" onClick={() => {
+            <button type="button" disabled={arming} className="fit-button quiet trk-swap-skip" data-testid="swap-skip" onClick={() => {
               setRemember(false);
               onSkip(planned.slotId);
             }}>
@@ -104,7 +105,7 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
               <ul className="trk-options">
                 {options.map((o) => (
                   <li key={o.id}>
-                    <button type="button" className="trk-option" data-testid="swap-option" data-exercise-id={o.id} onClick={() => {
+                    <button type="button" disabled={arming} className="trk-option" data-testid="swap-option" data-exercise-id={o.id} onClick={() => {
                       setRemember(false);
                       onPick(planned.slotId, o.id, remember);
                     }}>

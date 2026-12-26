@@ -52,8 +52,7 @@ export function SessionBar({ lang, session, sets, model, rest, restTimer, readOn
     }
   }, [countdown, expired]);
 
-  const total = model.completion.total;
-  const done = model.completion.done;
+  const { done, total } = model.progress;
   const secs = now == null ? 0 : elapsed(session, now, sets);
 
   const elapsedLabel = pick(lang, `Strength time · ${fmtClock(secs)}`, `Силовая · ${fmtClock(secs)}`);

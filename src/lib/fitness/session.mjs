@@ -363,7 +363,7 @@ export function visitExtras({ visitExtra }) {
 /** The strength budget includes warm-up, lifting, rest and transitions.
  * Finishers always have their own clock.
  * @param {PlannedExercise[]} exercises @param {Catalog} catalog */
-export function plannedMinutes(exercises, catalog = DEFAULT_CATALOG) {
+export function plannedSeconds(exercises, catalog = DEFAULT_CATALOG) {
   let sec = WARMUP.minutes * 60;
   for (const p of exercises) {
     const unit = unitOf(catalog.exerciseById(p.exerciseId));
@@ -374,7 +374,12 @@ export function plannedMinutes(exercises, catalog = DEFAULT_CATALOG) {
     const count = working.length + visitExtras(p);
     sec += warm * RULES.minutes.rampSetSec + count * setSec + Math.max(0, count - 1) * p.restSec + RULES.minutes.transitionSec;
   }
-  return Math.round(sec / 60);
+  return sec;
+}
+
+/** @param {PlannedExercise[]} exercises @param {Catalog} catalog */
+export function plannedMinutes(exercises, catalog = DEFAULT_CATALOG) {
+  return Math.round(plannedSeconds(exercises, catalog) / 60);
 }
 
 /** Effective kg for comparing load steps across variants (the 80 kg reference when no body weight is known). @param {number} kg @param {Exercise} e @param {number | null} bw */
