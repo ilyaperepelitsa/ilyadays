@@ -10,7 +10,7 @@ import { fmtClock, pick } from "@/lib/fitness/i18n";
 import { REST_OVERRUN_SEC, elapsed, restWindow, type SessionModel } from "@/lib/fitness/tracker.mjs";
 import { buzz, useClock, type RestUi } from "./hooks";
 
-export function SessionBar({ lang, session, model, rest, restTimer, readOnly, onAdjust, onDismiss, onEnd }: {
+export function SessionBar({ lang, session, model, rest, restTimer, readOnly, onAdjust, onDismiss, onEnd, children, onWalk }: {
   lang: Lang;
   session: Session;
   model: SessionModel;
@@ -22,8 +22,12 @@ export function SessionBar({ lang, session, model, rest, restTimer, readOnly, on
   onAdjust: (setId: string, deltaSec: number) => void;
   onDismiss: (setId: string) => void;
   onEnd: () => void;
+  children?: React.ReactNode;
+  onWalk: () => void;
 }) {
   const now = useClock(1000);
+  const walk = session.plan?.inclineWalk;
+  const walking = walk?.startedAt && !walk.endedAt;
   const last = model.lastSet;
   const mine = rest && last && rest.setId === last.id ? rest : null;
   const win = restTimer && !readOnly ? restWindow({ model, adjustSec: mine?.adjust ?? 0 }) : null;
@@ -64,6 +68,7 @@ export function SessionBar({ lang, session, model, rest, restTimer, readOnly, on
 
   return (
     <div className={`trk-bar is-session${resting ? " has-rest" : ""}`} role="region" aria-label={pick(lang, "Session controls", "Управление тренировкой")}>
+      {children}
       <div className="trk-bar-row">
         {visible && win ? (
           <div className={`trk-rest${expired ? " is-over" : ""}`} data-testid="rest-timer" data-ends-at={new Date(win.endsAt).toISOString()}>
@@ -85,6 +90,12 @@ export function SessionBar({ lang, session, model, rest, restTimer, readOnly, on
             <span className="sr-only" aria-live="polite">{expired ? pick(lang, "Rest over: next set.", "Отдых окончен: следующий подход.") : ""}</span>
           </div>
         ) : stats}
+        {!readOnly && session.plan && !visible && (
+          <button type="button" className="trk-chip trk-walk-jump" onClick={onWalk} data-testid="walk-jump"
+            aria-label={pick(lang, "Incline walk", "Ходьба под наклоном")}>
+            {walking && now ? fmtClock((now - Date.parse(walk.startedAt!)) / 1000) : pick(lang, "Walk", "Ходьба")}
+          </button>
+        )}
         {!readOnly ? (
           <button type="button" className={`fit-button trk-end-button${model.complete ? "" : " quiet"}`} data-testid="end-session" onClick={onEnd}>
             {model.complete ? pick(lang, "Finish", "Закончить") : pick(lang, "End", "Завершить")}

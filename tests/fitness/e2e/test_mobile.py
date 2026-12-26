@@ -139,14 +139,18 @@ def test_visit_duration_preview_start_resume(phone, fake_backend, base_url, pref
     target.press("ArrowRight")
     expect(target).to_have_value("90")
     expect(changes).to_contain_text("22")
+    expect(changes).to_contain_text("~90")
+    expect(tid(page, "visit-split")).to_contain_text("16")
+    tid(page, "include-walk").uncheck()
     expect(changes).to_contain_text("~74")
     expect(tid(page, "visit-free")).to_contain_text("~16")
+    tid(page, "include-walk").check()
     expect(changes.locator('[data-delta="1"]')).to_contain_text("+1")
     expect(changes.locator('[data-delta="0"]')).to_contain_text("Без изменений" if prefix else "Same")
     target.press("End")
     expect(target).to_have_value("120")
     expect(changes).to_contain_text("27")
-    expect(tid(page, "visit-free")).to_contain_text("~34")
+    expect(tid(page, "visit-split")).to_contain_text("34")
     expect(changes.locator('[data-delta="3"]')).to_contain_text("+3")
     target.press("Home")
     expect(target).to_have_value("30")
@@ -254,6 +258,81 @@ def test_extend_after_the_last_set_then_finish(phone, fake_backend, base_url):
     tid(page, "end-confirm").press("Enter")
     expect(tid(page, "session")).to_have_count(0)
     assert stored(page, "sessions")[sid]["status"] == "finished"
+    probe.assert_clean()
+
+
+def test_decide_on_more_sets_at_end_of_exercise(phone, fake_backend, base_url):
+    page, probe = phone
+    page.goto(base_url + "/fitness/train")
+    page.locator(".trk-duration-stops button").first.tap()
+    tid(page, "start-session").tap()
+    expect(tid(page, "set-done")).to_be_enabled()
+    for _ in range(10):
+        log_current(page)
+        if tid(page, "more-sets").count():
+            break
+    expect(tid(page, "more-sets")).to_contain_text("Chest press")
+    no_horizontal_scroll(page)
+    prior = stored(page, "sets")
+    tid(page, "more-2").press("Enter")
+    expect(tid(page, "more-sets")).to_have_count(0)
+    first = tid(page, "exercise-card").first
+    expect(first.locator('[data-kind="backoff"]')).to_have_count(2)
+    expect(tid(first, "set-done")).to_be_enabled()
+    page.reload()
+    expect(first.locator('[data-kind="backoff"]')).to_have_count(2)
+    assert stored(page, "sets") == prior
+    probe.assert_clean()
+
+
+@pytest.mark.parametrize("prefix", ["", "/ru"])
+def test_walk_controls_persist_through_reload_and_history(phone, fake_backend, base_url, prefix):
+    page, probe = phone
+    page.emulate_media(color_scheme="dark" if prefix else "light", reduced_motion="reduce")
+    page.goto(base_url + prefix + "/fitness/train")
+    page.locator(".trk-duration-stops button").nth(2).tap()
+    tid(page, "start-session").tap()
+    expect(tid(page, "set-done")).to_be_enabled()
+    sid = tid(page, "session").get_attribute("data-session-id")
+    tid(page, "walk-jump").tap()
+    expect(tid(page, "walk-card")).to_contain_text("16")
+    tid(page, "walk-start").tap()
+    expect(tid(page, "walk-stop")).to_be_visible()
+    page.reload()
+    tid(page, "end-session").press("Enter")
+    expect(tid(page, "end-confirm")).to_contain_text("ходьбе" if prefix else "Return to walk")
+    tid(page, "end-confirm").press("Enter")
+    tid(page, "walk-stop").tap()
+    expect(tid(page, "walk-min")).to_be_visible()
+    tid(page, "walk-min").fill("18")
+    tid(page, "walk-sec").fill("75")
+    tid(page, "walk-save").tap()
+    expect(tid(page, "walk-card").get_by_role("alert")).to_be_visible()
+    tid(page, "walk-sec").fill("25")
+    tid(page, "walk-incline").fill("6,5")
+    tid(page, "incline-unit").select_option("°" if prefix else "%")
+    tid(page, "walk-speed").fill("4.5")
+    tid(page, "speed-unit").select_option("mph" if prefix else "km/h")
+    tid(page, "walk-kcal").fill("161")
+    no_horizontal_scroll(page)
+    page.reload()
+    expect(tid(page, "walk-kcal")).to_have_value("161")
+    tid(page, "walk-save").tap()
+    expect(tid(page, "walk-stats")).to_contain_text("18:25")
+    log = stored(page, "sessions")[sid]["plan"]["inclineWalk"]
+    assert log["durationSec"] == 1105 and log["machineKcal"] == 161
+    assert log["incline"] == 6.5 and log["inclineUnit"] == ("°" if prefix else "%")
+    assert log["speed"] == 4.5 and log["speedUnit"] == ("mph" if prefix else "km/h")
+    assert not stored(page, "sets")
+    tid(page, "end-session").press("Enter")
+    tid(page, "end-confirm").press("Enter")
+    expect(tid(page, "session-summary")).to_be_visible()
+    expect(tid(page, "walk-stats")).to_contain_text("161")
+    assert stored(page, "sessions")[sid]["status"] == "finished"
+    page.goto(base_url + prefix + "/fitness/progress")
+    tid(page, "workout-log").first.locator("summary").first.tap()
+    expect(tid(page, "walk-stats")).to_contain_text("18:25")
+    no_horizontal_scroll(page)
     probe.assert_clean()
 
 

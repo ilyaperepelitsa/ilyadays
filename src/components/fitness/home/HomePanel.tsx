@@ -13,7 +13,7 @@ import { fmtDate, fmtKg, fmtTime, kgLabel, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   activePlan, activeSession, blocksOf, bodyweightTrend, completion, dayOf, exerciseName, focusText, holdOf, holdText,
-  lastSessionInfo, nextAfter, prescriptionText, programOf, setsOfSession, visitPlan, weekStatus,
+  lastSessionInfo, nextAfter, prescriptionText, programOf, setsOfSession, visitPlan, weekStatus, withVisitWalk,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
@@ -21,7 +21,7 @@ import { AutoClosedNotice, StartButton, VisitDuration, WorkoutSafety } from "../
 import { useClock, useCloseOuts, useProgram } from "../train/hooks";
 
 export function HomePanel({ lang }: { lang: Lang }) {
-  const { snapshot, mode, canWrite, visitMinutes } = useFitness();
+  const { snapshot, mode, canWrite, visitMinutes, includeWalk } = useFitness();
   const status = useStoreStatus();
   const minute = useClock(60_000);
   const { program, created } = useProgram(minute);
@@ -51,7 +51,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
     );
   }
   const { active, activeDay, progress, next: full, week, last, body } = data;
-  const next = { ...full, plan: visitPlan(full.plan, visitMinutes, snapshot.exerciseState, minute) };
+  const next = { ...full, plan: withVisitWalk(visitPlan(full.plan, visitMinutes, snapshot.exerciseState, minute), includeWalk) };
   const day = dayOf(program, next.dayKey);
   const trainHref = localPath(lang, "/fitness/train");
 

@@ -892,10 +892,10 @@ export function elapsed(session, now) {
  */
 const stateStamp = (s) => [s.lastAt ?? "", s.sessions, s.workingKg, s.targetReps, s.lastOutcome, s.fails, s.note?.en ?? ""].join("|");
 
-/** End time: now, or the last set + 5 min when End comes more than 30 min after it. @param {Session} session @param {LoggedSet[]} sets @param {TimeLike} [now] */
+/** End time: allow five minutes after the last activity when End was forgotten. @param {Session} session @param {LoggedSet[]} sets @param {TimeLike} [now] */
 function endTime(session, sets, now) {
   const at = toMs(now);
-  const last = Math.max(0, ...sets.map((s) => timeOf(s.doneAt)));
+  const last = Math.max(timeOf(session.plan?.inclineWalk?.endedAt), ...sets.map((s) => timeOf(s.doneAt)));
   const end = last && at - last > FORGOT_END_MS ? last + END_GRACE_MS : at;
   return new Date(Math.max(end, timeOf(session.startedAt))).toISOString();
 }
@@ -1089,9 +1089,11 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
   const cat = catalog ?? DEFAULT_CATALOG;
   const mine = setsOfSession(sets, session.id);
   const work = mine.filter((s) => s.kind !== "warmup");
+  const walkOnly = !work.length && Boolean(session.plan?.inclineWalk?.endedAt);
   const at = toIso(now);
   /** @type {Session} */
-  const finished = { ...session, status: work.length ? "finished" : "abandoned", endedAt: endTime(session, mine, now), updatedAt: at };
+  const finished = { ...session, status: work.length || walkOnly ? "finished" : "abandoned", endedAt: endTime(session, mine, now), updatedAt: at };
+  if (walkOnly && finished.plan) finished.plan = { ...finished.plan, walkOnly: true };
   const day = dayOf(program, session.dayKey);
   /** @type {Text2} */
   const dayName = day ? { en: day.name.en, ru: day.name.ru } : { en: session.dayKey, ru: session.dayKey };
@@ -1118,7 +1120,11 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
     next: null,
     reopen: { session, endedAt: /** @type {string} */ (finished.endedAt), states: [] },
   };
-  if (!work.length) return { session: finished, states: snapshot.exerciseState, changed: [], outcomes: [], summary, recommendation: null };
+  if (!work.length) {
+    if (walkOnly) summary.minutes = Math.max(Math.round((timeOf(finished.endedAt) - timeOf(session.startedAt)) / 60_000),
+      Math.round((session.plan?.inclineWalk?.durationSec ?? 0) / 60));
+    return { session: finished, states: snapshot.exerciseState, changed: [], outcomes: [], summary, recommendation: null };
+  }
 
   const gym = sessionGym(snapshot, session);
   const settings = planSettings(snapshot, session.bodyweightKg);
@@ -1131,7 +1137,7 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
     states: applied.changed.map((c) => ({ exerciseId: c.exerciseId, before: snapshot.exerciseState[c.exerciseId] ?? null, wrote: stateStamp(c) })),
   };
   const sum = summarize(finished, mine, cat);
-  summary.minutes = sum.minutes;
+  summary.minutes = Math.max(sum.minutes, Math.round((finished.plan?.inclineWalk?.durationSec ?? 0) / 60));
   summary.tonnage = sum.tonnage;
   summary.hardSets = sum.hardSets;
   summary.exercises = sum.perExercise.map((pe) => {
@@ -1288,6 +1294,42 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
   return visit;
 }
 
+/** Keep the programmed finisher separate. Reserve the balance of a long
+ * visit for an optional treadmill block, never extending a walk beyond
+ * the slider's maximum or silently logging any of its minutes.
+ * @param {PlannedSession} plan @param {boolean} include */
+export function withVisitWalk(plan, include) {
+  const target = plan.targetMinutes ?? 0;
+  if (target <= 60 || plan.deload || !plan.exercises.length) return plan;
+  const strength = plan.estimatedMinutes - (plan.walkMinutes ?? 0);
+  const walkMinutes = include ? Math.max(0, Math.min(target, 120) - strength) : 0;
+  return { ...plan, skipWalk: !include, walkMinutes, estimatedMinutes: strength + walkMinutes };
+}
+
+/** Suggest extra sets only after a successful final working row. A
+ * dismissed prompt never blocks the next exercise or the rest timer.
+ * @param {SessionModel} model @param {PlannedSession} plan @param {string | null} dismissed
+ * @param {Record<string, string>} holds */
+export function moreSetsOffer(model, plan, dismissed, holds) {
+  const last = model.lastSet;
+  if (!last || last.kind === "warmup" || last.id === dismissed || plan.deload) return null;
+  const block = model.blocks.find(b => b.exercises.some(e => e.planned.slotId === last.slotId));
+  const exercise = block?.exercises.find(e => e.planned.slotId === last.slotId);
+  if (!block || !exercise || exercise.planned.exerciseId !== last.exerciseId) return null;
+  /** @param {typeof exercise} e */
+  function eligible(e) {
+    if (!e || e.skipped || e.history.length || !e.working.length || holds[e.planned.slotId] || plan.loadChecks?.[e.planned.exerciseId]) return false;
+    const ex = DEFAULT_CATALOG.exerciseById(e.planned.exerciseId);
+    return ex?.lowerBackLoad === "low" && ex.pattern !== "neck" && unitOf(ex) === "reps" &&
+      e.working.every(({ logged }) => logged && logged.reps >= logged.plannedReps &&
+        (logged.rir == null || logged.prescription?.rirReported === false ||
+          logged.rir >= Math.max(1, logged.prescription?.targetRir ?? e.planned.sets[logged.setIndex]?.rir ?? e.planned.sets.at(-1)?.rir ?? 1)));
+  }
+  if (!eligible(exercise)) return null;
+  const round = block.superset && block.exercises.every(eligible) ? block.exercises.map(e => e.planned.slotId) : null;
+  return { id: last.id, slotId: last.slotId, exerciseId: last.exerciseId, round };
+}
+
 /**
  * Preview an extension from the original day's frozen inputs. Only append
  * missing blocks or increase optional counts. Don't recreate a logged set,
@@ -1326,9 +1368,11 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
     return !next || keep.has(p.slotId) || visitExtras(next) <= visitExtras(p) ? p : next;
   });
   exercises.push(...proposal.exercises.slice(prior.length));
-  const prescription = { ...before, exercises, targetMinutes: target };
+  /** @type {PlannedSession} */
+  let prescription = { ...before, exercises, targetMinutes: target };
   if (proposal.finisher) prescription.finisher = proposal.finisher;
-  prescription.estimatedMinutes = plannedMinutes(exercises, prescription.finisher);
+  prescription.estimatedMinutes = plannedMinutes(exercises, prescription.finisher) + (before.walkMinutes ?? 0);
+  if (!session.plan.inclineWalk) prescription = withVisitWalk(prescription, !before.skipWalk);
   const updated = { ...session, plan: { ...session.plan, prescription } };
   const plan = activePlan({ snapshot, session: updated, program, swaps: ui?.swaps });
   const after = sessionModel({ plan, sets, ui });
@@ -1338,6 +1382,7 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   }))).filter(c => c.count > 0);
   return {
     minutes, target, changes, session: updated,
+    walkAdded: (prescription.walkMinutes ?? 0) - (before.walkMinutes ?? 0),
     finisher: Boolean(prescription.finisher && !before.finisher),
   };
 }
@@ -1424,6 +1469,10 @@ export function closeOuts(snapshot, now, opts = {}) {
     const sets = setsOfSession(snapshot.sets, s.id);
     const work = sets.filter((x) => x.kind !== "warmup");
     if (!work.length) {
+      if (s.plan?.inclineWalk?.endedAt) {
+        abandon.push({ ...s, status: "finished", plan: { ...s.plan, walkOnly: true }, updatedAt: iso });
+        continue;
+      }
       abandon.push({ ...s, status: "abandoned", updatedAt: iso });
       continue;
     }

@@ -17,11 +17,12 @@ import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import { newGym, preferForSlot, setPreferred } from "@/lib/fitness/gyms-core.mjs";
 import {
   activePlan, activeSession, adjustSet, dayOf, endSession, exerciseName, extendVisit, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
-  plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, type Row,
+  moreSetsOffer, plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, setsWord, type Row,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { ExerciseBlock, type BlockActions, type BlockView } from "./ExerciseBlock";
 import { EndSheet } from "./EndSheet";
+import { InclineWalk } from "./InclineWalk";
 import { SessionBar } from "./RestTimer";
 import { SessionSummary } from "./SessionSummary";
 import { WorkoutSafety } from "./SessionStart";
@@ -108,6 +109,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   const [swapSlot, setSwapSlot] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
   const [notice, setNotice] = useState("");
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const shield = useTapShield();
   useWakeLock(!readOnly);
 
@@ -126,6 +128,14 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     }
     return out;
   }, [plan, snapshot.exerciseState, session.startedAt]);
+  const walk = session.plan?.inclineWalk;
+  const walking = Boolean(walk?.startedAt && !walk.endedAt);
+  const offer = !readOnly && !walking && !ui.walkDraft ? moreSetsOffer(model, plan, dismissed, holds) : null;
+  const showWalk = () => {
+    const el = document.getElementById("incline-walk");
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+  };
 
   // While a session runs the site header scrolls away with the page and the footer keeps clear of the fixed bar
   // (train.css: [data-session-active]); both come back when the session screen goes.
@@ -178,6 +188,22 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
 
   const exerciseOfSlot = (slotId: string) => model.blocks.flatMap((b) => b.exercises).find((e) => e.planned.slotId === slotId);
   const nowIso = () => new Date().toISOString();
+  const addSets = (slots: string[], count: number) => {
+    if (readOnly || !store.canWrite()) return;
+    updateSessionUi(session.id, (u) => {
+      const extra = { ...u.extra };
+      for (const id of slots) {
+        const exercise = exerciseOfSlot(id);
+        if (!exercise || exercise.skipped) continue;
+        const initial = exercise.working.filter(row => row.added).length;
+        extra[id] = Math.max(extra[id] ?? initial, exercise.addedLogged) + count;
+      }
+      return { ...u, extra };
+    });
+    setDismissed(model.lastSet?.id ?? null);
+    shield.arm(true);
+    setNotice(slots.map(id => `+${setsWord(count, lang)} · ${exerciseName(exerciseOfSlot(id)!.planned.exerciseId, lang)}`).join(", "));
+  };
 
   const actions: BlockActions = {
     done(row: Row) {
@@ -217,10 +243,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       updateSessionUi(session.id, (u) => ({ ...u, skipped: { ...u.skipped, [slotId]: skip } }));
     },
     addSet(slotId) {
-      const exercise = exerciseOfSlot(slotId);
-      const floor = exercise?.addedLogged ?? 0;
-      const initial = exercise?.working.filter((row) => row.added).length ?? 0;
-      updateSessionUi(session.id, (u) => ({ ...u, extra: { ...u.extra, [slotId]: Math.max(u.extra?.[slotId] ?? initial, floor) + 1 } }));
+      addSets([slotId], 1);
     },
     openSwap(slotId) {
       shield.arm(); // the sheet's options slide up under the thumb
@@ -268,6 +291,10 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   const finish = () => {
     setEnding(false);
     if (readOnly) return;
+    if (walking || ui.walkDraft) {
+      requestAnimationFrame(showWalk);
+      return;
+    }
     // the working sets this screen planned per exercise: fewer logged than planned holds (master plan §16, rule 4)
     const result = endSession({ snapshot, session, sets: snapshot.sets, program, now: new Date(), plannedSets: plannedCounts(model) });
     setDrafts(() => ({}));
@@ -374,6 +401,14 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
           <p>{t2(lang, plan.finisher).replace(/^(finisher|finish|финишер|финиш)\s*[·:—–-]\s*/i, "")}</p>
         </div>
       ) : null}
+      {session.plan && <InclineWalk lang={lang} session={session} readOnly={readOnly} draft={ui.walkDraft}
+        onDraft={walkDraft => updateSessionUi(session.id, u => ({ ...u, walkDraft }))}
+        onSave={inclineWalk => {
+          const live = store.getSnapshot().sessions[session.id];
+          if (!store.canWrite() || readOnly || !live?.plan || live.status !== "active" || live.updatedAt !== session.updatedAt) return false;
+          store.upsert("sessions", { ...live, plan: { ...live.plan, inclineWalk }, updatedAt: nowIso() });
+          return true;
+        }} />}
 
       <SessionBar
         lang={lang}
@@ -382,6 +417,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         rest={ui.rest}
         restTimer={snapshot.settings?.restTimer !== false}
         readOnly={readOnly}
+        onWalk={showWalk}
         onAdjust={(setId, delta) =>
           updateSessionUi(session.id, (u) => ({ ...u, rest: { setId, adjust: (u.rest?.setId === setId ? u.rest.adjust : 0) + delta, dismissed: false } }))
         }
@@ -392,7 +428,22 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
           shield.arm(); // "End session" slides up under the thumb
           setEnding(true);
         }}
-      />
+      >
+        {offer && <div className="trk-more" data-testid="more-sets" role="group" aria-labelledby="more-title">
+          <div id="more-title" aria-live="polite">
+            <b>{exerciseName(offer.exerciseId, lang)}</b>{" · "}{pick(lang, "Want more?", "Ещё подходы?")}
+          </div>
+          <div className="trk-more-buttons">
+            <button type="button" className="trk-chip" onClick={() => { shield.arm(); setDismissed(offer.id); }}>
+              {pick(lang, "Done", "Хватит")}
+            </button>
+            {[1, 2].map(n => <button type="button" className="trk-chip" key={n} data-testid={`more-${n}`}
+              onClick={() => addSets([offer.slotId], n)}>+{setsWord(n, lang)}</button>)}
+            {offer.round && <button type="button" className="trk-chip" data-testid="more-round"
+              onClick={() => addSets(offer.round!, 1)}>{pick(lang, "+1 round", "+1 круг")}</button>}
+          </div>
+        </div>}
+      </SessionBar>
 
       {!readOnly ? (
         <>
@@ -413,6 +464,8 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
             done={model.completion.done}
             total={model.completion.total}
             minutes={minutes}
+            hasWalk={Boolean(walk?.endedAt)}
+            walkPending={walking || Boolean(ui.walkDraft)}
             extensions={extensions}
             onExtend={extend}
             onConfirm={finish}

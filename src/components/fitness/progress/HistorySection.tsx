@@ -8,6 +8,7 @@ import type { Lang, LoggedSet, Session } from "@/lib/fitness/types";
 import { deleteWorkout, historyRows } from "@/lib/fitness/workout-history.mjs";
 import { useFitness } from "../Provider";
 import { Sheet } from "../train/Sheet";
+import { WalkStats } from "../train/InclineWalk";
 import { sectionTitle } from "./names";
 import { Empty, exerciseName, groupName, Section } from "./shared";
 import type { ProgressCatalog, ProgressGroup } from "./types";
@@ -110,6 +111,7 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
                 ))}
                 {!machine && finisher?.doneAt ? <p className="trk-finished">✓ {pick(lang, "Finisher", "Финишер")}
                   {finisher.elapsedMs >= 1000 && ` · ${fmtClock(Math.floor(finisher.elapsedMs / 1000))}`}</p> : null}
+                {!machine && session.plan?.inclineWalk?.endedAt && <WalkStats lang={lang} log={session.plan.inclineWalk} />}
                 {canWrite && session.status !== "active" && (
                   <button type="button" className="fit-button quiet fitp-delete" data-testid="delete-session" onClick={() => setRemoving(session)}>
                     {pick(lang, "Delete entire workout", "Удалить тренировку целиком")}

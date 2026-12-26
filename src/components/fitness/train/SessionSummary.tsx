@@ -6,6 +6,7 @@
  * Test hooks: session-summary, session-reopen, summary-done.
  */
 import Link from "next/link";
+import { WalkStats } from "./InclineWalk";
 import type { Lang } from "@/lib/fitness/types";
 import { localPath } from "@/lib/i18n";
 import { fmtDate, fmtKg, kgLabel, pick, t2 } from "@/lib/fitness/i18n";
@@ -31,6 +32,7 @@ export function SessionSummary({ lang, summary, onDone, onReopen }: {
   onReopen?: () => void;
 }) {
   const discarded = summary.status === "abandoned";
+  const walk = summary.reopen?.session.plan?.inclineWalk;
   return (
     <section className="trk-summary" data-testid="session-summary" data-session-id={summary.sessionId}>
       <div className="fit-card">
@@ -54,6 +56,8 @@ export function SessionSummary({ lang, summary, onDone, onReopen }: {
           </dl>
         )}
       </div>
+
+      {walk?.endedAt && <div className="fit-card"><WalkStats log={walk} lang={lang} /></div>}
 
       {summary.prs.length ? (
         <div className="fit-card trk-prs">

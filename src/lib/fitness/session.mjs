@@ -153,7 +153,7 @@ export function nextDayKey(program, sessions, now) {
   if (!days.length) return "";
   const done = sessionList(sessions).filter((s) => {
     const st = sessionStatus(s, now);
-    return st === "finished" || st === "auto_closed";
+    return !s.plan?.walkOnly && (st === "finished" || st === "auto_closed");
   });
   if (!done.length) return days[0].key;
   done.sort((a, b) => toMs(b.startedAt) - toMs(a.startedAt) || (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));

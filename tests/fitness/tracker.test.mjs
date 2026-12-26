@@ -362,6 +362,76 @@ describe('rest timer and elapsed time', () => {
 });
 
 describe('visit duration', () => {
+  it('allocates the remaining minutes explicitly to optional walking, without duplicating the finisher', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    for (const [target, baseline] of [[90, 74], [120, 86]]) {
+      const lifts = T.visitPlan(full, target, {}, START);
+      const combined = T.withVisitWalk(lifts, true);
+      assert.equal(lifts.estimatedMinutes, baseline);
+      assert.equal(combined.walkMinutes, target - baseline);
+      assert.equal(combined.estimatedMinutes, target);
+      assert.deepEqual(combined.finisher, full.finisher);
+      assert.deepEqual(T.withVisitWalk(combined, true), combined);
+      const declined = T.withVisitWalk(combined, false);
+      assert.equal(declined.estimatedMinutes, baseline);
+      assert.deepEqual(declined.exercises, lifts.exercises);
+      for (const prescription of [declined, combined]) {
+        const session = T.startSession({ program, dayKey: 'A', now: START,
+          plan: { version: 1, program, gym: null, states: {}, prescription } });
+        const extension = T.extendVisit({ snapshot: snap, session, minutes: 30 });
+        assert.equal(extension.walkAdded, target === 90 && !prescription.skipWalk ? 18 : 0);
+        session.plan.inclineWalk = { startedAt: at(30) };
+        assert.equal(T.extendVisit({ snapshot: snap, session, minutes: 30 }).walkAdded, 0);
+      }
+    }
+    assert.equal(T.withVisitWalk(T.visitPlan(full, 60), true).walkMinutes, undefined);
+    assert.equal(T.withVisitWalk({ ...full, targetMinutes: 120, deload: true }, true).walkMinutes, undefined);
+  });
+
+  it('offers another set or a full round only after completing the relevant work', () => {
+    const { snap, program } = world();
+    const plan = T.nextAfter(snap, program, START).plan;
+    const sets = [];
+    const offer = (dismissed = null, holds = {}) => T.moreSetsOffer(T.sessionModel({ plan, sets }), plan, dismissed, holds);
+    assert.equal(offer(), null);
+    for (const p of plan.exercises.slice(0, 4)) {
+      for (const [setIndex, s] of p.sets.entries()) {
+        sets.push({ id: String(sets.length), doneAt: at(sets.length), slotId: p.slotId, exerciseId: p.exerciseId, setIndex,
+          kind: s.kind, kg: s.weightKg, reps: s.reps, plannedReps: s.reps, rir: s.rir });
+        if (setIndex < p.sets.length - 1) assert.equal(offer(), null);
+      }
+      assert.equal(offer().slotId, p.slotId);
+      assert.equal(offer(sets.at(-1).id), null);
+      assert.equal(offer(null, { [p.slotId]: at(1440) }), null);
+    }
+    assert.deepEqual(offer().round, ['A3', 'A4']);
+    sets.at(-1).rir = 0;
+    assert.equal(offer(), null);
+    sets.at(-1).rir = 3;
+    sets.at(-1).reps--;
+    assert.equal(offer(), null);
+  });
+
+  it('preserves machine readings and a long walk when a workout ends, with no lifting progress for walks alone', () => {
+    const { snap, program } = world();
+    const prescription = T.nextAfter(snap, program, START).plan;
+    const inclineWalk = { startedAt: at(20), endedAt: at(63), durationSec: 2580, incline: 6.5, inclineUnit: '%', speed: 4.1, speedUnit: 'km/h', machineKcal: 210 };
+    const session = T.startSession({ program, dayKey: 'A', now: START, plan: { version: 1, program, gym: null, states: {}, prescription, inclineWalk } });
+    const end = sets => T.endSession({ snapshot: snap, program, session, sets, now: at(64) });
+    const only = end([]);
+    assert.equal(only.session.status, 'finished');
+    assert.equal(only.session.plan.walkOnly, true);
+    assert.deepEqual(only.changed, []);
+    assert.equal(T.nextAfter(add(snap, 'sessions', only.session), program, at(70)).dayKey, 'A');
+    const p = prescription.exercises[0];
+    const mixed = end([T.logPlannedSet({ session, now: at(5), slotId: p.slotId, exerciseId: p.exerciseId, planned: p.sets.at(-1), index: p.sets.length - 1 })]);
+    assert.deepEqual(mixed.session.plan.inclineWalk, inclineWalk);
+    assert.equal(mixed.session.endedAt, at(64));
+    assert.equal(mixed.summary.minutes, 64);
+    assert.equal(T.nextAfter(add(snap, 'sessions', mixed.session), program, at(70)).dayKey, 'B');
+  });
+
   it('rechecks a stale load after a lighter descending substitute session without editing the baseline', () => {
     const { snap, program } = world();
     const id = 'lat-pulldown';

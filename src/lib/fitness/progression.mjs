@@ -1557,7 +1557,7 @@ export function deloadDue(program, sessions, now) {
   const every = program.deloadEveryWeeks;
   const from = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - every * 7).getTime();
   const done = (Array.isArray(sessions) ? sessions : Object.values(sessions ?? {}))
-    .filter((s) => s.status !== "abandoned" && s.status !== "active")
+    .filter((s) => s.status !== "abandoned" && s.status !== "active" && !s.plan?.walkOnly)
     .map((s) => toMs(s.startedAt))
     .filter((ms) => ms >= from && ms < monday.getTime());
   const enough = done.length >= DELOAD_ATTENDANCE * every * program.daysPerWeek - 1e-9;

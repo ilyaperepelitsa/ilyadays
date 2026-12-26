@@ -2,6 +2,7 @@ import { useId } from "react";
 import { useRouter } from "next/navigation";
 import type { Lang, PlannedSession, Program, Readiness } from "@/lib/fitness/types";
 import { visitExtras } from "@/lib/fitness/session.mjs";
+import { finisherMinutes } from "@/lib/fitness/templates.mjs";
 import { localPath } from "@/lib/i18n";
 import { fmtDate, fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import {
@@ -21,7 +22,7 @@ function setCounts(plan: PlannedSession) {
 }
 
 export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedSession; plan: PlannedSession }) {
-  const { setVisitMinutes } = useFitness();
+  const { setVisitMinutes, includeWalk, setIncludeWalk } = useFitness();
   const id = useId();
   const target = plan.targetMinutes ?? 60;
   const min = pick(lang, "min", "мин");
@@ -32,7 +33,11 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
   const changes = new Map<number, string[]>();
   const standard = target === 60 ? plan : visitPlan(full, 60);
   const free = target - plan.estimatedMinutes;
-  const timeDelta = plan.estimatedMinutes - standard.estimatedMinutes;
+  const walk = plan.walkMinutes ?? 0;
+  const finisher = finisherMinutes(plan.finisher);
+  const strength = plan.estimatedMinutes - walk - finisher;
+  const timeDelta = plan.estimatedMinutes - walk - standard.estimatedMinutes;
+  const offerWalk = target > 60 && !plan.deload && plan.exercises.length > 0 && walk + free > 0;
   if (target !== 60) {
     const base = setCounts(standard);
     for (const p of full.exercises) {
@@ -63,6 +68,13 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
             aria-pressed={n === target} onClick={() => setVisitMinutes(n)}>{n}</button>
         ))}
       </div>
+      {offerWalk && (
+        <label className="trk-walk-choice">
+          <input type="checkbox" data-testid="include-walk" checked={includeWalk} onChange={e => setIncludeWalk(e.target.checked)} />
+          {pick(lang, "Add an optional incline walk", "Добавить ходьбу под наклоном")}
+          <strong>+{walk + free} {min}</strong>
+        </label>
+      )}
       <div className="trk-duration-status" role="status" aria-atomic="true" data-testid="visit-changes">
         <div className="fit-num">
           <b>{setsWord(total, lang)}</b>
@@ -70,6 +82,16 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
           {pick(lang, ` · ~${plan.estimatedMinutes} min planned`, ` · по плану ~${plan.estimatedMinutes} мин`)}
           {free > 0 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min free`, ` · свободно ~${free} мин`)}</span>}
         </div>
+        {offerWalk && <div className="trk-split" data-testid="visit-split">
+          <div className="trk-split-track" aria-hidden="true">
+            {[strength, finisher, walk].map((value, i) => <i key={i} style={{ width: `${100 * value / target}%` }} />)}
+          </div>
+          <div className="trk-split-key">
+            <span>{pick(lang, "Warm-up + lifts", "Разминка и силовая")} <b>{strength} {min}</b></span>
+            {finisher > 0 && <span>{pick(lang, "Finisher", "Финишер")} <b>{finisher} {min}</b></span>}
+            {walk > 0 && <span className="walk">{pick(lang, "Walk", "Ходьба")} <b>{walk} {min}</b></span>}
+          </div>
+        </div>}
         {plan.estimatedMinutes > target && (
           <p>{pick(lang, "The first block needs more time with warm-up.", "На первый блок с разминкой нужно больше времени.")}</p>
         )}
@@ -77,6 +99,7 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
           <>
             <p>{pick(lang, "Compared with 60 min", "По сравнению с 60 мин")}
               {` · ${timeDelta > 0 ? "+" : ""}${timeDelta} ${min}`}
+              {walk > 0 && pick(lang, ` + ${walk} min walking`, ` + ${walk} мин ходьбы`)}
             </p>
             {groups.map(([delta, names]) => (
               <div className="trk-duration-delta" key={delta} data-delta={delta}>
@@ -116,7 +139,7 @@ export function StartButton({ lang, program, created, next, setup }: {
   next: ReturnType<typeof nextAfter>;
   setup?: { readiness: Readiness; bodyweightKg: number | null };
 }) {
-  const { snapshot, store, mode, canWrite, setVisitMinutes } = useFitness();
+  const { snapshot, store, mode, canWrite, setVisitMinutes, setIncludeWalk } = useFitness();
   const status = useStoreStatus();
   const router = useRouter();
   const shield = useTapShield();
@@ -142,6 +165,7 @@ export function StartButton({ lang, program, created, next, setup }: {
     });
     store.upsert("sessions", session);
     setVisitMinutes(null);
+    setIncludeWalk(true);
     const notice = autoClosedNotice(snapshot, at);
     if (notice) markSeen(notice.id);
     if (setup) window.scrollTo({ top: 0, behavior: "instant" });

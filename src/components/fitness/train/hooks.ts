@@ -49,7 +49,11 @@ export function useClock(ms = 1000): number | null {
 
 /** Rest-timer tweaks for the set it belongs to: ±30 s steps and "dismissed". */
 export type RestUi = { setId: string; adjust: number; dismissed: boolean };
-export type TrainUi = SessionUi & { rest?: RestUi; warm?: Record<string, boolean>; at?: number };
+export type WalkDraft = {
+  minutes: string; seconds: string; incline: string; inclineUnit: "%" | "°";
+  speed: string; speedUnit: "km/h" | "mph"; kcal: string;
+};
+export type TrainUi = SessionUi & { rest?: RestUi; warm?: Record<string, boolean>; walkDraft?: WalkDraft; at?: number };
 type UiFile = { v: 1; sessions: Record<string, TrainUi>; seen: string[] };
 
 const UI_KEY = "ilyadays-fitness:train-ui";

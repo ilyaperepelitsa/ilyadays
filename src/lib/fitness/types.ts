@@ -301,6 +301,9 @@ export type PlannedSession = {
   estimatedMinutes: number;
   /** Optional time budget for this visit, frozen with its prescription. */
   targetMinutes?: number;
+  /** Additional walking time after the programmed work, included in the estimate. */
+  walkMinutes?: number;
+  skipWalk?: boolean;
   /** Lower starting loads to recheck this visit. The original states remain available for undo. */
   loadChecks?: Record<string, number>;
   warmup: Text2;
@@ -313,6 +316,17 @@ export type Readiness = { sleep?: 1 | 2 | 3 | 4 | 5; energy?: 1 | 2 | 3 | 4 | 5;
 
 export type FinisherLog = { elapsedMs: number; runningSince?: number; doneAt?: number };
 
+export type InclineWalkLog = {
+  startedAt?: string;
+  endedAt?: string;
+  durationSec?: number;
+  incline?: number;
+  inclineUnit?: "%" | "°";
+  speed?: number;
+  speedUnit?: "km/h" | "mph";
+  machineKcal?: number;
+};
+
 export type Session = {
   id: string;
   programId: string;
@@ -324,7 +338,7 @@ export type Session = {
   bodyweightKg?: number | null;
   readiness?: Readiness;
   /** Frozen start context, also used after reload and when evaluating this workout. */
-  plan?: { version: 1; program: Program; gym: Gym | null; states: Record<string, ExerciseState>; prescription: PlannedSession; finisherLog?: FinisherLog };
+  plan?: { version: 1; program: Program; gym: Gym | null; states: Record<string, ExerciseState>; prescription: PlannedSession; finisherLog?: FinisherLog; inclineWalk?: InclineWalkLog; walkOnly?: boolean };
   notes?: string;
   updatedAt: string;
 };
