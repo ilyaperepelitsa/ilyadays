@@ -347,7 +347,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     holds,
   };
   const lastActivity = Math.max(Date.parse(model.lastSet?.doneAt ?? session.startedAt), Date.parse(walk?.endedAt ?? session.startedAt));
-  const minutes = Math.round(elapsed(session, lastActivity, model.lastSet?.doneAt) / 60);
+  const minutes = Math.round(elapsed(session, lastActivity, sets) / 60);
 
   return (
     <section className="trk-session" data-testid="session" data-session-id={session.id} data-status={session.status} onClickCapture={shield.onClickCapture}>
@@ -406,6 +406,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         }} />}
 
       <SessionBar
+        sets={sets}
         lang={lang}
         session={session}
         model={model}

@@ -606,18 +606,24 @@ function setsOf(sets, sessionId) {
 
 /** The strength clock stops at the walk. Resume only if more sets follow it.
  * A manually entered reading must never erase time up to a logged set.
- * @param {Session} session @param {number} end @param {string} [lastSetAt] */
-export function strengthSeconds(session, end, lastSetAt) {
+ * @param {Session} session @param {number} end @param {Pick<LoggedSet, "doneAt">[]} [sets] */
+export function strengthSeconds(session, end, sets = []) {
   const start = toMs(session.startedAt);
   const walk = session.plan?.inclineWalk;
   if (session.plan?.walkOnly) return 0;
   let ms = end - start;
   if (walk) {
     const stop = walk.endedAt ? toMs(walk.endedAt) : end;
-    const last = lastSetAt ? toMs(lastSetAt) : start;
+    let before = start;
+    let resumed = false;
+    for (const set of sets) {
+      const at = toMs(set.doneAt);
+      if (at <= stop) before = Math.max(before, at);
+      else if (at <= end) resumed = true;
+    }
     const from = walk.startedAt ? toMs(walk.startedAt)
-      : Math.max(start, last <= stop ? last : start, stop - (walk.durationSec ?? 0) * 1000);
-    const until = last > stop ? Math.min(end, stop) : end;
+      : Math.max(before, stop - (walk.durationSec ?? 0) * 1000);
+    const until = resumed ? Math.min(end, stop) : end;
     ms -= Math.max(0, until - Math.max(start, from));
   }
   return Math.max(0, Math.floor(ms / 1000));
@@ -672,7 +678,7 @@ export function summarize(session, sets, catalog = DEFAULT_CATALOG) {
   const hardSets = work.filter((s) => s.rir == null || s.rir <= 4).length;
   const last = all.map((s) => s.doneAt).filter(Boolean).sort().pop();
   const endIso = session.status === "finished" && session.endedAt ? session.endedAt : (last ?? session.endedAt ?? session.startedAt);
-  const minutes = Math.round(strengthSeconds(session, toMs(endIso), last) / 60);
+  const minutes = Math.round(strengthSeconds(session, toMs(endIso), all) / 60);
   return { perExercise, tonnage: Math.round(tonnage * 10) / 10, hardSets, minutes };
 }
 

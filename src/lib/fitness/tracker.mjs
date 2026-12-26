@@ -876,11 +876,11 @@ export function restWindow({ model, adjustSec = 0 }) {
   return { setId: last.id, startsAt, endsAt: startsAt + seconds * 1000, seconds };
 }
 
-/** Strength time in seconds. @param {Session} session @param {TimeLike} [now] @param {string} [lastSetAt] */
-export function elapsed(session, now, lastSetAt) {
+/** Strength time in seconds. @param {Session} session @param {TimeLike} [now] @param {Pick<LoggedSet, "doneAt">[]} [sets] */
+export function elapsed(session, now, sets) {
   const at = toMs(now);
   const end = session.endedAt ? Math.min(timeOf(session.endedAt), at) : at;
-  return strengthSeconds(session, end, lastSetAt);
+  return strengthSeconds(session, end, sets);
 }
 
 /* ------------------------------------------------------------------ ending */

@@ -437,10 +437,14 @@ describe('visit duration', () => {
     assert.equal(only.summary.minutes, 0);
     assert.equal(T.elapsed(session, at(32)), 20 * 60, 'strength clock pauses during the walk');
     assert.equal(T.elapsed(session, at(64)), 20 * 60, 'entering readings does not add lifting time');
-    assert.equal(T.elapsed(session, at(70), at(68)), 27 * 60, 'subsequent lifting counts without the walk');
+    assert.equal(T.elapsed(session, at(70), [{ doneAt: at(68) }]), 27 * 60, 'subsequent lifting counts without the walk');
     const manual = { ...session, plan: { ...session.plan, inclineWalk: { endedAt: at(50), durationSec: 1800 } } };
-    assert.equal(T.elapsed(manual, at(51), at(10)), 20 * 60);
-    assert.equal(T.elapsed(manual, at(51), at(45)), 45 * 60, 'manual readings never erase previous lifts');
+    assert.equal(T.elapsed(manual, at(51), [{ doneAt: at(10) }]), 20 * 60);
+    const aroundWalk = [45, 55].map((minute, i) => T.logPlannedSet({ session: manual, now: at(minute), slotId: p.slotId,
+      exerciseId: p.exerciseId, planned: p.sets.at(-1), index: p.sets.length - 2 + i }));
+    assert.equal(T.elapsed(manual, at(51), aroundWalk.slice(0, 1)), 45 * 60, 'manual readings never erase previous lifts');
+    assert.equal(T.elapsed(manual, at(55), aroundWalk), 50 * 60);
+    assert.equal(T.endSession({ snapshot: snap, session: manual, program, sets: aroundWalk, now: at(56) }).summary.minutes, 51);
     assert.equal(T.nextAfter(add(snap, 'sessions', mixed.session), program, at(70)).dayKey, 'B');
     const reopened = T.reopenSession({ snapshot: add(snap, 'sessions', only.session), undo: only.summary.reopen, now: at(65) });
     const next = T.endSession({ snapshot: snap, session: reopened.session, program, now: at(68),

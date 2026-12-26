@@ -5,14 +5,15 @@
  * (+ data-delta, seconds), end-session.
  */
 import { useEffect, useRef } from "react";
-import type { Lang, Session } from "@/lib/fitness/types";
+import type { Lang, LoggedSet, Session } from "@/lib/fitness/types";
 import { fmtClock, pick } from "@/lib/fitness/i18n";
 import { REST_OVERRUN_SEC, elapsed, restWindow, type SessionModel } from "@/lib/fitness/tracker.mjs";
 import { buzz, useClock, type RestUi } from "./hooks";
 
-export function SessionBar({ lang, session, model, rest, restTimer, readOnly, onAdjust, onDismiss, onEnd, children, onWalk }: {
+export function SessionBar({ lang, session, sets, model, rest, restTimer, readOnly, onAdjust, onDismiss, onEnd, children, onWalk }: {
   lang: Lang;
   session: Session;
+  sets: LoggedSet[];
   model: SessionModel;
   /** This device's ±30 s / dismiss for the last set (ignored when it belongs to another set) */
   rest: RestUi | undefined;
@@ -52,7 +53,7 @@ export function SessionBar({ lang, session, model, rest, restTimer, readOnly, on
 
   const total = model.completion.total;
   const done = model.completion.done;
-  const secs = now == null ? 0 : elapsed(session, now, last?.doneAt);
+  const secs = now == null ? 0 : elapsed(session, now, sets);
 
   const elapsedLabel = pick(lang, `Strength time · ${fmtClock(secs)}`, `Силовая · ${fmtClock(secs)}`);
   const setsLabel = pick(lang, `${done} of ${total} working sets`, `${done} из ${total} рабочих подходов`);
