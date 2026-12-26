@@ -1093,7 +1093,7 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
   const at = toIso(now);
   /** @type {Session} */
   const finished = { ...session, status: work.length || walkOnly ? "finished" : "abandoned", endedAt: endTime(session, mine, now), updatedAt: at };
-  if (walkOnly && finished.plan) finished.plan = { ...finished.plan, walkOnly: true };
+  if (finished.plan && (walkOnly || finished.plan.walkOnly)) finished.plan = { ...finished.plan, walkOnly };
   const day = dayOf(program, session.dayKey);
   /** @type {Text2} */
   const dayName = day ? { en: day.name.en, ru: day.name.ru } : { en: session.dayKey, ru: session.dayKey };
@@ -1107,7 +1107,7 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
     sessionId: session.id,
     dayKey: session.dayKey,
     dayName,
-    status: work.length ? "finished" : "abandoned",
+    status: work.length || walkOnly ? "finished" : "abandoned",
     startedAt: session.startedAt,
     endedAt: /** @type {string} */ (finished.endedAt),
     minutes: 0,
@@ -1216,7 +1216,8 @@ export function reopenSession({ snapshot, undo, now }) {
     const hold = "holdUntil" in live ? { holdUntil: live.holdUntil } : {};
     states.push({ ...st.before, ...hold, updatedAt: iso });
   }
-  return { session: { ...current, status: "active", endedAt: null, updatedAt: iso }, states, remove };
+  const plan = current.plan?.walkOnly ? { ...current.plan, walkOnly: false } : current.plan;
+  return { session: { ...current, ...(plan && { plan }), status: "active", endedAt: null, updatedAt: iso }, states, remove };
 }
 
 /**

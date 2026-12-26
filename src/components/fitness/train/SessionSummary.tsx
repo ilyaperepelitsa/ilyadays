@@ -40,10 +40,12 @@ export function SessionSummary({ lang, summary, onDone, onReopen }: {
         <h2>
           {discarded ? pick(lang, "Session discarded", "Тренировка отменена") : pick(lang, "Session done", "Тренировка закончена")}
           {" · "}
-          {t2(lang, summary.dayName)}
+          {walk?.endedAt && !summary.working.done ? pick(lang, "Incline walk", "Ходьба под наклоном") : t2(lang, summary.dayName)}
         </h2>
         {discarded ? (
           <p className="fit-muted">{pick(lang, "Nothing was logged, so the plan and the rotation stay as they were.", "Ничего не записано, поэтому план и очередь дней не изменились.")}</p>
+        ) : walk?.endedAt && !summary.working.done ? (
+          <p className="fit-muted">{pick(lang, "Your next strength day stays the same.", "Следующий силовой день не изменился.")}</p>
         ) : (
           <dl className="trk-stats">
             <div><dt>{pick(lang, "Time", "Время")}</dt><dd className="fit-num">{summary.minutes}{"\u00a0"}{pick(lang, "min", "мин")}</dd></div>

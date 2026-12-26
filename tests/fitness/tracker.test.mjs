@@ -421,6 +421,7 @@ describe('visit duration', () => {
     const end = sets => T.endSession({ snapshot: snap, program, session, sets, now: at(64) });
     const only = end([]);
     assert.equal(only.session.status, 'finished');
+    assert.equal(only.summary.status, 'finished');
     assert.equal(only.session.plan.walkOnly, true);
     assert.deepEqual(only.changed, []);
     assert.equal(T.nextAfter(add(snap, 'sessions', only.session), program, at(70)).dayKey, 'A');
@@ -430,6 +431,10 @@ describe('visit duration', () => {
     assert.equal(mixed.session.endedAt, at(64));
     assert.equal(mixed.summary.minutes, 64);
     assert.equal(T.nextAfter(add(snap, 'sessions', mixed.session), program, at(70)).dayKey, 'B');
+    const reopened = T.reopenSession({ snapshot: add(snap, 'sessions', only.session), undo: only.summary.reopen, now: at(65) });
+    const next = T.endSession({ snapshot: snap, session: reopened.session, program, now: at(68),
+      sets: [T.logPlannedSet({ session: reopened.session, now: at(67), slotId: p.slotId, exerciseId: p.exerciseId, planned: p.sets.at(-1), index: p.sets.length - 1 })] });
+    assert.equal(T.nextAfter(add(snap, 'sessions', next.session), program, at(70)).dayKey, 'B');
   });
 
   it('rechecks a stale load after a lighter descending substitute session without editing the baseline', () => {

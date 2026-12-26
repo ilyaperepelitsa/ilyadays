@@ -71,7 +71,7 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
       {offerWalk && (
         <label className="trk-walk-choice">
           <input type="checkbox" data-testid="include-walk" checked={includeWalk} onChange={e => setIncludeWalk(e.target.checked)} />
-          {pick(lang, "Add an optional incline walk", "Добавить ходьбу под наклоном")}
+          {pick(lang, "Optional incline walk", "Ходьба под наклоном")}
           <strong>+{walk + free} {min}</strong>
         </label>
       )}
