@@ -48,7 +48,7 @@ export function SessionSummary({ lang, summary, onDone, onReopen }: {
           <p className="fit-muted">{pick(lang, "Your next strength day stays the same.", "Следующий силовой день не изменился.")}</p>
         ) : (
           <dl className="trk-stats">
-            <div><dt>{pick(lang, "Time", "Время")}</dt><dd className="fit-num">{summary.minutes}{"\u00a0"}{pick(lang, "min", "мин")}</dd></div>
+            <div><dt>{pick(lang, "Strength time", "Силовая")}</dt><dd className="fit-num">{summary.minutes}{"\u00a0"}{pick(lang, "min", "мин")}</dd></div>
             <div><dt>{pick(lang, "Working sets", "Рабочие подходы")}</dt><dd className="fit-num">
               {summary.working.done}/{summary.working.total}
               {summary.working.extra ? pick(lang, ` + ${summary.working.extra} extra`, ` + ${summary.working.extra} доп.`) : null}

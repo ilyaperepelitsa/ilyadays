@@ -297,11 +297,11 @@ export type PlannedSession = {
   exercises: PlannedExercise[];
   /** Planned as a deload week; the started session is judged the same way. */
   deload?: boolean;
-  /** Rough minutes */
+  /** Estimated warm-up and strength time, excluding the finisher. */
   estimatedMinutes: number;
   /** Optional time budget for this visit, frozen with its prescription. */
   targetMinutes?: number;
-  /** Additional walking time after the programmed work, included in the estimate. */
+  /** Legacy allocations on older frozen visits. Ignored by the strength clock. */
   walkMinutes?: number;
   skipWalk?: boolean;
   /** Lower starting loads to recheck this visit. The original states remain available for undo. */

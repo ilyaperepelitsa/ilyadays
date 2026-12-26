@@ -13,7 +13,7 @@ import { fmtDate, fmtKg, fmtTime, kgLabel, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   activePlan, activeSession, blocksOf, bodyweightTrend, completion, dayOf, exerciseName, focusText, holdOf, holdText,
-  lastSessionInfo, nextAfter, prescriptionText, programOf, setsOfSession, visitPlan, weekStatus, withVisitWalk,
+  lastSessionInfo, nextAfter, prescriptionText, programOf, setsOfSession, visitPlan, weekStatus,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
@@ -21,7 +21,7 @@ import { AutoClosedNotice, StartButton, VisitDuration, WorkoutSafety } from "../
 import { useClock, useCloseOuts, useProgram } from "../train/hooks";
 
 export function HomePanel({ lang }: { lang: Lang }) {
-  const { snapshot, mode, canWrite, visitMinutes, includeWalk } = useFitness();
+  const { snapshot, mode, canWrite, visitMinutes } = useFitness();
   const status = useStoreStatus();
   const minute = useClock(60_000);
   const { program, created } = useProgram(minute);
@@ -51,7 +51,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
     );
   }
   const { active, activeDay, progress, next: full, week, last, body } = data;
-  const next = { ...full, plan: withVisitWalk(visitPlan(full.plan, visitMinutes, snapshot.exerciseState, minute), includeWalk) };
+  const next = { ...full, plan: visitPlan(full.plan, visitMinutes, snapshot.exerciseState, minute) };
   const day = dayOf(program, next.dayKey);
   const trainHref = localPath(lang, "/fitness/train");
 
@@ -160,10 +160,10 @@ export function HomePanel({ lang }: { lang: Lang }) {
           {last ? (
             <>
               <p>
-                <strong>{last.dayName ? t2(lang, last.dayName) : last.session.dayKey}</strong>
+                <strong>{last.session.plan?.walkOnly ? pick(lang, "Incline walk", "Ходьба под наклоном") : last.dayName ? t2(lang, last.dayName) : last.session.dayKey}</strong>
                 <span className="fit-muted fit-num">
                   {" · "}
-                  {fmtDate(last.session.startedAt, lang, { weekday: "short", day: "numeric", month: "short" })} · {last.minutes}{"\u00a0"}{pick(lang, "min", "мин")}
+                  {fmtDate(last.session.startedAt, lang, { weekday: "short", day: "numeric", month: "short" })} · {last.session.plan?.walkOnly ? Math.round((last.session.plan.inclineWalk?.durationSec ?? 0) / 60) : last.minutes}{"\u00a0"}{pick(lang, "min", "мин")}
                 </span>
               </p>
               <p className="fit-muted fit-num">

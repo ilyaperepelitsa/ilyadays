@@ -18,7 +18,7 @@ import {
 import { effectiveAvailability, inventoryView } from "./gyms-core.mjs";
 import { enforcePlanPreferences, exerciseAllowed } from "./plan-preferences.mjs";
 import { effectiveLoad } from "./analytics.mjs";
-import { RULES, WARMUP, directGroups, finisherMinutes, slotParams, toIso, toMs, unitOf } from "./templates.mjs";
+import { RULES, WARMUP, directGroups, slotParams, toIso, toMs, unitOf } from "./templates.mjs";
 import {
   CADENCE_DAYS, calendarDaysBetween, convertState, deloadSets, deloadWeek, e1rmOf, gapAdjust, holdActive, holdDay, incrementFor,
   initialState, isAssisted, isCompound, joinText, nextState, roundLoad, substituteState, warmupRamp,
@@ -360,8 +360,10 @@ export function visitExtras({ visitExtra }) {
   return visitExtra === 3 || visitExtra === 2 ? visitExtra : visitExtra ? 1 : 0;
 }
 
-/** @param {PlannedExercise[]} exercises @param {Text2 | undefined} finisher @param {Catalog} catalog */
-export function plannedMinutes(exercises, finisher, catalog = DEFAULT_CATALOG) {
+/** The strength budget includes warm-up, lifting, rest and transitions.
+ * Finishers always have their own clock.
+ * @param {PlannedExercise[]} exercises @param {Catalog} catalog */
+export function plannedMinutes(exercises, catalog = DEFAULT_CATALOG) {
   let sec = WARMUP.minutes * 60;
   for (const p of exercises) {
     const unit = unitOf(catalog.exerciseById(p.exerciseId));
@@ -372,7 +374,6 @@ export function plannedMinutes(exercises, finisher, catalog = DEFAULT_CATALOG) {
     const count = working.length + visitExtras(p);
     sec += warm * RULES.minutes.rampSetSec + count * setSec + Math.max(0, count - 1) * p.restSec + RULES.minutes.transitionSec;
   }
-  sec += finisherMinutes(finisher) * 60;
   return Math.round(sec / 60);
 }
 
@@ -585,7 +586,7 @@ export function planSession({ program, dayKey, states, loadChecks, gym = null, s
     dayName: { en: day.name.en, ru: day.name.ru },
     exercises,
     deload: isDeload,
-    estimatedMinutes: plannedMinutes(exercises, day.finisher, cat),
+    estimatedMinutes: plannedMinutes(exercises, cat),
     warmup: { en: WARMUP.general.en, ru: WARMUP.general.ru },
   };
   if (loadChecks) session.loadChecks = loadChecks;
@@ -603,11 +604,30 @@ function setsOf(sets, sessionId) {
     .sort((a, b) => (a.doneAt ?? "").localeCompare(b.doneAt ?? "") || (a.setIndex ?? 0) - (b.setIndex ?? 0));
 }
 
+/** The strength clock stops at the walk. Resume only if more sets follow it.
+ * A manually entered reading must never erase time up to a logged set.
+ * @param {Session} session @param {number} end @param {string} [lastSetAt] */
+export function strengthSeconds(session, end, lastSetAt) {
+  const start = toMs(session.startedAt);
+  const walk = session.plan?.inclineWalk;
+  if (session.plan?.walkOnly) return 0;
+  let ms = end - start;
+  if (walk) {
+    const stop = walk.endedAt ? toMs(walk.endedAt) : end;
+    const last = lastSetAt ? toMs(lastSetAt) : start;
+    const from = walk.startedAt ? toMs(walk.startedAt)
+      : Math.max(start, last <= stop ? last : start, stop - (walk.durationSec ?? 0) * 1000);
+    const until = last > stop ? Math.min(end, stop) : end;
+    ms -= Math.max(0, until - Math.max(start, from));
+  }
+  return Math.max(0, Math.floor(ms / 1000));
+}
+
 /**
  * Summary of one session: per performed exercise (first-appearance order) its working-set count, top set and best
  * reliable e1RM — on analytics.effectiveLoad, the load the progress charts and the PR lines use (push-ups ≈ 64 % of
  * the body weight, no e1RM where the share of body weight is unknown); tonnage (kg × reps over non-warm-up rep sets,
- * assistance excluded); hard sets (non-warm-up, RIR ≤ 4 or unknown); minutes from start to the end (or the last set).
+ * assistance excluded); hard sets (non-warm-up, RIR ≤ 4 or unknown); strength minutes without the walk.
  * @param {Session} session @param {LoggedSet[] | Record<string, LoggedSet>} sets @param {Catalog} [catalog]
  * @returns {{ perExercise: { exerciseId: string, sets: number, topSet: { kg: number, reps: number, rir: number | null } | null, e1rm: number }[], tonnage: number, hardSets: number, minutes: number }}
  */
@@ -652,7 +672,7 @@ export function summarize(session, sets, catalog = DEFAULT_CATALOG) {
   const hardSets = work.filter((s) => s.rir == null || s.rir <= 4).length;
   const last = all.map((s) => s.doneAt).filter(Boolean).sort().pop();
   const endIso = session.status === "finished" && session.endedAt ? session.endedAt : (last ?? session.endedAt ?? session.startedAt);
-  const minutes = Math.max(0, Math.round((toMs(endIso) - toMs(session.startedAt)) / 60000));
+  const minutes = Math.round(strengthSeconds(session, toMs(endIso), last) / 60);
   return { perExercise, tonnage: Math.round(tonnage * 10) / 10, hardSets, minutes };
 }
 

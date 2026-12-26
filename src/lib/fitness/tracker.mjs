@@ -13,7 +13,7 @@ import { exerciseAllowed } from "./plan-preferences.mjs";
 import { DEFAULT_TEMPLATE_ID, RULES, buildProgram, newId, toIso, toMs, unitOf } from "./templates.mjs";
 import { calendarDaysBetween, deloadDue, incrementFor, initialState, isAssisted, isCompound, substituteState, warmupRamp } from "./progression.mjs";
 import {
-  AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, checkedLoads, fallbackExercise, nextDayKey, plannedMinutes, planSession, resolveExercise, sessionStatus, summarize, visitExtras,
+  AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, checkedLoads, fallbackExercise, nextDayKey, plannedMinutes, planSession, resolveExercise, sessionStatus, strengthSeconds, summarize, visitExtras,
 } from "./session.mjs";
 import { adherence, bodyweightLookup, dailyMean, effectiveLoad, ewma, prs } from "./analytics.mjs";
 
@@ -876,12 +876,11 @@ export function restWindow({ model, adjustSec = 0 }) {
   return { setId: last.id, startsAt, endsAt: startsAt + seconds * 1000, seconds };
 }
 
-/** Seconds since the session started (until it ended). @param {Session} session @param {TimeLike} [now] */
-export function elapsed(session, now) {
-  const start = timeOf(session.startedAt);
+/** Strength time in seconds. @param {Session} session @param {TimeLike} [now] @param {string} [lastSetAt] */
+export function elapsed(session, now, lastSetAt) {
   const at = toMs(now);
   const end = session.endedAt ? Math.min(timeOf(session.endedAt), at) : at;
-  return Math.max(0, Math.floor((end - start) / 1000));
+  return strengthSeconds(session, end, lastSetAt);
 }
 
 /* ------------------------------------------------------------------ ending */
@@ -1121,8 +1120,6 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
     reopen: { session, endedAt: /** @type {string} */ (finished.endedAt), states: [] },
   };
   if (!work.length) {
-    if (walkOnly) summary.minutes = Math.max(Math.round((timeOf(finished.endedAt) - timeOf(session.startedAt)) / 60_000),
-      Math.round((session.plan?.inclineWalk?.durationSec ?? 0) / 60));
     return { session: finished, states: snapshot.exerciseState, changed: [], outcomes: [], summary, recommendation: null };
   }
 
@@ -1137,7 +1134,7 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
     states: applied.changed.map((c) => ({ exerciseId: c.exerciseId, before: snapshot.exerciseState[c.exerciseId] ?? null, wrote: stateStamp(c) })),
   };
   const sum = summarize(finished, mine, cat);
-  summary.minutes = Math.max(sum.minutes, Math.round((finished.plan?.inclineWalk?.durationSec ?? 0) / 60));
+  summary.minutes = sum.minutes;
   summary.tonnage = sum.tonnage;
   summary.hardSets = sum.hardSets;
   summary.exercises = sum.perExercise.map((pe) => {
@@ -1232,9 +1229,9 @@ export function reopenSession({ snapshot, undo, now }) {
  */
 export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAULT_CATALOG) {
   if (targetMinutes == null || !Number.isSafeInteger(targetMinutes) || targetMinutes <= 0) return plan;
-  const visit = { ...plan, targetMinutes };
-  if (plan.estimatedMinutes <= targetMinutes) {
-    if (targetMinutes <= 60 || plan.deload || plan.estimatedMinutes === targetMinutes) return visit;
+  const visit = { ...plan, targetMinutes, estimatedMinutes: plannedMinutes(plan.exercises, catalog) };
+  if (visit.estimatedMinutes <= targetMinutes) {
+    if (targetMinutes <= 60 || plan.deload || visit.estimatedMinutes === targetMinutes) return visit;
     // Scale from what actually fits at 60. For each additional half hour,
     // budget 80%, then 55%, of the base half-hour set count. Restoring a
     // trimmed block already uses part of that budget.
@@ -1270,7 +1267,7 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
         if (items.length > remaining || items.some((p) => p.sets.filter((s) => s.kind === "working").length + round > 5)) continue;
         const exercises = visit.exercises.map((p) => items.some((item) => item.slotId === p.slotId)
           ? { ...p, visitExtra: round } : p);
-        const minutes = plannedMinutes(exercises, visit.finisher, catalog);
+        const minutes = plannedMinutes(exercises, catalog);
         if (minutes > targetMinutes) continue;
         visit.exercises = exercises;
         visit.estimatedMinutes = minutes;
@@ -1280,8 +1277,6 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
     }
     return visit;
   }
-  delete visit.finisher;
-  visit.estimatedMinutes = plannedMinutes(visit.exercises, undefined, catalog);
   // Don't cut through a superset, even when its members aren't adjacent in the program.
   const removedGroups = new Set();
   for (let i = plan.exercises.length - 1; i > 0 && visit.estimatedMinutes > targetMinutes; i--) {
@@ -1290,21 +1285,9 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
     const prefix = plan.exercises.slice(0, i);
     if (prefix.some((p) => p.superset && removedGroups.has(p.superset))) continue;
     visit.exercises = prefix;
-    visit.estimatedMinutes = plannedMinutes(prefix, undefined, catalog);
+    visit.estimatedMinutes = plannedMinutes(prefix, catalog);
   }
   return visit;
-}
-
-/** Keep the programmed finisher separate. Reserve the balance of a long
- * visit for an optional treadmill block, never extending a walk beyond
- * the slider's maximum or silently logging any of its minutes.
- * @param {PlannedSession} plan @param {boolean} include */
-export function withVisitWalk(plan, include) {
-  const target = plan.targetMinutes ?? 0;
-  if (target <= 60 || plan.deload || !plan.exercises.length) return plan;
-  const strength = plan.estimatedMinutes - (plan.walkMinutes ?? 0);
-  const walkMinutes = include ? Math.max(0, Math.min(target, 120) - strength) : 0;
-  return { ...plan, skipWalk: !include, walkMinutes, estimatedMinutes: strength + walkMinutes };
 }
 
 /** Suggest extra sets only after a successful final working row. A
@@ -1340,7 +1323,7 @@ export function moreSetsOffer(model, plan, dismissed, holds) {
 export function extendVisit({ snapshot, session, ui, minutes }) {
   if (!session.plan || session.status !== "active" || ![15, 30].includes(minutes)) return null;
   const { program, states, gym, prescription: before } = session.plan;
-  const target = (before.targetMinutes ?? before.estimatedMinutes) + minutes;
+  const target = (before.targetMinutes ?? plannedMinutes(before.exercises)) + minutes;
   if (target > hoursOf(snapshot) * 60) return null;
   const full = planSession({
     program, dayKey: session.dayKey, states, gym, now: session.startedAt, deload: before.deload,
@@ -1355,7 +1338,6 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
     delete copy.visitExtra;
     return copy;
   }));
-  full.estimatedMinutes = plannedMinutes(full.exercises, full.finisher);
   const proposal = visitPlan(full, target, snapshot.exerciseState, session.startedAt);
   const active = activePlan({ snapshot, session, program, swaps: ui?.swaps });
   const sets = setsOfSession(snapshot.sets, session.id);
@@ -1369,11 +1351,10 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
     return !next || keep.has(p.slotId) || visitExtras(next) <= visitExtras(p) ? p : next;
   });
   exercises.push(...proposal.exercises.slice(prior.length));
-  /** @type {PlannedSession} */
-  let prescription = { ...before, exercises, targetMinutes: target };
-  if (proposal.finisher) prescription.finisher = proposal.finisher;
-  prescription.estimatedMinutes = plannedMinutes(exercises, prescription.finisher) + (before.walkMinutes ?? 0);
-  if (!session.plan.inclineWalk) prescription = withVisitWalk(prescription, !before.skipWalk);
+  const prescription = { ...before, exercises, targetMinutes: target, estimatedMinutes: plannedMinutes(exercises) };
+  // Retire old walk allocations only when explicitly extending an older visit.
+  delete prescription.walkMinutes;
+  delete prescription.skipWalk;
   const updated = { ...session, plan: { ...session.plan, prescription } };
   const plan = activePlan({ snapshot, session: updated, program, swaps: ui?.swaps });
   const after = sessionModel({ plan, sets, ui });
@@ -1383,8 +1364,6 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   }))).filter(c => c.count > 0);
   return {
     minutes, target, changes, session: updated,
-    walkAdded: (prescription.walkMinutes ?? 0) - (before.walkMinutes ?? 0),
-    finisher: Boolean(prescription.finisher && !before.finisher),
   };
 }
 

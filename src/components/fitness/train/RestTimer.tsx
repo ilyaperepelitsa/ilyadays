@@ -52,9 +52,9 @@ export function SessionBar({ lang, session, model, rest, restTimer, readOnly, on
 
   const total = model.completion.total;
   const done = model.completion.done;
-  const secs = now == null ? 0 : elapsed(session, now);
+  const secs = now == null ? 0 : elapsed(session, now, last?.doneAt);
 
-  const elapsedLabel = pick(lang, `Time since the start: ${fmtClock(secs)}`, `Время с начала: ${fmtClock(secs)}`);
+  const elapsedLabel = pick(lang, `Strength time · ${fmtClock(secs)}`, `Силовая · ${fmtClock(secs)}`);
   const setsLabel = pick(lang, `${done} of ${total} working sets`, `${done} из ${total} рабочих подходов`);
   const resting = Boolean(visible && win);
   // One row: the rest countdown (with the session figures under it) or the figures alone, then End.

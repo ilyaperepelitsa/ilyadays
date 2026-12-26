@@ -96,7 +96,7 @@ export function DayCard({
 }) {
   const blocks = slotBlocks(day.slots);
   const blockOf = (slotId: string) => blocks.findIndex((b) => b.some((s) => s.slotId === slotId));
-  const minutes = plan?.estimatedMinutes ?? estimateMinutes(day);
+  const minutes = plan?.estimatedMinutes ?? estimateMinutes(day, { finisher: false });
   const focus = day.focus.map((g) => t2(lang, groupById(g)?.name, g).toLowerCase()).join(", ");
   return (
     <section className="fit-card fpr-day" aria-labelledby={`fpr-day-${day.key}`} data-testid="program-day" data-day-key={day.key}>

@@ -37,8 +37,6 @@ export type FitnessContextValue = {
   /** Shared only while setting up the upcoming visit across Overview and Train. */
   visitMinutes: number | null;
   setVisitMinutes: (minutes: number | null) => void;
-  includeWalk: boolean;
-  setIncludeWalk: (include: boolean) => void;
 };
 
 /** The server render (and any store-less context) gets a read-only, empty store. */
@@ -98,11 +96,9 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
   // later one is: sign-out, or another account signing in. State derived during render (no effect, no extra paint).
   const identity = loading ? undefined : (user?.id ?? null);
   const [visitMinutes, setVisitMinutes] = useState<number | null>(null);
-  const [includeWalk, setIncludeWalk] = useState(true);
   const [account, setAccount] = useState<{ id: string | null | undefined; epoch: number }>({ id: undefined, epoch: 0 });
   if (identity !== undefined && identity !== account.id) {
     if (account.id !== undefined) setVisitMinutes(null);
-    setIncludeWalk(true);
     setAccount({ id: identity, epoch: account.id === undefined ? account.epoch : account.epoch + 1 });
   }
 
@@ -147,9 +143,8 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       accountEpoch: account.epoch,
       visitMinutes: writable && !mismatch ? visitMinutes ?? 60 : null,
       setVisitMinutes,
-      includeWalk, setIncludeWalk,
     }),
-    [mismatch, snapshot, store, status.mode, status.online, status.lastError, auth, ensureProfile, account.epoch, writable, visitMinutes, includeWalk],
+    [mismatch, snapshot, store, status.mode, status.online, status.lastError, auth, ensureProfile, account.epoch, writable, visitMinutes],
   );
   return <FitnessContext.Provider value={value}>{children}</FitnessContext.Provider>;
 }

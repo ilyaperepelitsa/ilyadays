@@ -37,7 +37,6 @@ export function InclineWalk({ lang, session, readOnly, draft, onDraft, onSave }:
   onSave: (log: InclineWalkLog) => boolean;
 }) {
   const log = session.plan?.inclineWalk;
-  const target = session.plan?.prescription.walkMinutes ?? 0;
   const [error, setError] = useState("");
   const now = useClock();
   const started = log?.startedAt && !log.endedAt ? Date.parse(log.startedAt) : null;
@@ -73,12 +72,12 @@ export function InclineWalk({ lang, session, readOnly, draft, onDraft, onSave }:
   if (readOnly && !log) return null;
   return (
     <section id="incline-walk" data-testid="walk-card" tabIndex={-1} className="fit-card trk-walk" aria-labelledby="walk-title">
+      <p className="trk-kicker">{text("Finisher · separate timer", "Финишер · отдельный таймер")}</p>
       <div className="trk-walk-head">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2 20h20M2 17l19-6M18 12.1L20 4h-5M7 7l3-3 3 3M10 4v7" />
         </svg>
         <h3 id="walk-title">{text("Incline walk", "Ходьба под наклоном")}</h3>
-        {target > 0 && <span className="trk-tag">{text(`Plan · ${target} min`, `План · ${target} мин`)}</span>}
       </div>
       {started != null ? <>
         <div className="trk-walk-time fit-num" role="timer" aria-label={text("Walking time", "Время ходьбы")}>

@@ -8,7 +8,7 @@ import {
   AUTO_CLOSE_HOURS, applySession, catalogFrom, fallbackExercise, nextDayKey, planSession, resolveExercise,
   sessionStatus, summarize,
 } from '../../src/lib/fitness/session.mjs';
-import { GOAL_IDS, TEMPLATES, buildProgram, convertProgram, withLegs } from '../../src/lib/fitness/templates.mjs';
+import { GOAL_IDS, TEMPLATES, buildProgram, convertProgram, finisherMinutes, withLegs } from '../../src/lib/fitness/templates.mjs';
 import { holdDay, initialState, isAssisted, nextState, repCeiling, warmupRamp } from '../../src/lib/fitness/progression.mjs';
 import { isRow } from '../../src/lib/fitness/store-core.mjs';
 import { e1rmSeries, effectiveLoad } from '../../src/lib/fitness/analytics.mjs';
@@ -455,7 +455,11 @@ test(`buildProgram + planSession over the real catalog (${real?.source ?? 'none 
       for (const day of p.days) {
         const plan = planSession({ program: p, dayKey: day.key, states: {}, settings, now: NOW, catalog, gym: gym() });
         assert.equal(plan.exercises.length, day.slots.length);
-        assert.ok(plan.estimatedMinutes > 20 && plan.estimatedMinutes < 110, `${tpl.id}/${goal}/${day.key}: ${plan.estimatedMinutes} min`);
+        const total = plan.estimatedMinutes + finisherMinutes(day.finisher);
+        assert.ok(total > 20 && total < 110, `${tpl.id}/${goal}/${day.key}: ${total} min including cardio`);
+        const noCardio = { ...p, days: [{ ...day, finisher: undefined }] };
+        const lifting = planSession({ program: noCardio, dayKey: day.key, states: {}, settings, now: NOW, catalog, gym: gym() });
+        assert.equal(plan.estimatedMinutes, lifting.estimatedMinutes);
         for (const pe of plan.exercises) {
           const w = working(pe);
           assert.ok(w.length >= 1, `${tpl.id}/${goal}/${pe.slotId}`);

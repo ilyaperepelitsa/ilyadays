@@ -362,31 +362,35 @@ describe('rest timer and elapsed time', () => {
 });
 
 describe('visit duration', () => {
-  it('allocates the remaining minutes explicitly to optional walking, without duplicating the finisher', () => {
+  it('keeps incline walking outside all visit budgets and extensions, including pre-update sessions', () => {
     const { snap, program } = world();
     const full = T.nextAfter(snap, program, START).plan;
-    for (const [target, baseline] of [[90, 74], [120, 86]]) {
-      const lifts = T.visitPlan(full, target, {}, START);
-      const combined = T.withVisitWalk(lifts, true);
-      assert.equal(lifts.estimatedMinutes, baseline);
-      assert.equal(combined.walkMinutes, target - baseline);
-      assert.equal(combined.estimatedMinutes, target);
-      assert.deepEqual(combined.finisher, full.finisher);
-      assert.deepEqual(T.withVisitWalk(combined, true), combined);
-      const declined = T.withVisitWalk(combined, false);
-      assert.equal(declined.estimatedMinutes, baseline);
-      assert.deepEqual(declined.exercises, lifts.exercises);
-      for (const prescription of [declined, combined]) {
-        const session = T.startSession({ program, dayKey: 'A', now: START,
-          plan: { version: 1, program, gym: null, states: {}, prescription } });
-        const extension = T.extendVisit({ snapshot: snap, session, minutes: 30 });
-        assert.equal(extension.walkAdded, target === 90 && !prescription.skipWalk ? 18 : 0);
-        session.plan.inclineWalk = { startedAt: at(30) };
-        assert.equal(T.extendVisit({ snapshot: snap, session, minutes: 30 }).walkAdded, 0);
-      }
+    const changed = structuredClone(program);
+    changed.days[0].finisher = { en: 'Finisher · 45 min', ru: 'Финишер · 45 мин' };
+    const longer = T.nextAfter(snap, changed, START).plan;
+    assert.equal(longer.estimatedMinutes, full.estimatedMinutes);
+    for (const target of [30, 60, 90, 120]) {
+      const normal = T.visitPlan(full, target, {}, START);
+      const visit = T.visitPlan(longer, target, {}, START);
+      assert.equal(visit.estimatedMinutes, normal.estimatedMinutes);
+      assert.deepEqual(visit.exercises, normal.exercises);
+      assert.equal(visit.walkMinutes, undefined);
+      assert.deepEqual(visit.finisher, changed.days[0].finisher);
     }
-    assert.equal(T.withVisitWalk(T.visitPlan(full, 60), true).walkMinutes, undefined);
-    assert.equal(T.withVisitWalk({ ...full, targetMinutes: 120, deload: true }, true).walkMinutes, undefined);
+    const legacy = { ...T.visitPlan(full, 90, {}, START), estimatedMinutes: 90, walkMinutes: 16, skipWalk: false };
+    const walk = { startedAt: at(50), endedAt: at(65), durationSec: 900, incline: 6, inclineUnit: '%' };
+    const session = T.startSession({ program, dayKey: 'A', now: START, plan: {
+      version: 1, program, gym: null, states: {}, prescription: legacy, inclineWalk: walk,
+    } });
+    for (const minutes of [15, 30]) {
+      const extension = T.extendVisit({ snapshot: snap, session, minutes });
+      const plan = extension.session.plan.prescription;
+      assert.equal(plan.estimatedMinutes, T.visitPlan(full, 90 + minutes, {}, START).estimatedMinutes);
+      assert.equal(plan.walkMinutes, undefined);
+      assert.equal(extension.walkAdded, undefined);
+      assert.deepEqual(extension.session.plan.inclineWalk, walk);
+      assert.equal(session.plan.prescription.walkMinutes, 16);
+    }
   });
 
   it('offers another set or a full round only after completing the relevant work', () => {
@@ -429,7 +433,14 @@ describe('visit duration', () => {
     const mixed = end([T.logPlannedSet({ session, now: at(5), slotId: p.slotId, exerciseId: p.exerciseId, planned: p.sets.at(-1), index: p.sets.length - 1 })]);
     assert.deepEqual(mixed.session.plan.inclineWalk, inclineWalk);
     assert.equal(mixed.session.endedAt, at(64));
-    assert.equal(mixed.summary.minutes, 64);
+    assert.equal(mixed.summary.minutes, 20);
+    assert.equal(only.summary.minutes, 0);
+    assert.equal(T.elapsed(session, at(32)), 20 * 60, 'strength clock pauses during the walk');
+    assert.equal(T.elapsed(session, at(64)), 20 * 60, 'entering readings does not add lifting time');
+    assert.equal(T.elapsed(session, at(70), at(68)), 27 * 60, 'subsequent lifting counts without the walk');
+    const manual = { ...session, plan: { ...session.plan, inclineWalk: { endedAt: at(50), durationSec: 1800 } } };
+    assert.equal(T.elapsed(manual, at(51), at(10)), 20 * 60);
+    assert.equal(T.elapsed(manual, at(51), at(45)), 45 * 60, 'manual readings never erase previous lifts');
     assert.equal(T.nextAfter(add(snap, 'sessions', mixed.session), program, at(70)).dayKey, 'B');
     const reopened = T.reopenSession({ snapshot: add(snap, 'sessions', only.session), undo: only.summary.reopen, now: at(65) });
     const next = T.endSession({ snapshot: snap, session: reopened.session, program, now: at(68),
@@ -527,7 +538,7 @@ describe('visit duration', () => {
         const { blocks } = T.sessionModel({ plan: JSON.parse(JSON.stringify(plan)), sets: [] });
         const exercises = blocks.flatMap(b => b.exercises);
         assert.ok(exercises.every(e => e.working.length <= 5));
-        if (dayKey === 'A') assert.equal(plan.estimatedMinutes, { 30: 25, 60: 58, 90: 74, 120: 86 }[minutes]);
+        if (dayKey === 'A') assert.equal(plan.estimatedMinutes, { 30: 25, 60: 46, 90: 62, 120: 74 }[minutes]);
         assert.ok(plan.estimatedMinutes <= minutes);
         return exercises.reduce((sum, e) => sum + e.working.length, 0);
       });
@@ -544,8 +555,9 @@ describe('visit duration', () => {
     assert.deepEqual(T.visitPlan(full, full.estimatedMinutes), { ...full, targetMinutes: full.estimatedMinutes });
     assert.ok(full.finisher);
     const almost = T.visitPlan(full, full.estimatedMinutes - 1);
-    assert.equal(almost.finisher, undefined);
-    assert.deepEqual(almost.exercises, full.exercises);
+    assert.deepEqual(almost.finisher, full.finisher);
+    assert.ok(almost.exercises.length < full.exercises.length);
+    assert.ok(almost.estimatedMinutes <= almost.targetMinutes);
     const short = T.visitPlan(full, 30);
     assert.ok(short.estimatedMinutes <= 30);
     assert.deepEqual(short.exercises, full.exercises.slice(0, 2));

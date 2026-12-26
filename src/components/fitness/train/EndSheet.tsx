@@ -41,13 +41,12 @@ export function EndSheet({ lang, open, done, total, minutes, hasWalk, walkPendin
             )}
       </p>
       {!walkPending && extensions.length > 0 && (
-        <div className="trk-sheet-actions trk-extensions" role="group" aria-label={pick(lang, "Extend workout", "Продлить тренировку")}>
+        <div className="trk-sheet-actions trk-extensions" role="group" aria-label={pick(lang, "Extend strength time", "Продлить силовую")}>
+          <strong>{pick(lang, "Extend strength time", "Продлить силовую")}</strong>
           {extensions.map(option => {
-            const { minutes: more, target, changes, finisher } = option;
+            const { minutes: more, target, changes } = option;
             const title = pick(lang, `+${more} min → ${target} min`, `+${more} мин → ${target} мин`);
             const summary = changes.map(c => `+${setsWord(c.count, lang)} · ${exerciseName(c.exerciseId, lang)}`);
-            if (finisher) summary.push(pick(lang, "Finisher included", "С финишером"));
-            if (option.walkAdded > 0) summary.push(pick(lang, `+${option.walkAdded} min optional walk`, `+${option.walkAdded} мин ходьбы по желанию`));
             if (!summary.length) summary.push(pick(lang, "Time only, no extra sets", "Только время, без дополнительных подходов"));
             return (
               <button type="button" className="fit-button quiet" data-testid={`extend-${more}`} key={more}

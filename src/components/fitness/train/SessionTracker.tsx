@@ -16,7 +16,7 @@ import { fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import { newGym, preferForSlot, setPreferred } from "@/lib/fitness/gyms-core.mjs";
 import {
-  activePlan, activeSession, adjustSet, dayOf, endSession, exerciseName, extendVisit, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
+  activePlan, activeSession, adjustSet, dayOf, elapsed, endSession, exerciseName, extendVisit, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
   moreSetsOffer, plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, setsWord, type Row,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
@@ -347,7 +347,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     holds,
   };
   const lastActivity = Math.max(Date.parse(model.lastSet?.doneAt ?? session.startedAt), Date.parse(walk?.endedAt ?? session.startedAt));
-  const minutes = Math.max(Math.round((walk?.durationSec ?? 0) / 60), Math.round((lastActivity - Date.parse(session.startedAt)) / 60_000));
+  const minutes = Math.round(elapsed(session, lastActivity, model.lastSet?.doneAt) / 60);
 
   return (
     <section className="trk-session" data-testid="session" data-session-id={session.id} data-status={session.status} onClickCapture={shield.onClickCapture}>
@@ -359,7 +359,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         <p className="fit-muted fit-num">
           {pick(lang, `Started ${fmtTime(session.startedAt, lang)}`, `Начало ${fmtTime(session.startedAt, lang)}`)}
           {plan.targetMinutes != null && <span data-testid="visit-target">
-            {pick(lang, ` · Target ${plan.targetMinutes} min`, ` · Цель ${plan.targetMinutes} мин`)}
+            {pick(lang, ` · Strength ${plan.targetMinutes} min`, ` · Силовая ${plan.targetMinutes} мин`)}
           </span>}
           {" · "}
           {gym?.name || pick(lang, "any gym", "любой зал")}
@@ -396,12 +396,6 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         </button>
       )}
 
-      {plan.finisher ? (
-        <div className="fit-card trk-finisher">
-          <h3>{pick(lang, "Finisher", "Финишер")}</h3>
-          <p>{t2(lang, plan.finisher).replace(/^(finisher|finish|финишер|финиш)\s*[·:—–-]\s*/i, "")}</p>
-        </div>
-      ) : null}
       {session.plan && <InclineWalk lang={lang} session={session} readOnly={readOnly} draft={ui.walkDraft}
         onDraft={walkDraft => updateSessionUi(session.id, u => ({ ...u, walkDraft }))}
         onSave={inclineWalk => {

@@ -12,7 +12,7 @@ import { rangeText, unitOfExercise } from "../program/format";
 
 function PreviewDays({ lang, program }: { lang: Lang; program: Program }) {
   return <div className="fprofile-preview-days">{program.days.map((day) => <section key={day.key}>
-    <div className="fprofile-preview-day-head"><span>{day.key}</span><div><h3>{t2(lang, day.name)}</h3><p className="fit-num">{day.slots.length} {pick(lang, "exercises", "упражнений")} / ~{estimateMinutes(day)} {pick(lang, "min", "мин")}</p></div></div>
+    <div className="fprofile-preview-day-head"><span>{day.key}</span><div><h3>{t2(lang, day.name)}</h3><p className="fit-num">{day.slots.length} {pick(lang, "exercises", "упражнений")} / ~{estimateMinutes(day, { finisher: false })} {pick(lang, "min", "мин")}</p></div></div>
     <ul>{day.slots.slice(0, 3).map((slot) => <li key={slot.slotId}><ExerciseThumbnail id={slot.exerciseId} /><span>{t2(lang, exerciseById(slot.exerciseId)?.name, slot.exerciseId)}<small className="fit-num">{slot.sets} × {rangeText(slot.repRange, unitOfExercise(exerciseById(slot.exerciseId)), lang)}</small></span></li>)}</ul>
     {day.slots.length > 3 ? <details><summary>{pick(lang, `Show ${day.slots.length - 3} more exercises`, `Ещё ${day.slots.length - 3} упр.`)}</summary><ul>{day.slots.slice(3).map((slot) => <li key={slot.slotId}><ExerciseThumbnail id={slot.exerciseId} /><span>{t2(lang, exerciseById(slot.exerciseId)?.name, slot.exerciseId)}<small className="fit-num">{slot.sets} × {rangeText(slot.repRange, unitOfExercise(exerciseById(slot.exerciseId)), lang)}</small></span></li>)}</ul></details> : null}
   </section>)}</div>;
@@ -21,7 +21,7 @@ function PreviewDays({ lang, program }: { lang: Lang; program: Program }) {
 export function PlanPreview({ lang, program, isDraft }: { lang: Lang; program: Program | null; isDraft: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const minutes = program?.days.map((day) => estimateMinutes(day)) ?? [];
+  const minutes = program?.days.map((day) => estimateMinutes(day, { finisher: false })) ?? [];
   const missingFocus = program ? uncoveredFocus(program) : [];
   const summary = program ? `${program.days.length} ${pick(lang, "days/week", "дн./нед.")} / ~${Math.round(minutes.reduce((a, b) => a + b, 0) / Math.max(1, minutes.length))} ${pick(lang, "min/session", "мин/трен.")}` : pick(lang, "No plan selected", "Программа не выбрана");
   const content = <>
