@@ -1362,6 +1362,63 @@ describe('visit controls and strength time', () => {
     assert.ok(predict().minutes > fast.minutes, 'a slower change of station contributes separately');
     assert.deepEqual(plan, before);
     for (const id of [1, 4, 5, 6]) history(id, [10, 290, 570, 850]);
-    assert.ok(predict().minutes > standard.minutes, 'longer patterns are not forced down to default rests');
+    const slow = predict();
+    assert.ok(slow.minutes > standard.minutes, 'longer patterns are not forced down to default rests');
+    assert.ok(slow.low >= standard.minutes || slow.low === Math.floor(slow.minutes * 0.85 / 5) * 5, 'slower band low is not pulled down to default');
+  });
+
+  it('keeps visitPlan idempotent on scaled prescriptions and never stashes hidden visitExtra on missed exercises during extendVisit', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    const plan90 = T.visitPlan(full, 90, {}, START);
+    const re60 = T.visitPlan(plan90, 60, {}, START);
+    const re90 = T.visitPlan(plan90, 90, {}, START);
+    assert.equal(re60.estimatedMinutes, T.visitPlan(full, 60, {}, START).estimatedMinutes);
+    assert.equal(re90.estimatedMinutes, plan90.estimatedMinutes);
+
+    const session = T.startSession({ program, dayKey: 'A', now: START, plan: {
+      version: 1, program, gym: null, states: snap.exerciseState, prescription: plan90,
+    } });
+    snap.sessions[session.id] = session;
+    const missedSlot = plan90.exercises.find(p => (p.visitExtra ?? 0) > 0);
+    const work = missedSlot.sets.find(s => s.kind === 'working');
+    const miss = T.logPlannedSet({
+      session, exerciseId: missedSlot.exerciseId, slotId: missedSlot.slotId, planned: work, index: 1,
+      now: at(5), overrides: { kg: work.weightKg, reps: Math.max(1, work.reps - 2) },
+    });
+    snap.sets[miss.id] = miss;
+    const ext = T.extendVisit({ snapshot: snap, session, ui: {}, minutes: 30 });
+    const beforeExtra = missedSlot.visitExtra ?? 0;
+    const afterSlot = ext.session.plan.prescription.exercises.find(p => p.slotId === missedSlot.slotId);
+    assert.equal(afterSlot.visitExtra ?? 0, beforeExtra, 'missed slot keeps its original visitExtra');
+  });
+
+  it('strengthTiming includes backoff transitions, swapped exercises, superset entries and resumed lifting after a mid-session walk', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    const [a, , c] = full.exercises; // A1, A2, A3 (superset entry)
+    const before = T.strengthTiming(full, snap, START);
+    for (const day of [2, 4, 6]) {
+      const id = `walk-${day}`;
+      const startedAt = at(-day * 1440);
+      snap.sessions[id] = {
+        id, startedAt, endedAt: at(70, startedAt), status: 'finished',
+        plan: {
+          prescription: full,
+          inclineWalk: { startedAt: at(25, startedAt), endedAt: at(45, startedAt), durationSec: 1200 },
+        },
+      };
+      // Lifting before walk: A1 working -> backoff (260s) -> superset entry A3 (320s machine search).
+      snap.sets[`${id}-0`] = { id: `${id}-0`, sessionId: id, doneAt: at(2, startedAt), kind: 'working', reps: 6, setIndex: 2, slotId: a.slotId, exerciseId: a.exerciseId };
+      snap.sets[`${id}-1`] = { id: `${id}-1`, sessionId: id, doneAt: at(2 + 260 / 60, startedAt), kind: 'backoff', reps: 6, setIndex: 3, slotId: a.slotId, exerciseId: a.exerciseId };
+      snap.sets[`${id}-2`] = { id: `${id}-2`, sessionId: id, doneAt: at(2 + (260 + 320) / 60, startedAt), kind: 'working', reps: 10, setIndex: 0, slotId: c.slotId, exerciseId: c.exerciseId };
+      // Resumed lifting after walk (walk ended at +45m): two sets 250s apart on A1.
+      snap.sets[`${id}-3`] = { id: `${id}-3`, sessionId: id, doneAt: at(48, startedAt), kind: 'working', reps: 6, setIndex: 4, slotId: a.slotId, exerciseId: a.exerciseId };
+      snap.sets[`${id}-4`] = { id: `${id}-4`, sessionId: id, doneAt: at(48 + 250 / 60, startedAt), kind: 'working', reps: 6, setIndex: 5, slotId: a.slotId, exerciseId: a.exerciseId };
+    }
+    const after = T.strengthTiming(full, snap, START);
+    assert.equal(after.visits, 3);
+    assert.ok(after.samples >= 9, `expected backoff, superset-entry and post-walk samples, got ${after.samples}`);
+    assert.ok(after.minutes > before.minutes, 'slower backoff/search/post-walk gaps raise the strength estimate');
   });
 });

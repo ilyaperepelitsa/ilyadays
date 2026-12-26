@@ -244,7 +244,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       const live = store.getSnapshot().sessions[session.id];
       const exercise = exerciseOfSlot(slotId);
       if (readOnly || !store.canWrite() || live?.status !== "active" || !exercise) return;
-      if (skip && !exercise.working.some(r => r.state === "planned")) return;
+      if (skip && !exercise.working.some(r => !r.added && r.state === "planned")) return;
       shield.arm(true);
       if (live.plan) {
         const prescription = live.plan.prescription;
@@ -466,7 +466,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
             planned={swapExercise?.planned ?? null}
             ctx={swapCtx}
             onPick={pickSwap}
-            onSkip={swapExercise?.working.some(r => r.state === "planned") ? (slotId) => {
+            onSkip={swapExercise?.working.some(r => !r.added && r.state === "planned") ? (slotId) => {
               setSwapSlot(null);
               actions.skip(slotId, true);
             } : undefined}

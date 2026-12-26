@@ -1235,31 +1235,38 @@ export function reopenSession({ snapshot, undo, now }) {
  */
 export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAULT_CATALOG) {
   if (targetMinutes == null || !Number.isSafeInteger(targetMinutes) || targetMinutes <= 0) return plan;
-  const visit = { ...plan, targetMinutes, estimatedMinutes: plannedMinutes(plan.exercises, catalog) };
+  const baseExercises = plan.exercises.map((p) => {
+    if (!p.visitExtra) return p;
+    const copy = { ...p };
+    delete copy.visitExtra;
+    return copy;
+  });
+  const basePlan = baseExercises.some((p, i) => p !== plan.exercises[i]) ? { ...plan, exercises: baseExercises } : plan;
+  const visit = { ...basePlan, targetMinutes, estimatedMinutes: plannedMinutes(basePlan.exercises, catalog) };
   if (visit.estimatedMinutes <= targetMinutes) {
-    if (targetMinutes <= 60 || plan.deload || visit.estimatedMinutes === targetMinutes) return visit;
+    if (targetMinutes <= 60 || basePlan.deload || visit.estimatedMinutes === targetMinutes) return visit;
     // Scale from what actually fits at 60. For each additional half hour,
     // budget 80%, then 55%, of the base half-hour set count. Restoring a
     // trimmed block already uses part of that budget.
-    const base = visitPlan(plan, 60, states, now, catalog);
+    const base = visitPlan(basePlan, 60, states, now, catalog);
     const count = (/** @type {PlannedSession} */ day) => day.exercises.reduce(
       (n, p) => n + p.sets.filter((s) => s.kind !== "warmup").length, 0);
     const steps = (targetMinutes - 60) / 30;
     const gain = Math.min(1, steps) * 0.8 + Math.max(0, steps - 1) * 0.55;
     const baseline = count(base);
-    let remaining = baseline + Math.round(baseline / 2 * gain) - count(plan);
+    let remaining = baseline + Math.round(baseline / 2 * gain) - count(basePlan);
     if (remaining <= 0) return visit;
 
     // Optional rounds only. Keep supersets intact and leave constrained
     // blocks alone, even if this leaves unused time.
     const seen = new Set();
-    const eligible = blocksOf(plan.exercises).filter(({ items }) => {
+    const eligible = blocksOf(basePlan.exercises).filter(({ items }) => {
       for (const p of items) {
         const ex = catalog.exerciseById(p.exerciseId);
         const state = states[p.exerciseId];
         if (!ex || ex.lowerBackLoad !== "low" || ex.pattern === "neck" || unitOf(ex) !== "reps"
           || seen.has(p.exerciseId) || p.exerciseId !== p.programExerciseId
-          || plan.loadChecks?.[p.exerciseId] || state?.fails || holdOf(state, now)) return false;
+          || basePlan.loadChecks?.[p.exerciseId] || state?.fails || holdOf(state, now)) return false;
         if (state?.lastAt && (calendarDaysBetween(state.lastAt, toMs(now)) > 14
           || !["progressed", "held"].includes(state.lastOutcome))) return false;
         const work = p.sets.filter((s) => s.kind !== "warmup");
@@ -1290,10 +1297,10 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
   }
   // Don't cut through a superset, even when its members aren't adjacent in the program.
   const removedGroups = new Set();
-  for (let i = plan.exercises.length - 1; i > 0 && visit.estimatedMinutes > targetMinutes; i--) {
-    const group = plan.exercises[i].superset;
+  for (let i = basePlan.exercises.length - 1; i > 0 && visit.estimatedMinutes > targetMinutes; i--) {
+    const group = basePlan.exercises[i].superset;
     if (group) removedGroups.add(group);
-    const prefix = plan.exercises.slice(0, i);
+    const prefix = basePlan.exercises.slice(0, i);
     if (prefix.some((p) => p.superset && removedGroups.has(p.superset))) continue;
     visit.exercises = prefix;
     visit.estimatedMinutes = plannedMinutes(prefix, catalog);
@@ -1322,22 +1329,35 @@ export function strengthTiming(plan, snapshot, now) {
     const sets = byDone(rows.get(session.id) ?? []);
     const visit = session.plan?.prescription;
     const walk = session.plan?.inclineWalk;
-    const stop = walk ? timeOf(session.startedAt) + strengthSeconds(session, timeOf(walk.endedAt || session.endedAt), sets) * 1000
-      : timeOf(session.endedAt);
+    const start = timeOf(session.startedAt);
+    const end = timeOf(session.endedAt);
+    let walkStart = NaN;
+    let walkEnd = NaN;
+    if (walk) {
+      walkEnd = walk.endedAt ? timeOf(walk.endedAt) : end;
+      let beforeWalk = start;
+      for (const s of sets) {
+        const t = timeOf(s.doneAt);
+        if (t <= walkEnd) beforeWalk = Math.max(beforeWalk, t);
+      }
+      walkStart = walk.startedAt ? timeOf(walk.startedAt) : Math.max(beforeWalk, walkEnd - (walk.durationSec ?? 0) * 1000);
+    }
     for (let i = 1; i < sets.length; i++) {
       const prev = sets[i - 1], next = sets[i];
       const from = timeOf(prev.doneAt), to = timeOf(next.doneAt);
       const sec = (to - from) / 1000;
-      if (from < timeOf(session.startedAt) || to > stop || sec < 25 || sec > 360 ||
-        !(prev.reps > 0 && next.reps > 0) || prev.kind !== "working") continue;
+      if (from < start || to > end || (walk && from < walkEnd && to > walkStart) || sec < 25 ||
+        !(prev.reps > 0 && next.reps > 0) || prev.kind === "warmup") continue;
       const a = visit?.exercises.find(p => p.slotId === prev.slotId);
       const b = visit?.exercises.find(p => p.slotId === next.slotId);
-      if (!a || !b || a.exerciseId !== prev.exerciseId || b.exerciseId !== next.exerciseId) continue;
+      if (!a || !b) continue;
       const pair = a.superset && a.superset === b.superset;
       const transition = a !== b && !pair;
-      if (transition ? next.setIndex !== 0 : next.kind !== "working" ||
-        (a === b && (a.superset || next.setIndex !== prev.setIndex + 1))) continue;
-      const key = transition ? `move:${b.exerciseId}:${next.kind}` : `${pair ? "pair" : "solo"}:${a.exerciseId}:${a.restSec}`;
+      // Allow longer station searches (up to 8 min) separately from set-to-set rest gaps (up to 6 min).
+      if (sec > (transition ? 480 : 360)) continue;
+      if (transition ? next.setIndex !== 0 : next.kind === "warmup" ||
+        (a === b && (a.superset || prev.exerciseId !== next.exerciseId || next.setIndex !== prev.setIndex + 1))) continue;
+      const key = transition ? `move:${next.exerciseId}:${next.kind}` : `${pair ? "pair" : "solo"}:${prev.exerciseId}:${a.restSec}`;
       const visits = gaps.get(key) ?? new Map();
       visits.set(session.id, [...(visits.get(session.id) ?? []), sec]);
       gaps.set(key, visits);
@@ -1352,8 +1372,8 @@ export function strengthTiming(plan, snapshot, now) {
   let adjustment = 0;
   let samples = 0;
   /** Weight visits equally so one long workout cannot dominate.
-   * @param {string} key @param {number} fallback @param {number} n */
-  function blend(key, fallback, n) {
+   * @param {string} key @param {number} fallback @param {number} n @param {number} [maxMultiple] */
+  function blend(key, fallback, n, maxMultiple = 2) {
     const visits = gaps.get(key);
     if (!visits || n < 1) return;
     const data = [...visits.values()];
@@ -1361,26 +1381,28 @@ export function strengthTiming(plan, snapshot, now) {
     if (visits.size < 2 && count < 3) return;
     const observed = median(data.map(median));
     const weight = visits.size === 1 ? 0.35 : visits.size === 2 ? 0.55 : 0.75;
-    adjustment += (clamp(observed, fallback * 0.35, fallback * 2) - fallback) * n * weight;
+    adjustment += (clamp(observed, fallback * 0.35, fallback * maxMultiple) - fallback) * n * weight;
     samples += count;
     for (const id of visits.keys()) used.add(id);
   }
-  for (const [i, p] of plan.exercises.entries()) {
-    if (unitOf(DEFAULT_CATALOG.exerciseById(p.exerciseId)) !== "reps") continue;
-    const count = p.sets.filter(s => s.kind !== "warmup").length + visitExtras(p);
-    const { setSec, rampSetSec, transitionSec } = RULES.minutes;
-    blend(`${p.superset ? "pair" : "solo"}:${p.exerciseId}:${p.restSec}`, p.restSec + setSec, count - 1);
-    // A change of station includes finding it and completing the first set.
-    if (i && !p.superset && p.sets.length) {
-      const first = p.sets[0].kind;
-      blend(`move:${p.exerciseId}:${first}`, transitionSec + (first === "warmup" ? rampSetSec : setSec), 1);
+  const { setSec, rampSetSec, transitionSec } = RULES.minutes;
+  for (const [bi, block] of blocksOf(plan.exercises).entries()) {
+    for (const [ei, p] of block.items.entries()) {
+      if (unitOf(DEFAULT_CATALOG.exerciseById(p.exerciseId)) !== "reps") continue;
+      const count = p.sets.filter(s => s.kind !== "warmup").length + visitExtras(p);
+      blend(`${p.superset ? "pair" : "solo"}:${p.exerciseId}:${p.restSec}`, p.restSec + setSec, count - 1);
+      // A change of station (including entering a superset block) includes finding/waiting and completing the first set.
+      if (bi > 0 && ei === 0 && p.sets.length) {
+        const first = p.sets[0].kind;
+        blend(`move:${p.exerciseId}:${first}`, transitionSec + (first === "warmup" ? rampSetSec : setSec), 1, 3);
+      }
     }
   }
   const standard = plannedMinutes(plan.exercises);
   const minutes = Math.max(1, Math.round(standard + adjustment / 60));
   // Heuristic planning band in five-minute steps, not a confidence interval.
   const spread = used.size >= 3 ? 0.15 : 0.25;
-  const low = Math.max(1, Math.floor(Math.min(standard, minutes * (1 - spread)) / 5) * 5);
+  const low = Math.max(1, Math.floor(minutes * (1 - spread) / 5) * 5);
   const high = Math.ceil(Math.max(standard, minutes * (1 + spread)) / 5) * 5;
   return { minutes, low, high, visits: used.size, samples };
 }
@@ -1454,7 +1476,10 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   const current = sessionModel({ plan: active, sets, ui });
   const keep = new Set(current.blocks.filter(b => b.exercises.some(e =>
     e.skipped || e.history.length || e.planned.exerciseId !== e.planned.programExerciseId ||
-    ui?.extra?.[e.planned.slotId] != null
+    ui?.extra?.[e.planned.slotId] != null ||
+    e.working.some(({ logged: s }) => s && (s.reps < s.plannedReps || s.reps === 0 ||
+      (s.rir != null && s.prescription?.rirReported !== false &&
+        s.rir < (s.prescription?.targetRir ?? e.planned.sets[s.setIndex]?.rir ?? e.planned.sets.at(-1)?.rir ?? 0))))
   )).flatMap(b => b.exercises.map(e => e.planned.slotId)));
   const exercises = prior.map((p, i) => {
     const next = proposal.exercises[i];

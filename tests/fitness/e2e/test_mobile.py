@@ -433,6 +433,15 @@ def test_more_sets_reappears_after_using_it_and_explains_a_miss(phone, fake_back
         if tid(page, "more-sets").count():
             break
     tid(page, "more-1").press("Enter")
+    expect(tid(page, "remove-set")).to_be_enabled()
+    expect(tid(page, "skip-exercise")).to_have_count(0)
+    tid(page, "remove-set").press("Enter")
+    expect(tid(page, "remove-set")).to_have_count(0)
+    expect(tid(page, "exercise-card").first.locator('[data-state="skipped"]')).to_have_count(0)
+    tid(tid(page, "exercise-card").first, "swap-open").press("Enter")
+    expect(tid(page, "swap-skip")).to_have_count(0)
+    page.get_by_role("button", name="Cancel", exact=True).press("Enter")
+    tid(page, "exercise-card").first.get_by_role("button", name="+ Set").press("Enter")
     assert log_current(page)["kind"] == "backoff"
     tid(page, "more-sets").get_by_role("button", name="Done").press("Enter")
     for _ in range(8):

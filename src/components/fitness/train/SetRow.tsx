@@ -209,11 +209,19 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
         </div>
       ) : null}
       {current && editable && !logged ? <div className="trk-log-actions">
-        <button type="button" className="fit-button quiet" data-testid="skip-exercise"
-          aria-label={pick(lang, `Skip exercise · ${name}`, `Пропустить упражнение · ${name}`)}
-          onClick={() => actions.skip(row.slotId, true)} disabled={arming}>
-          {pick(lang, "Skip exercise", "Пропустить упражнение")}
-        </button>
+        {row.added ? (
+          <button type="button" className="fit-button quiet" data-testid="remove-set"
+            aria-label={pick(lang, `Remove extra set · ${name}`, `Убрать дополнительный подход · ${name}`)}
+            onClick={() => actions.removeAdded(row.slotId)} disabled={arming}>
+            {pick(lang, "Remove set", "Убрать подход")}
+          </button>
+        ) : (
+          <button type="button" className="fit-button quiet" data-testid="skip-exercise"
+            aria-label={pick(lang, `Skip exercise · ${name}`, `Пропустить упражнение · ${name}`)}
+            onClick={() => actions.skip(row.slotId, true)} disabled={arming}>
+            {pick(lang, "Skip exercise", "Пропустить упражнение")}
+          </button>
+        )}
         <button
           type="button"
           className="fit-button trk-wide trk-done"

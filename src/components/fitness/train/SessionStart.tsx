@@ -73,7 +73,9 @@ export function VisitDuration({ lang, full, plan, now }: { lang: Lang; full: Pla
           {pick(lang, ` · ~${plan.estimatedMinutes} min planned`, ` · по плану ~${plan.estimatedMinutes} мин`)}
         </div>
         <p data-testid="visit-range" className="trk-forecast">
-          <strong>{pick(lang, `Allow roughly ${timing.low}–${timing.high} min`, `Ориентир — ${timing.low}–${timing.high} мин`)}</strong>
+          <strong>{timing.low === timing.high
+            ? pick(lang, `Allow roughly ~${timing.low} min`, `Ориентир — ~${timing.low} мин`)
+            : pick(lang, `Allow roughly ${timing.low}–${timing.high} min`, `Ориентир — ${timing.low}–${timing.high} мин`)}</strong>
           {free > 0 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min unallocated`, ` · в запасе ~${free} мин`)}</span>}
           <span>{timing.visits === 0 ? pick(lang, "Based on planned rest and station changes. Too few comparable sets yet.",
             "По плановому отдыху и смене тренажёров. Пока мало сопоставимых подходов.")
