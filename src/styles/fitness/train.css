@@ -297,6 +297,7 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
 .trk-sheet-actions { display: grid; gap: 8px; }
 .trk-extensions { margin:12px 0; grid-template-columns:minmax(0,1fr); }
 .trk-extensions .fit-button { display:grid; justify-items:start; justify-content:stretch; min-height:48px; gap:4px; text-align:start; white-space:normal; overflow-wrap:anywhere; }
+.trk-extensions .fit-button > :is(strong, span) { color:var(--ink); }
 .trk-extensions span { font-weight:400; font-size:.9rem; }
 .fit-button.trk-extend { min-height:48px; width:100%; }
 .trk-extension-notice:empty { display:none; }
