@@ -198,9 +198,12 @@ button.trk-row-body { cursor: pointer; }
 .trk-row.is-current + .trk-row { border-top-color: transparent; }
 .trk-row.is-current .trk-badge { background: var(--accent); color: var(--on-accent); }
 .trk-row.is-current .trk-row-load { font-size: 1.35rem; }
-/* Done: the section's primary button (.fit-button.trk-wide, 56 px, full width) at the bottom of the current card.
+/* Done and Skip share the final row on the current card.
    It waits a moment after the previous set is logged (double-tap shield): visibly waiting, then armed. */
 .trk-done span[aria-hidden] { font-size: 1.2rem; }
+.trk-log-actions { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:8px; }
+.trk-log-actions .fit-button { min-width:0; min-height:56px; margin:0; padding:6px; white-space:normal; overflow-wrap:anywhere; }
+.trk-log-actions .fit-button.quiet { font-size:.88rem; line-height:1.25; }
 .fit .fit-button.trk-done { transition: opacity .2s ease, background-color .15s ease, border-color .15s ease; }
 /* the end of a row that is not the current set. To do: an empty ring (tap to log it out of order); done: a green
    tick; reps missed: "4/6" in the cool tone. Accent red stays with actions. */
@@ -300,7 +303,7 @@ button.trk-row-body { cursor: pointer; }
   min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--muted);
   font: 400 1.6rem var(--sans); cursor: pointer;
 }
-.fit-button.trk-end-button { flex: none; min-height: 48px; padding: 8px 16px; }
+.fit-button.trk-end-button { flex: none; min-height: 48px; min-width:44px; padding: 8px 16px; }
 .trk-live { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .85rem; }
 /* while a session runs the site header scrolls away with the page, and the footer keeps clear of the fixed bar */
 [data-session-active] .site-header { position: static; }
@@ -333,11 +336,25 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
 .trk-remember input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 .trk-sheet-actions { display: grid; gap: 8px; }
 .trk-extensions { margin:12px 0; grid-template-columns:minmax(0,1fr); }
+.fit-button.trk-swap-skip { width:100%; margin-block:8px; min-height:46px; }
 .trk-extensions .fit-button { display:grid; justify-items:start; justify-content:stretch; min-height:48px; gap:4px; text-align:start; white-space:normal; overflow-wrap:anywhere; }
 .trk-extensions .fit-button > :is(strong, span) { color:var(--ink); }
 .trk-extensions span { font-weight:400; font-size:.9rem; }
-.fit-button.trk-extend { min-height:48px; width:100%; }
+.trk-limit { display:flex; align-items:center; justify-content:space-between; gap:8px; max-width:720px; font-size:.85rem; overflow-wrap:anywhere; }
+.trk-limit .trk-chip { min-width:44px; min-height:44px; }
+.trk-chip.trk-extend { display:grid; min-height:48px; padding:4px 8px; font-size:.9rem; color:var(--ink); background:var(--cool-soft); line-height:1.2; }
+.trk-extend span { font-size:.78rem; font-weight:500; }
+.has-rest > .trk-extend { display:flex; justify-content:center; align-items:center; gap:8px; max-width:720px; min-height:44px; }
+.trk-bar-row:has(.trk-extend) .trk-bar-stats { white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:389px) {
+  .trk-bar-row:has(.trk-extend) { gap:4px; }
+  .trk-bar-row .trk-chip.trk-extend, .trk-bar-row:has(.trk-extend) .fit-button.trk-end-button { padding-inline:5px; font-size:.82rem; }
+  .trk-bar-row:has(.trk-extend) .trk-bar-stats { font-size:.76rem; }
+}
 .trk-extension-notice:empty { display:none; }
+.trk-forecast { line-height:1.45; overflow-wrap:anywhere; }
+.trk-forecast strong { color:var(--ink); }
+.trk-forecast > span:last-child { display:block; font-size:.87rem; }
 .trk-extension-notice { overflow-wrap:anywhere; font-size:.9rem; }
 @media (min-width: 700px) {
   .trk-sheet { inset: 0; margin: auto; width: min(560px, calc(100% - 32px)); border-radius: 18px; }

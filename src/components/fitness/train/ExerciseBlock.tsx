@@ -16,7 +16,6 @@ import {
 import { SetRow, type Draft, type RowActions } from "./SetRow";
 
 export type BlockActions = RowActions & {
-  skip: (slotId: string, skip: boolean) => void;
   addSet: (slotId: string) => void;
   openSwap: (slotId: string) => void;
   toggleWarmups: (slotId: string, open: boolean) => void;
@@ -149,17 +148,20 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
           <Link prefetch={false} href={localPath(lang, "/fitness/science")}>{pick(lang, "Evidence and how progression works →", "Исследования и правила прогрессии →")}</Link>
         </details> : null}
         {hold && !noteHasHold(p.note, hold, lang) ? <p className="trk-note trk-hold">{holdText(hold, lang)}</p> : null}
-        {e.skipped ? <p className="trk-note">{pick(lang, "Skipped today: the targets stay as they are.", "Пропущено сегодня: цели не меняются.")}</p> : null}
+        {e.skipped ? <p className="trk-note">{loggedWork
+          ? pick(lang, "Remaining sets skipped. Your logged sets are saved.", "Остальные подходы пропущены. Записанные подходы сохранены.")
+          : pick(lang, "Skipped today. Targets stay the same.", "Пропущено сегодня. Цели не меняются.")}</p> : null}
         <div className="trk-actions">
           <button type="button" className="trk-act" aria-expanded={techOpen} onClick={() => actions.toggleTechnique(p.slotId)}>
             {pick(lang, "Technique", "Техника")}
           </button>
           {!view.readOnly ? (
             <>
-              <button type="button" className="trk-act" data-testid="swap-open" onClick={() => actions.openSwap(p.slotId)}>
+              <button type="button" className="trk-act" data-testid="swap-open" disabled={e.skipped} onClick={() => actions.openSwap(p.slotId)}>
                 <span className="trk-act-icon" aria-hidden="true">⇄ </span>{pick(lang, "Swap", "Замена")}
               </button>
-              <button type="button" className="trk-act" aria-pressed={e.skipped} onClick={() => actions.skip(p.slotId, !e.skipped)}>
+              <button type="button" className="trk-act" aria-pressed={e.skipped}
+                disabled={!e.skipped && !e.working.some(r => !r.logged)} onClick={() => actions.skip(p.slotId, !e.skipped)}>
                 {e.skipped ? pick(lang, "Unskip", "Вернуть") : pick(lang, "Skip", "Пропуск")}
               </button>
               {!e.skipped ? (

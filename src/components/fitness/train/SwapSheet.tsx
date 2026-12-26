@@ -34,7 +34,7 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
   ctx: SwapContext;
   onPick: (slotId: string, exerciseId: string, remember: boolean) => void;
   /** Skip the exercise for this workout only. */
-  onSkip: (slotId: string) => void;
+  onSkip?: (slotId: string) => void;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -85,13 +85,21 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
           <h2 id={titleId} className="trk-sheet-title">
             {pick(lang, `Swap ${exerciseName(planned.exerciseId, lang)}`, `Замена: ${exerciseName(planned.exerciseId, lang)}`)}
           </h2>
+          {onSkip && (
+            <button type="button" className="fit-button quiet trk-swap-skip" data-testid="swap-skip" onClick={() => {
+              setRemember(false);
+              onSkip(planned.slotId);
+            }}>
+              {pick(lang, "Skip exercise today", "Пропустить упражнение сегодня")}
+            </button>
+          )}
           {hint && <p className="fit-note">{hint}</p>}
           {options.length ? (
             <>
               <p className="fit-muted trk-sheet-lede">
                 {gymName
                   ? pick(lang, `Check the setup at ${gymName} before choosing.`, `Проверьте оборудование в зале «${gymName}» перед выбором.`)
-                  : pick(lang, "Check the equipment before choosing.", "Перед выбором проверьте оборудование.")}
+                  : pick(lang, "No gym selected. Check the equipment before choosing.", "Зал не выбран. Перед выбором проверьте оборудование.")}
               </p>
               <ul className="trk-options">
                 {options.map((o) => (
@@ -146,12 +154,6 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose }: {
             </div>
           )}
           <div className="trk-sheet-actions">
-            <button type="button" className={options.length ? "fit-button quiet" : "fit-button"} data-testid="swap-skip" onClick={() => {
-              setRemember(false);
-              onSkip(planned.slotId);
-            }}>
-              {pick(lang, "Skip exercise today", "Пропустить упражнение сегодня")}
-            </button>
             {!options.length ? (
               <Link prefetch={false} className="fit-button quiet" href={localPath(lang, "/fitness/gyms")}>
                 {pick(lang, "Edit the gym's machines", "Изменить тренажёры зала")}

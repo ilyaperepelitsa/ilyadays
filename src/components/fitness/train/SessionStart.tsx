@@ -5,7 +5,7 @@ import { visitExtras } from "@/lib/fitness/session.mjs";
 import { localPath } from "@/lib/i18n";
 import { fmtDate, fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import {
-  activeSession, autoClosedNotice, bodyweightRow, exerciseName, type nextAfter, planSettings, safetyInfo, setsWord, startSession, visitPlan,
+  activeSession, autoClosedNotice, bodyweightRow, exerciseName, type nextAfter, planSettings, safetyInfo, setsWord, startSession, strengthTiming, visitPlan,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
@@ -20,8 +20,8 @@ function setCounts(plan: PlannedSession) {
   ]));
 }
 
-export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedSession; plan: PlannedSession }) {
-  const { setVisitMinutes } = useFitness();
+export function VisitDuration({ lang, full, plan, now }: { lang: Lang; full: PlannedSession; plan: PlannedSession; now: number }) {
+  const { setVisitMinutes, snapshot } = useFitness();
   const id = useId();
   const target = plan.targetMinutes ?? 60;
   const min = pick(lang, "min", "мин");
@@ -31,7 +31,8 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
   const extras = plan.exercises.reduce((sum, p) => sum + visitExtras(p), 0);
   const changes = new Map<number, string[]>();
   const standard = target === 60 ? plan : visitPlan(full, 60);
-  const free = target - plan.estimatedMinutes;
+  const timing = strengthTiming(plan, snapshot, now);
+  const free = target - timing.minutes;
   const timeDelta = plan.estimatedMinutes - standard.estimatedMinutes;
   if (target !== 60) {
     const base = setCounts(standard);
@@ -70,8 +71,17 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
           <b>{setsWord(total, lang)}</b>
           {extras > 0 && pick(lang, ` (${extras} optional)`, ` (${extras} по желанию)`)}
           {pick(lang, ` · ~${plan.estimatedMinutes} min planned`, ` · по плану ~${plan.estimatedMinutes} мин`)}
-          {free > 0 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min free`, ` · свободно ~${free} мин`)}</span>}
         </div>
+        <p data-testid="visit-range" className="trk-forecast">
+          <strong>{pick(lang, `Allow roughly ${timing.low}–${timing.high} min`, `Ориентир — ${timing.low}–${timing.high} мин`)}</strong>
+          {free > 0 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min unallocated`, ` · в запасе ~${free} мин`)}</span>}
+          <span>{timing.visits === 0 ? pick(lang, "Based on planned rest and station changes. Too few comparable sets yet.",
+            "По плановому отдыху и смене тренажёров. Пока мало сопоставимых подходов.")
+            : pick(lang, `~${timing.minutes} min with recent timing and planned rest. Visits sampled — ${timing.visits}. Equipment waits vary.`,
+              `~${timing.minutes} мин по прошлым подходам и плановому отдыху. Тренировок в выборке — ${timing.visits}. Ожидание тренажёров меняется.`)}</span>
+        </p>
+        {target > timing.high && <p>{pick(lang, "The plan may finish early. Extra sets are limited by exercise and recovery.",
+          "План может закончиться раньше. Дополнительные подходы ограничены с учётом упражнений и восстановления.")}</p>}
         {plan.estimatedMinutes > target && (
           <p>{pick(lang, "The first block needs more time with warm-up.", "На первый блок с разминкой нужно больше времени.")}</p>
         )}

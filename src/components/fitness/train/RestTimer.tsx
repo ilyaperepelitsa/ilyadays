@@ -10,7 +10,7 @@ import { fmtClock, pick } from "@/lib/fitness/i18n";
 import { REST_OVERRUN_SEC, elapsed, restWindow, type SessionModel } from "@/lib/fitness/tracker.mjs";
 import { buzz, useClock, type RestUi } from "./hooks";
 
-export function SessionBar({ lang, session, sets, model, rest, restTimer, readOnly, onAdjust, onDismiss, onEnd, children, onWalk }: {
+export function SessionBar({ lang, session, sets, model, rest, restTimer, readOnly, walkPending, onAdjust, onDismiss, onEnd, children, onWalk }: {
   lang: Lang;
   session: Session;
   sets: LoggedSet[];
@@ -20,6 +20,7 @@ export function SessionBar({ lang, session, sets, model, rest, restTimer, readOn
   /** settings.restTimer */
   restTimer: boolean;
   readOnly: boolean;
+  walkPending: boolean;
   onAdjust: (setId: string, deltaSec: number) => void;
   onDismiss: (setId: string) => void;
   onEnd: () => void;
@@ -67,9 +68,16 @@ export function SessionBar({ lang, session, sets, model, rest, restTimer, readOn
     </span>
   );
 
+  const extend = !readOnly && session.plan && !walkPending && (done > 0 || model.complete) && (
+    <button type="button" className="trk-chip trk-extend" data-testid="extend-session" onClick={onEnd}
+      aria-haspopup="dialog">
+      {pick(lang, "Extend", "Продлить")}{" "}<span>+15 / +30 {pick(lang, "min", "мин")}</span>
+    </button>
+  );
   return (
     <div className={`trk-bar is-session${resting ? " has-rest" : ""}`} role="region" aria-label={pick(lang, "Session controls", "Управление тренировкой")}>
       {children}
+      {resting && extend}
       <div className="trk-bar-row">
         {visible && win ? (
           <div className={`trk-rest${expired ? " is-over" : ""}`} data-testid="rest-timer" data-ends-at={new Date(win.endsAt).toISOString()}>
@@ -97,6 +105,7 @@ export function SessionBar({ lang, session, sets, model, rest, restTimer, readOn
             {walking && now ? fmtClock((now - Date.parse(walk.startedAt!)) / 1000) : pick(lang, "Walk", "Ходьба")}
           </button>
         )}
+        {!resting && extend}
         {!readOnly ? (
           <button type="button" className={`fit-button trk-end-button${model.complete ? "" : " quiet"}`} data-testid="end-session" onClick={onEnd}>
             {model.complete ? pick(lang, "Finish", "Закончить") : pick(lang, "End", "Завершить")}

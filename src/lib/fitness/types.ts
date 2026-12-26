@@ -301,6 +301,8 @@ export type PlannedSession = {
   estimatedMinutes: number;
   /** Optional time budget for this visit, frozen with its prescription. */
   targetMinutes?: number;
+  /** Explicit skips for this visit, keyed by slot. Logged sets remain intact. */
+  skipped?: Record<string, string>;
   /** Legacy allocations on older frozen visits. Ignored by the strength clock. */
   walkMinutes?: number;
   skipWalk?: boolean;

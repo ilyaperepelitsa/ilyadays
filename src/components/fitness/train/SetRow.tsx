@@ -16,6 +16,7 @@ import { Stepper } from "./Stepper";
 export type Draft = { kg: number; reps: number; rir: number | null; rirReported?: boolean };
 export type SetChange = { repsDelta?: number; kgDelta?: number; rir?: number | null };
 export type RowActions = {
+  skip: (slotId: string, skip: boolean) => void;
   done: (row: Row) => void;
   adjust: (row: Row, change: SetChange) => void;
   undo: (row: Row) => void;
@@ -103,8 +104,8 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
             className="trk-row-body"
             onClick={() => actions.toggle(row)}
             aria-expanded={open}
-            aria-label={`${name}, ${label}: ${text}. ${pick(lang, "Adjust", "Изменить")}`}
           >
+            <span className="sr-only">{pick(lang, "Adjust", "Изменить")} · {name} · {label}</span>
             {body}
           </button>
         ) : (
@@ -207,19 +208,24 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
           ) : null}
         </div>
       ) : null}
-      {current && editable && !logged ? (
+      {current && editable && !logged ? <div className="trk-log-actions">
+        <button type="button" className="fit-button quiet" data-testid="skip-exercise"
+          aria-label={pick(lang, `Skip exercise · ${name}`, `Пропустить упражнение · ${name}`)}
+          onClick={() => actions.skip(row.slotId, true)} disabled={arming}>
+          {pick(lang, "Skip exercise", "Пропустить упражнение")}
+        </button>
         <button
           type="button"
           className="fit-button trk-wide trk-done"
           onClick={() => actions.done(row)}
           disabled={arming}
           data-testid="set-done"
-          aria-label={`${pick(lang, "Done", "Готово")}: ${name}, ${text}`}
+          aria-label={`${values.reps ? pick(lang, "Done", "Готово") : pick(lang, "Log zero", "Записать ноль")}: ${name}, ${text}`}
         >
           <span aria-hidden="true">✓</span>
-          <span className="trk-done-text">{pick(lang, "Done", "Готово")}</span>
+          <span className="trk-done-text">{values.reps ? pick(lang, "Done", "Готово") : pick(lang, "Log zero", "Записать ноль")}</span>
         </button>
-      ) : null}
+      </div> : null}
     </div>
   );
 }

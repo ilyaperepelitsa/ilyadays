@@ -17,7 +17,7 @@ import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import { newGym, preferForSlot, setPreferred } from "@/lib/fitness/gyms-core.mjs";
 import {
   activePlan, activeSession, adjustSet, dayOf, elapsed, endSession, exerciseName, extendVisit, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
-  moreSetsOffer, plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, setsWord, type Row,
+  moreSetsDecision, plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, setsWord, type Row,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { ExerciseBlock, type BlockActions, type BlockView } from "./ExerciseBlock";
@@ -107,7 +107,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
   const [techOpen, setTechOpen] = useState<Record<string, boolean>>({});
   const [swapSlot, setSwapSlot] = useState<string | null>(null);
-  const [ending, setEnding] = useState(false);
+  const [ending, setEnding] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [dismissed, setDismissed] = useState<string | null>(null);
   const shield = useTapShield();
@@ -130,7 +130,8 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   }, [plan, snapshot.exerciseState, session.startedAt]);
   const walk = session.plan?.inclineWalk;
   const walking = Boolean(walk?.startedAt && !walk.endedAt);
-  const offer = !readOnly && !walking && !ui.walkDraft ? moreSetsOffer(model, plan, dismissed, holds) : null;
+  const decision = !readOnly && !walking && !ui.walkDraft ? moreSetsDecision(model, plan, dismissed, holds) : null;
+  const offer = decision?.reason ? null : decision;
   const showWalk = () => {
     const el = document.getElementById("incline-walk");
     el?.focus({ preventScroll: true });
@@ -240,7 +241,24 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       updateSessionUi(session.id, (u) => ({ ...u, extra: { ...u.extra, [slotId]: Math.max(floor, (u.extra?.[slotId] ?? initial) - 1) } }));
     },
     skip(slotId, skip) {
-      updateSessionUi(session.id, (u) => ({ ...u, skipped: { ...u.skipped, [slotId]: skip } }));
+      const live = store.getSnapshot().sessions[session.id];
+      const exercise = exerciseOfSlot(slotId);
+      if (readOnly || !store.canWrite() || live?.status !== "active" || !exercise) return;
+      if (skip && !exercise.working.some(r => r.state === "planned")) return;
+      shield.arm(true);
+      if (live.plan) {
+        const prescription = live.plan.prescription;
+        const skipped = { ...(prescription.skipped ?? Object.fromEntries(plan.exercises
+          .filter(p => ui.skipped?.[p.slotId]).map(p => [p.slotId, p.exerciseId]))) };
+        if (skip) skipped[slotId] = exercise.planned.exerciseId;
+        else delete skipped[slotId];
+        store.upsert("sessions", { ...live, updatedAt: nowIso(), plan: { ...live.plan, prescription: { ...prescription, skipped } } });
+      } else {
+        updateSessionUi(session.id, (u) => ({ ...u, skipped: { ...u.skipped, [slotId]: skip } }));
+      }
+      const name = exerciseName(exercise.planned.exerciseId, lang);
+      setNotice(skip ? pick(lang, `Skipped · ${name}. Logged sets kept.`, `Пропущено · ${name}. Записанные подходы сохранены.`)
+        : pick(lang, `Restored · ${name}`, `Возвращено · ${name}`));
     },
     addSet(slotId) {
       addSets([slotId], 1);
@@ -289,7 +307,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   };
 
   const finish = () => {
-    setEnding(false);
+    setEnding(null);
     if (readOnly) return;
     if (walking || ui.walkDraft) {
       requestAnimationFrame(showWalk);
@@ -316,7 +334,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     shield.arm(true);
     store.upsert("sessions", { ...option.session, updatedAt: at.toISOString() });
     setNotice(label);
-    setEnding(false);
+    setEnding(null);
   };
 
   const swapCtx: SwapContext = useMemo(
@@ -331,7 +349,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     }),
     [plan, program, snapshot, gym, session.bodyweightKg, session.startedAt, session.plan, sets, ui.swaps],
   );
-  const swapPlanned = swapSlot ? plan.exercises.find((p) => p.slotId === swapSlot) ?? null : null;
+  const swapExercise = swapSlot ? exerciseOfSlot(swapSlot) : null;
 
   const view: BlockView = {
     currentKey,
@@ -346,8 +364,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     intro: model.completion.done === 0,
     holds,
   };
-  const lastActivity = Math.max(Date.parse(model.lastSet?.doneAt ?? session.startedAt), Date.parse(walk?.endedAt ?? session.startedAt));
-  const minutes = Math.round(elapsed(session, lastActivity, sets) / 60);
+  const minutes = ending == null ? 0 : Math.round(elapsed(session, ending, sets) / 60);
 
   return (
     <section className="trk-session" data-testid="session" data-session-id={session.id} data-status={session.status} onClickCapture={shield.onClickCapture}>
@@ -389,13 +406,6 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         </div>
       ) : null}
 
-      {!readOnly && model.complete && session.plan && (
-        <button type="button" className="fit-button quiet trk-extend" data-testid="extend-session"
-          onClick={() => { shield.arm(); setEnding(true); }}>
-          {pick(lang, "Extend workout", "Продлить тренировку")}
-        </button>
-      )}
-
       {session.plan && <InclineWalk lang={lang} session={session} readOnly={readOnly} draft={ui.walkDraft}
         onDraft={walkDraft => updateSessionUi(session.id, u => ({ ...u, walkDraft }))}
         onSave={inclineWalk => {
@@ -413,6 +423,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         rest={ui.rest}
         restTimer={snapshot.settings?.restTimer !== false}
         readOnly={readOnly}
+        walkPending={walking || Boolean(ui.walkDraft)}
         onWalk={showWalk}
         onAdjust={(setId, delta) =>
           updateSessionUi(session.id, (u) => ({ ...u, rest: { setId, adjust: (u.rest?.setId === setId ? u.rest.adjust : 0) + delta, dismissed: false } }))
@@ -422,9 +433,16 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         }
         onEnd={() => {
           shield.arm(); // "End session" slides up under the thumb
-          setEnding(true);
+          setEnding(Date.now());
         }}
       >
+        {decision?.reason && <div className="trk-limit" data-testid="more-limit">
+          <span role="status"><b>{exerciseName(decision.exerciseId, lang)}</b> · {t2(lang, decision.reason)}.
+            {" "}{pick(lang, "No extra sets suggested.", "Без дополнительных подходов.")}</span>
+          <button type="button" className="trk-chip" onClick={() => { shield.arm(); setDismissed(decision.id); }}>
+            {pick(lang, "OK", "ОК")}
+          </button>
+        </div>}
         {offer && <div className="trk-more" data-testid="more-sets" role="group" aria-labelledby="more-title">
           <div id="more-title" aria-live="polite">
             <b>{exerciseName(offer.exerciseId, lang)}</b>{" · "}{pick(lang, "Want more?", "Ещё подходы?")}
@@ -445,27 +463,28 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         <>
           <SwapSheet
             lang={lang}
-            planned={swapPlanned}
+            planned={swapExercise?.planned ?? null}
             ctx={swapCtx}
             onPick={pickSwap}
-            onSkip={(slotId) => {
+            onSkip={swapExercise?.working.some(r => r.state === "planned") ? (slotId) => {
               setSwapSlot(null);
               actions.skip(slotId, true);
-            }}
+            } : undefined}
             onClose={() => setSwapSlot(null)}
           />
           <EndSheet
             lang={lang}
-            open={ending}
+            open={ending != null}
             done={model.completion.done}
             total={model.completion.total}
+            skipped={model.blocks.flatMap(b => b.exercises).filter(e => e.skipped).map(e => exerciseName(e.planned.exerciseId, lang))}
             minutes={minutes}
             hasWalk={Boolean(walk?.endedAt)}
             walkPending={walking || Boolean(ui.walkDraft)}
             extensions={extensions}
             onExtend={extend}
             onConfirm={finish}
-            onClose={() => setEnding(false)}
+            onClose={() => setEnding(null)}
           />
         </>
       ) : null}

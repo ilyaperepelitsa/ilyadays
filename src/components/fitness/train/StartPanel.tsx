@@ -116,7 +116,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
             ))}
           </div>
         ) : null}
-        {!readOnly && <VisitDuration lang={lang} full={full.plan} plan={plan} />}
+        {!readOnly && <VisitDuration lang={lang} full={full.plan} plan={plan} now={now} />}
         {!readOnly && (
           <div className="trk-gym">
             <h3>{pick(lang, "Gym", "Зал")}</h3>

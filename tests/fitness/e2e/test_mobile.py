@@ -367,3 +367,90 @@ def test_adjustment_and_quick_start_use_saved_gym(phone, fake_backend, base_url,
     assert record["plan"]["gym"] == gyms[record["gymId"]]
     assert stored(page, "gyms") == gyms
     probe.assert_clean()
+
+
+@pytest.mark.parametrize("prefix", ["", "/ru"])
+def test_skip_without_zero_and_extend_from_active_controls(phone, fake_backend, base_url, prefix):
+    page, probe = phone
+    page.goto(base_url + prefix + "/fitness/train")
+    expect(tid(page, "visit-range")).to_be_visible()
+    tid(page, "start-session").tap()
+    sid = tid(page, "session").get_attribute("data-session-id")
+    skip = tid(page, "skip-exercise")
+    expect(skip).to_be_enabled()
+    page.evaluate(SCROLL_SETTLED)
+    on_screen(skip, page.locator(".trk-bar"))
+    assert min(skip.bounding_box()[key] for key in ("width", "height")) >= 44
+    skip.tap()
+    first = tid(page, "exercise-card").first
+    expect(first.locator('[data-state="skipped"]').first).to_be_visible()
+    assert not stored(page, "sets")
+    page.reload()
+    undo = first.locator('[aria-pressed="true"].trk-act')
+    expect(undo).to_be_enabled()
+    undo.tap()
+    expect(tid(first, "set-done")).to_be_enabled()
+    for _ in range(5):
+        if log_current(page)["kind"] == "working":
+            break
+    prior = stored(page, "sets")
+    extend = tid(page, "extend-session")
+    expect(extend).to_be_visible()
+    on_screen(extend)
+    extend.press("Enter")
+    expect(tid(page, "extend-30")).to_contain_text("90")
+    tid(page, "extend-30").press("Enter")
+    expect(tid(page, "visit-target")).to_contain_text("90")
+    assert stored(page, "sets") == prior
+    abs_card = page.locator('[data-slot-id="A6"]')
+    tid(abs_card, "swap-open").press("Enter")
+    on_screen(tid(page, "swap-skip"))
+    expect(tid(page, "swap-option").first).to_have_attribute("data-exercise-id", "standing-cable-crunch")
+    tid(page, "swap-skip").press("Enter")
+    page.reload()
+    expect(abs_card.locator('[data-state="skipped"]').first).to_be_visible()
+    tid(page, "end-session").press("Enter")
+    expect(tid(page, "end-skips")).to_be_visible()
+    tid(page, "end-confirm").press("Enter")
+    expect(tid(page, "session-summary")).to_be_visible()
+    assert stored(page, "sets") == prior
+    session = stored(page, "sessions")[sid]
+    assert session["plan"]["prescription"]["skipped"] == {"A6": "machine-crunch"}
+    page.goto(base_url + prefix + "/fitness/progress")
+    tid(page, "workout-log").locator("summary").first.tap()
+    expect(tid(page, "history-skip")).to_be_visible()
+    no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+def test_more_sets_reappears_after_using_it_and_explains_a_miss(phone, fake_backend, base_url):
+    page, probe = phone
+    page.goto(base_url + "/fitness/train")
+    tid(page, "start-session").tap()
+    expect(tid(page, "set-done")).to_be_enabled()
+    for _ in range(10):
+        log_current(page)
+        if tid(page, "more-sets").count():
+            break
+    tid(page, "more-1").press("Enter")
+    assert log_current(page)["kind"] == "backoff"
+    tid(page, "more-sets").get_by_role("button", name="Done").press("Enter")
+    for _ in range(8):
+        log_current(page)
+        if tid(page, "more-sets").count():
+            break
+    expect(tid(page, "more-sets")).to_contain_text("Lat pulldown")
+    # The swap dialog must not offer to skip an already completed exercise.
+    tid(tid(page, "exercise-card").first, "swap-open").press("Enter")
+    expect(tid(page, "swap-option").first).to_be_visible()
+    expect(tid(page, "swap-skip")).to_have_count(0)
+    page.get_by_role("button", name="Cancel", exact=True).press("Enter")
+    tid(page, "more-1").press("Enter")
+    expect(tid(page, "set-done")).to_be_enabled()
+    tid(page, "reps-minus").tap()
+    tid(page, "set-done").tap()
+    expect(tid(page, "more-limit")).to_contain_text("Below target reps")
+    expect(tid(page, "more-sets")).to_have_count(0)
+    expect(tid(page, "extend-session")).to_be_visible()
+    no_horizontal_scroll(page)
+    probe.assert_clean()

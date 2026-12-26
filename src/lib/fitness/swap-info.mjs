@@ -82,6 +82,11 @@ export function swapFit(from, to, lang) {
     ? pick(lang, "Neutral grip · retest the load", "Нейтральный хват · подберите вес заново")
     : pick(lang, "Curl with a different grip", "Сгибание с другим хватом");
   if (to === "standing-cable-crunch") return pick(lang, "Trunk flexion · standing without seat support", "Сгибание корпуса · стоя без опоры");
+  if (from === "machine-crunch") {
+    if (to === "reverse-crunch") return pick(lang, "Bench option · curl the pelvis instead of the upper torso", "Можно на скамье · подкручивание таза вместо подъёма корпуса");
+    if (to === "decline-sit-up") return pick(lang, "Partial match · also uses the hip flexors", "Частичная замена · также работают сгибатели бедра");
+    if (to === "cable-crunch") return pick(lang, "Trunk flexion · kneeling", "Сгибание корпуса · на коленях");
+  }
   if (from === "captains-chair-knee-raise") {
     if (to === "reverse-crunch") return pick(lang, "Pelvic curl with back support", "Подъём таза с опорой для спины");
     if (to === "hanging-leg-raise") return pick(lang, "Requires a comfortable unsupported hang", "Нужно уверенно удерживать вис без опоры");
@@ -104,7 +109,7 @@ export function setupNotice(id, gym, lang) {
   if (!available) return mark === "missing"
     ? pick(lang, "Marked missing at this gym. Swap or skip today.", "В зале отмечено «нет». Замените или пропустите сегодня.")
     : pick(lang, "Excluded by this gym’s checklist. Swap or skip today.", "Нет в списке этого зала. Замените или пропустите сегодня.");
-  if (mark !== "unknown" || (!isSwapVariant(id) && id !== "lower-back-machine" && id !== "pallof-press")
+  if (mark !== "unknown" || (!isSwapVariant(id) && !["lower-back-machine", "pallof-press", "machine-crunch", "decline-sit-up"].includes(id))
     || !categoriesForExercise(id).length) return "";
   return [pick(lang, "Unverified setup", "Оборудование не проверено"), swapSetup(id, lang)].join(" · ");
 }

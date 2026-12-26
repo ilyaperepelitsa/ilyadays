@@ -53,13 +53,15 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
     }));
   }, [snapshot.sessions, snapshot.sets]);
   const name = (id: string) => exerciseName(catalog, id, lang);
-  const ids = Array.from(new Set(Object.values(snapshot.sets).map(s => s.exerciseId))).sort((a, b) => name(a).localeCompare(name(b), lang));
+  const ids = Array.from(new Set(sessions.flatMap(({ session, sets }) =>
+    [...sets.map(s => s.exerciseId), ...Object.values(session.plan?.prescription.skipped ?? {})]))).sort((a, b) => name(a).localeCompare(name(b), lang));
   const today = dayKey(now);
   const until = end || today;
   const dates = Array.from({ length: days }, (_, i) => dayKey(addDays(fromDayKey(until), i + 1 - days)));
   const maps = groups.map(g => ({ ...g, rows: rows.filter(r => catalog[r.id]?.groups[g.id] >= 1) })).filter(g => g.rows.length);
   const visible = sessions.filter(({ session, sets }) =>
-    (!date || dayKey(session.startedAt) === date) && (!machine || sets.some(s => s.exerciseId === machine)));
+    (!date || dayKey(session.startedAt) === date) && (!machine || sets.some(s => s.exerciseId === machine)
+      || Object.values(session.plan?.prescription.skipped ?? {}).includes(machine)));
   const select = (id: string, day: string) => {
     setMachine(id);
     setDate(day);
@@ -97,7 +99,8 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
           {!visible.length && <Empty>{pick(lang, "No sessions recorded here yet.", "Здесь пока нет тренировок.")}</Empty>}
           {visible.slice(0, limit).map(({ session, sets }) => {
             const gym = session.gymId ? snapshot.gyms[session.gymId]?.name : null;
-            const exercises = machine ? [machine] : Array.from(new Set(sets.map(s => s.exerciseId)));
+            const exercises = Array.from(new Set(sets.map(s => s.exerciseId))).filter(id => !machine || id === machine);
+            const skips = Object.entries(session.plan?.prescription.skipped ?? {}).filter(([, id]) => !machine || id === machine);
             const finisher = session.plan?.finisherLog;
             return (
               <details className="fitp-workout" key={session.id} open={Boolean(machine)} data-testid="workout-log">
@@ -108,6 +111,11 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
                 </summary>
                 {exercises.map(id => (
                   <SetLog key={id} lang={lang} id={id} catalog={catalog} sets={sets.filter(s => s.exerciseId === id)} />
+                ))}
+                {skips.map(([slot, id]) => (
+                  <p key={slot} data-testid="history-skip">{name(id)} · {sets.some(s => s.slotId === slot && s.kind !== "warmup")
+                    ? pick(lang, "Remaining sets skipped", "Оставшиеся подходы пропущены")
+                    : pick(lang, "Skipped", "Пропущено")}</p>
                 ))}
                 {!machine && finisher?.doneAt ? <p className="trk-finished">✓ {pick(lang, "Finisher", "Финишер")}
                   {finisher.elapsedMs >= 1000 && ` · ${fmtClock(Math.floor(finisher.elapsedMs / 1000))}`}</p> : null}

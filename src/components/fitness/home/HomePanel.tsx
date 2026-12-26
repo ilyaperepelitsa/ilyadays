@@ -95,7 +95,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
           {day ? <p className="fit-muted">{focusText(day.focus, lang)}</p> : null}
           {canWrite ? (
             <>
-              <VisitDuration lang={lang} full={full.plan} plan={next.plan} />
+              <VisitDuration lang={lang} full={full.plan} plan={next.plan} now={minute} />
               <div className="fh-gym">
                 <span>{next.gym ? next.gym.name || pick(lang, "Unnamed gym", "Зал без названия") : pick(lang, "Any gym", "Любой зал")}</span>
                 <Link prefetch={false} className="fh-link" href={trainHref} data-testid="adjust-session">
