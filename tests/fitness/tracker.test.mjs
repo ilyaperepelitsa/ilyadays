@@ -362,16 +362,97 @@ describe('rest timer and elapsed time', () => {
 });
 
 describe('visit duration', () => {
+  it('rechecks a stale load after a lighter descending substitute session without editing the baseline', () => {
+    const { snap, program } = world();
+    const id = 'lat-pulldown';
+    const state = { exerciseId: id, workingKg: 55, targetReps: 6, repRange: [6, 10], rir: 2, e1rm: 62.7,
+      lastAt: at(-1440), fails: 0, sessions: 2, lastOutcome: 'progressed', updatedAt: at(-1400),
+      baseline: { status: 'established', kg: 50 } };
+    snap.exerciseState[id] = state;
+    const earlier = T.startSession({ program, dayKey: 'B', now: at(-1500), plan: { program, gym: null, version: 1,
+      states: { [id]: { ...state, lastAt: at(-4000) } }, prescription: T.nextAfter(snap, program, START, { dayKey: 'B' }).plan } });
+    snap.sessions[earlier.id] = { ...earlier, endedAt: at(-1420), status: 'finished' };
+    for (const [index, kg] of [50, 45, 40].entries()) {
+      const s = T.logPlannedSet({ session: earlier, exerciseId: id, slotId: 'B1', index, now: at(-1442 + index),
+        planned: { kind: 'working', weightKg: 55, reps: 8, rir: 2 }, overrides: { kg, reps: index === 2 ? 8 : 6, rir: 2 } });
+      snap.sets[s.id] = s;
+    }
+    const original = structuredClone(snap);
+    const plan = T.nextAfter(snap, program, START, { dayKey: 'A' }).plan;
+    const p = plan.exercises.find(p => p.exerciseId === id);
+    assert.deepEqual(p.sets.filter(s => s.kind === 'working').map(s => [s.weightKg, s.reps]), [[40, 6], [40, 6]]);
+    assert.deepEqual(p.sets.filter(s => s.kind === 'warmup').map(s => s.weightKg), [20]);
+    assert.match(p.note.en, /kg\/lb/);
+    assert.equal(T.visitPlan(plan, 120, snap.exerciseState, START).exercises.find(e => e.exerciseId === id).visitExtra, undefined);
+    assert.deepEqual(snap, original);
+    const other = T.nextAfter(snap, program, START, { dayKey: 'B' }).plan;
+    const checked = ctx => T.swapInSession(other, 'B1', id, snap.exerciseState, undefined, ctx).exercises.find(p => p.slotId === 'B1');
+    assert.deepEqual(checked({ program, now: START }), checked({ now: START }));
+    assert.equal(checked({ program, now: START }).sets.at(-1).weightKg, 40);
+    const session = T.startSession({ program, dayKey: 'A', now: START, plan: { version: 1, program, gym: null, states: snap.exerciseState, prescription: plan } });
+    const sets = p.sets.map((planned, index) => T.logPlannedSet({ session, planned, index, exerciseId: id, slotId: p.slotId, now: at(5 + index) }));
+    const result = T.endSession({ snapshot: snap, session, program, sets, now: at(25) });
+    assert.equal(result.states[id].workingKg, 40);
+    assert.equal(session.plan.states[id].workingKg, 55);
+    const withExtra = structuredClone(snap);
+    withExtra.sets.extra = { ...Object.values(snap.sets).at(-1), id: 'extra', kind: 'backoff', setIndex: 3, doneAt: at(-1439) };
+    withExtra.exerciseState[id].lastAt = at(-1439);
+    assert.deepEqual(T.recentLoadChecks(withExtra), { [id]: 40 });
+    withExtra.sets.extra.kg = 55;
+    assert.equal(T.recentLoadChecks(withExtra), undefined);
+    for (const variant of [{ kind: 'backoff' }, { kg: 55 }, { reps: 1 }]) {
+      const copy = structuredClone(snap);
+      Object.assign(Object.values(copy.sets).at(-1), variant);
+      assert.equal(T.recentLoadChecks(copy), undefined);
+    }
+    snap.exerciseState[id] = { ...state, workingKg: 35 };
+    assert.equal(T.recentLoadChecks(snap), undefined);
+  });
+
+  it('extends the same session repeatedly from a shortened visit, retaining logged rows, swaps and manual choices', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    let session = T.startSession({ program, dayKey: 'A', now: START, plan: {
+      version: 1, program, gym: null, states: {}, prescription: T.visitPlan(full, 30),
+    } });
+    const first = structuredClone(session);
+    const log = logCurrent(snap, session, run(snap, session, program).model, at(2));
+    const extend = (minutes, ui) => T.extendVisit({ snapshot: log, session, ui, minutes });
+    for (const [minutes, target, count] of [[30, 60, 16], [15, 75, 19], [15, 90, 22], [30, 120, 27], [30, 150, 27]]) {
+      if (target === 75) {
+        const manual = extend(minutes, { extra: { A1: 0 }, skipped: { A2: true } });
+        assert.ok(!manual.changes.some(c => ['machine-chest-press', 'lat-pulldown'].includes(c.exerciseId)));
+        const swap = extend(minutes, { swaps: { A1: 'dumbbell-bench-press' } });
+        assert.ok(!swap.changes.some(c => c.exerciseId === 'dumbbell-bench-press'));
+      }
+      const choice = extend(minutes);
+      session = JSON.parse(JSON.stringify(choice.session));
+      assert.equal(session.id, first.id);
+      assert.equal(session.startedAt, first.startedAt);
+      assert.equal(session.plan.prescription.targetMinutes, target);
+      assert.equal(session.status, 'active');
+      assert.deepEqual(session.plan.program, first.plan.program);
+      const { model } = run(log, session, program);
+      assert.equal(model.blocks.flatMap(b => b.exercises).reduce((n, e) => n + e.working.length, 0), count);
+      assert.equal(model.blocks[0].exercises[0].warmups[0].logged.id, Object.values(log.sets)[0].id);
+      if (target === 150) assert.equal(choice.changes.length, 0);
+    }
+    assert.equal(T.extendVisit({ session: { ...session, status: 'finished' }, snapshot: log, minutes: 15 }), null);
+    session.plan.prescription.targetMinutes = 360;
+    assert.equal(extend(15), null);
+  });
+
   it('gives distinct row counts for each slider stop on every fresh owner day', () => {
     const { snap, program } = world();
-    for (const [dayKey, expected] of Object.entries({ A: [6, 16, 18, 19], B: [11, 15, 16, 17], C: [11, 16, 18, 20] })) {
+    for (const [dayKey, expected] of Object.entries({ A: [6, 16, 22, 27], B: [11, 15, 21, 25], C: [11, 16, 22, 27] })) {
       const full = T.nextAfter(snap, program, START, { dayKey }).plan;
       const before = structuredClone(full);
       const counts = [30, 60, 90, 120].map(minutes => {
         const plan = T.visitPlan(full, minutes, {}, START);
         const { blocks } = T.sessionModel({ plan: JSON.parse(JSON.stringify(plan)), sets: [] });
         const exercises = blocks.flatMap(b => b.exercises);
-        assert.ok(exercises.every(e => e.working.filter(r => r.added).length <= 1));
+        assert.ok(exercises.every(e => e.working.length <= 5));
+        if (dayKey === 'A') assert.equal(plan.estimatedMinutes, { 30: 25, 60: 58, 90: 74, 120: 86 }[minutes]);
         assert.ok(plan.estimatedMinutes <= minutes);
         return exercises.reduce((sum, e) => sum + e.working.length, 0);
       });
@@ -432,7 +513,7 @@ describe('visit duration', () => {
     const established = { ...full, exercises: full.exercises.map(p => ({ ...p, calibration: false })) };
     const long = T.visitPlan(established, 90, states, START);
     const extra = long.exercises.filter(p => p.visitExtra);
-    assert.deepEqual(extra.map(p => p.slotId), ['A1', 'A2', 'A5']);
+    assert.deepEqual(extra.map(p => p.slotId), ['A1', 'A2', 'A3', 'A4', 'A5']);
     assert.ok(long.estimatedMinutes > full.estimatedMinutes && long.estimatedMinutes <= 90);
     const model = (plan, ui) => T.sessionModel({ plan, ui, sets: [] });
     assert.deepEqual(T.plannedCounts(model(long)), T.plannedCounts(model(full)));
@@ -461,11 +542,11 @@ describe('visit duration', () => {
     assert.equal(swap.exercises[0].visitExtra, undefined);
     assert.ok(T.visitPlan(established, full.estimatedMinutes + 1, states, START).estimatedMinutes <= full.estimatedMinutes + 1);
     const extended = T.visitPlan(established, 120, states, START);
-    assert.deepEqual(extended.exercises.map(p => p.visitExtra ?? 0), [1, 2, 0, 0, 2, 0]);
+    assert.deepEqual(extended.exercises.map(p => p.visitExtra ?? 0), [1, 3, 2, 2, 3, 0]);
     const second = extended.exercises[1];
-    assert.match(T.prescriptionText(second, exerciseById(second.exerciseId), 'en'), /4 sets \(2 optional\)/);
-    assert.match(T.prescriptionText(second, exerciseById(second.exerciseId), 'ru'), /4 подхода \(2 по желанию\)/);
-    assert.equal(model(extended).blocks[1].exercises[0].working.filter(r => r.added).length, 2);
+    assert.match(T.prescriptionText(second, exerciseById(second.exerciseId), 'en'), /5 sets \(3 optional\)/);
+    assert.match(T.prescriptionText(second, exerciseById(second.exerciseId), 'ru'), /5 подходов \(3 по желанию\)/);
+    assert.equal(model(extended).blocks[1].exercises[0].working.filter(r => r.added).length, 3);
     assert.deepEqual(T.plannedCounts(model(extended)), T.plannedCounts(model(full)));
     const old = { ...extended, exercises: [{ ...second, visitExtra: true }] };
     assert.equal(model(old).blocks[0].exercises[0].working.filter(r => r.added).length, 1);
@@ -475,6 +556,7 @@ describe('visit duration', () => {
     states['machine-chest-press'].holdUntil = at(1440);
     states['lat-pulldown'].fails = 1;
     states['machine-shoulder-press'].lastAt = at(-30 * 1440);
+    states['pec-deck'].fails = 1; // no unpaired extra rows for the row either
     assert.ok(!T.visitPlan(established, 90, states, START).exercises.some(p => p.visitExtra));
   });
 });

@@ -282,7 +282,7 @@ export type PlannedExercise = {
   restSec: number;
   calibration?: boolean;
   /** Removable visit rows outside the progression baseline. Older frozen plans used true for one. */
-  visitExtra?: boolean | 1 | 2;
+  visitExtra?: boolean | 1 | 2 | 3;
   repRange?: [number, number];
   loadStep?: number;
   superset?: string;
@@ -301,6 +301,8 @@ export type PlannedSession = {
   estimatedMinutes: number;
   /** Optional time budget for this visit, frozen with its prescription. */
   targetMinutes?: number;
+  /** Lower starting loads to recheck this visit. The original states remain available for undo. */
+  loadChecks?: Record<string, number>;
   warmup: Text2;
   finisher?: Text2;
 };

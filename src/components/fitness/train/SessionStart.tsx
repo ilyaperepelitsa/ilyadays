@@ -31,6 +31,8 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
   const extras = plan.exercises.reduce((sum, p) => sum + visitExtras(p), 0);
   const changes = new Map<number, string[]>();
   const standard = target === 60 ? plan : visitPlan(full, 60);
+  const free = target - plan.estimatedMinutes;
+  const timeDelta = plan.estimatedMinutes - standard.estimatedMinutes;
   if (target !== 60) {
     const base = setCounts(standard);
     for (const p of full.exercises) {
@@ -65,14 +67,17 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
         <div className="fit-num">
           <b>{setsWord(total, lang)}</b>
           {extras > 0 && pick(lang, ` (${extras} optional)`, ` (${extras} по желанию)`)}
-          {` · ~${plan.estimatedMinutes} ${min}`}
+          {pick(lang, ` · ~${plan.estimatedMinutes} min planned`, ` · по плану ~${plan.estimatedMinutes} мин`)}
+          {free > 0 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min free`, ` · свободно ~${free} мин`)}</span>}
         </div>
         {plan.estimatedMinutes > target && (
           <p>{pick(lang, "The first block needs more time with warm-up.", "На первый блок с разминкой нужно больше времени.")}</p>
         )}
         {target !== 60 && (
           <>
-            <p>{pick(lang, "Compared with 60 min", "По сравнению с 60 мин")}</p>
+            <p>{pick(lang, "Compared with 60 min", "По сравнению с 60 мин")}
+              {` · ${timeDelta > 0 ? "+" : ""}${timeDelta} ${min}`}
+            </p>
             {groups.map(([delta, names]) => (
               <div className="trk-duration-delta" key={delta} data-delta={delta}>
                 <b>{delta === 0 ? pick(lang, "Same", "Без изменений")
@@ -85,6 +90,10 @@ export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedS
             )}
             {target > 60 && !extras && (
               <p>{pick(lang, "No extra sets fit the remaining time and training limits.", "С учётом времени и ограничений дополнительные подходы не предложены.")}</p>
+            )}
+            {extras > 0 && (
+              <p>{pick(lang, "Skip optional sets if you can’t keep good form or the planned reps in reserve.",
+                "Пропустите дополнительные подходы, если не получается сохранить технику или нужный запас повторений.")}</p>
             )}
           </>
         )}

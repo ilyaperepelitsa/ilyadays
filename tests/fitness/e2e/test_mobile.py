@@ -3,7 +3,7 @@ import pytest
 from playwright.sync_api import expect
 
 from conftest import no_horizontal_scroll
-from test_gym_session import SCROLL_SETTLED, log_current, stored, tid
+from test_gym_session import SCROLL_SETTLED, log_all, log_current, stored, tid
 
 
 def on_screen(control, above=None):
@@ -138,12 +138,16 @@ def test_visit_duration_preview_start_resume(phone, fake_backend, base_url, pref
     expect(changes).to_contain_text("16")
     target.press("ArrowRight")
     expect(target).to_have_value("90")
-    expect(changes).to_contain_text("18")
+    expect(changes).to_contain_text("22")
+    expect(changes).to_contain_text("~74")
+    expect(tid(page, "visit-free")).to_contain_text("~16")
     expect(changes.locator('[data-delta="1"]')).to_contain_text("+1")
     expect(changes.locator('[data-delta="0"]')).to_contain_text("Без изменений" if prefix else "Same")
     target.press("End")
     expect(target).to_have_value("120")
-    expect(changes).to_contain_text("19")
+    expect(changes).to_contain_text("27")
+    expect(tid(page, "visit-free")).to_contain_text("~34")
+    expect(changes.locator('[data-delta="3"]')).to_contain_text("+3")
     target.press("Home")
     expect(target).to_have_value("30")
     expect(page.locator(".trk-plan-list li")).to_have_count(2)
@@ -187,13 +191,69 @@ def test_visit_extra_rows_stay_with_their_exercise(phone, fake_backend, base_url
     first = tid(page, "exercise-card").first
     added = first.locator('[data-kind="backoff"]')
     expect(added).to_have_count(1)
-    assert page.locator('[data-kind="working"],[data-kind="backoff"]').count() == 18
+    assert page.locator('[data-kind="working"],[data-kind="backoff"]').count() == 22
     first.get_by_role("button", name="+ Set", exact=True).tap()
     expect(added).to_have_count(2)
     tid(first, "swap-open").tap()
     tid(page, "swap-option").first.press("Enter")
     expect(added).to_have_count(0)
     expect(tid(page, "visit-target")).to_contain_text("90")
+    probe.assert_clean()
+
+
+@pytest.mark.parametrize("prefix", ["", "/ru"])
+def test_extend_visit_repeatedly_without_ending(phone, fake_backend, base_url, prefix):
+    page, probe = phone
+    page.goto(base_url + prefix + "/fitness/train")
+    tid(page, "start-session").tap()
+    expect(tid(page, "set-done")).to_be_enabled()
+    sid = tid(page, "session").get_attribute("data-session-id")
+    log_current(page)
+    saved = stored(page, "sessions")[sid]
+    sets = stored(page, "sets")
+    for more, minutes, count in [(15, 75, 19), (30, 105, 25), (15, 120, 27), (30, 150, 27)]:
+        tid(page, "end-session").press("Enter")
+        button = tid(page, f"extend-{more}")
+        expect(button).to_contain_text(str(minutes))
+        expect(tid(page, "end-confirm")).to_be_visible()
+        assert button.bounding_box()["height"] >= 44
+        if minutes == 150:
+            expect(button).to_contain_text("Только время" if prefix else "Time only")
+        no_horizontal_scroll(page)
+        button.press("Enter")
+        expect(tid(page, "visit-target")).to_contain_text(str(minutes))
+        page.reload()
+        expect(tid(page, "visit-target")).to_contain_text(str(minutes))
+        expect(tid(page, "session")).to_have_attribute("data-status", "active")
+        assert page.locator('[data-kind="working"],[data-kind="backoff"]').count() == count
+        active = stored(page, "sessions")[sid]
+        assert active["startedAt"] == saved["startedAt"]
+        assert active["plan"]["program"] == saved["plan"]["program"]
+        assert stored(page, "sets") == sets
+        no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+def test_extend_after_the_last_set_then_finish(phone, fake_backend, base_url):
+    page, probe = phone
+    page.goto(base_url + "/fitness/train")
+    page.locator(".trk-duration-stops button").first.tap()
+    tid(page, "start-session").tap()
+    expect(tid(page, "set-done")).to_be_enabled()
+    sid = tid(page, "session").get_attribute("data-session-id")
+    log_all(page)
+    prior = stored(page, "sets")
+    tid(page, "extend-session").tap()
+    expect(tid(page, "extend-30")).to_contain_text("Finisher included")
+    tid(page, "extend-30").press("Enter")
+    expect(tid(page, "visit-target")).to_contain_text("60")
+    expect(tid(page, "set-done")).to_be_enabled()
+    expect(tid(page, "exercise-card")).to_have_count(6)
+    assert stored(page, "sets") == prior
+    tid(page, "end-session").press("Enter")
+    tid(page, "end-confirm").press("Enter")
+    expect(tid(page, "session")).to_have_count(0)
+    assert stored(page, "sessions")[sid]["status"] == "finished"
     probe.assert_clean()
 
 

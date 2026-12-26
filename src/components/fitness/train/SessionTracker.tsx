@@ -16,7 +16,7 @@ import { fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import { newGym, preferForSlot, setPreferred } from "@/lib/fitness/gyms-core.mjs";
 import {
-  activePlan, activeSession, adjustSet, dayOf, endSession, exerciseName, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
+  activePlan, activeSession, adjustSet, dayOf, endSession, exerciseName, extendVisit, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
   plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, type Row,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
@@ -107,6 +107,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   const [techOpen, setTechOpen] = useState<Record<string, boolean>>({});
   const [swapSlot, setSwapSlot] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
+  const [notice, setNotice] = useState("");
   const shield = useTapShield();
   useWakeLock(!readOnly);
 
@@ -277,17 +278,31 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
+  const extensions = useMemo(() => {
+    if (readOnly || !ending) return [];
+    return ([15, 30] as const).map(minutes => extendVisit({ snapshot, session, ui, minutes })).filter(e => e != null);
+  }, [readOnly, ending, snapshot, session, ui]);
+
+  const extend = (option: (typeof extensions)[number], label: string) => {
+    const at = new Date();
+    if (readOnly || !store.canWrite() || store.getSnapshot() !== snapshot || activeSession(snapshot, at)?.id !== session.id) return;
+    shield.arm(true);
+    store.upsert("sessions", { ...option.session, updatedAt: at.toISOString() });
+    setNotice(label);
+    setEnding(false);
+  };
+
   const swapCtx: SwapContext = useMemo(
     () => ({
       plan,
       program,
-      states: snapshot.exerciseState,
+      states: session.plan?.states ?? snapshot.exerciseState,
       gym,
       settings: planSettings(snapshot, session.bodyweightKg),
       now: session.startedAt,
       swaps: { ...inferSwaps(sets), ...(ui.swaps ?? {}) },
     }),
-    [plan, program, snapshot, gym, session.bodyweightKg, session.startedAt, sets, ui.swaps],
+    [plan, program, snapshot, gym, session.bodyweightKg, session.startedAt, session.plan, sets, ui.swaps],
   );
   const swapPlanned = swapSlot ? plan.exercises.find((p) => p.slotId === swapSlot) ?? null : null;
 
@@ -326,6 +341,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         ) : null}
       </header>
 
+      <div role="status" className="trk-extension-notice">{notice}</div>
       {!readOnly && <WorkoutSafety lang={lang} warmup={plan.warmup} />}
 
       {model.blocks.map((b) => (
@@ -344,6 +360,13 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
           </ul>
         </div>
       ) : null}
+
+      {!readOnly && model.complete && session.plan && (
+        <button type="button" className="fit-button quiet trk-extend" data-testid="extend-session"
+          onClick={() => { shield.arm(); setEnding(true); }}>
+          {pick(lang, "Extend workout", "Продлить тренировку")}
+        </button>
+      )}
 
       {plan.finisher ? (
         <div className="fit-card trk-finisher">
@@ -390,6 +413,8 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
             done={model.completion.done}
             total={model.completion.total}
             minutes={minutes}
+            extensions={extensions}
+            onExtend={extend}
             onConfirm={finish}
             onClose={() => setEnding(false)}
           />

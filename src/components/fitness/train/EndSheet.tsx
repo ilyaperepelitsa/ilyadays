@@ -2,14 +2,19 @@
 import { useId } from "react";
 import type { Lang } from "@/lib/fitness/types";
 import { pick } from "@/lib/fitness/i18n";
+import { exerciseName, setsWord, type extendVisit } from "@/lib/fitness/tracker.mjs";
 import { Sheet } from "./Sheet";
 
-export function EndSheet({ lang, open, done, total, minutes, onConfirm, onClose }: {
+type Extension = NonNullable<ReturnType<typeof extendVisit>>;
+
+export function EndSheet({ lang, open, done, total, minutes, extensions, onExtend, onConfirm, onClose }: {
   lang: Lang;
   open: boolean;
   done: number;
   total: number;
   minutes: number;
+  extensions: Extension[];
+  onExtend: (option: Extension, label: string) => void;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -30,6 +35,24 @@ export function EndSheet({ lang, open, done, total, minutes, onConfirm, onClose 
               `${done} из ${total} рабочих подходов за ${minutes} мин.${left ? ` Оставшиеся (${left}) сохранят свои цели.` : ""} Веса и повторения на следующий раз рассчитаются по записанному.`,
             )}
       </p>
+      {extensions.length > 0 && (
+        <div className="trk-sheet-actions trk-extensions" role="group" aria-label={pick(lang, "Extend workout", "Продлить тренировку")}>
+          {extensions.map(option => {
+            const { minutes: more, target, changes, finisher } = option;
+            const title = pick(lang, `+${more} min → ${target} min`, `+${more} мин → ${target} мин`);
+            const summary = changes.map(c => `+${setsWord(c.count, lang)} · ${exerciseName(c.exerciseId, lang)}`);
+            if (finisher) summary.push(pick(lang, "Finisher included", "С финишером"));
+            if (!summary.length) summary.push(pick(lang, "Time only, no extra sets", "Только время, без дополнительных подходов"));
+            return (
+              <button type="button" className="fit-button quiet" data-testid={`extend-${more}`} key={more}
+                onClick={() => onExtend(option, [title, ...summary].join(" · "))}>
+                <strong>{title}</strong>
+                <span>{summary.join(", ")}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="trk-sheet-actions">
         <button type="button" className="fit-button" data-testid="end-confirm" onClick={onConfirm}>
           {nothing ? pick(lang, "Discard session", "Отменить тренировку") : pick(lang, "Finish session", "Закончить тренировку")}

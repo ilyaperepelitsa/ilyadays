@@ -13,7 +13,7 @@ import { exerciseAllowed } from "./plan-preferences.mjs";
 import { DEFAULT_TEMPLATE_ID, RULES, buildProgram, newId, toIso, toMs, unitOf } from "./templates.mjs";
 import { calendarDaysBetween, deloadDue, incrementFor, initialState, isAssisted, isCompound, substituteState, warmupRamp } from "./progression.mjs";
 import {
-  AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, fallbackExercise, nextDayKey, plannedMinutes, planSession, resolveExercise, sessionStatus, summarize, visitExtras,
+  AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, checkedLoads, fallbackExercise, nextDayKey, plannedMinutes, planSession, resolveExercise, sessionStatus, summarize, visitExtras,
 } from "./session.mjs";
 import { adherence, bodyweightLookup, dailyMean, effectiveLoad, ewma, prs } from "./analytics.mjs";
 
@@ -530,14 +530,17 @@ export function swapInSession(planned, slotId, toExerciseId, states, catalog, ct
   if (i < 0 || list[i].exerciseId === toExerciseId) return planned;
   /** @type {PlannedExercise | null} */
   let next = null;
-  if (ctx.program) {
+  // Preview and active session must use the same recheck reps, even if
+  // the borrowed slot has a different range in the original program.
+  const checks = Array.isArray(planned) ? undefined : /** @type {PlannedSession} */ (planned).loadChecks;
+  if (ctx.program && !checks?.[toExerciseId]) {
     const dayKey = ctx.dayKey ?? (Array.isArray(planned) ? undefined : /** @type {PlannedSession} */ (planned).dayKey);
     const gym = withPreferences(ctx.gym ?? null, { ...(ctx.swaps ?? {}), [slotId]: toExerciseId });
     const plan = planSession({ program: ctx.program, dayKey, states, gym, settings: ctx.settings ?? null, now: ctx.now, catalog: cat, deload: Array.isArray(planned) ? undefined : /** @type {PlannedSession} */ (planned).deload });
     const hit = plan.exercises.find((p) => p.slotId === slotId);
     if (hit && hit.exerciseId === toExerciseId) next = hit;
   }
-  const swapped = next ?? convertPlanned(list[i], toExerciseId, states ?? {}, cat, ctx);
+  const swapped = next ?? convertPlanned(list[i], toExerciseId, checkedLoads(states ?? {}, checks), cat, ctx);
   const out = list.map((p, j) => (j === i ? swapped : p));
   return /** @type {P} */ (Array.isArray(planned) ? out : { ...planned, exercises: out });
 }
@@ -768,15 +771,16 @@ export function sessionModel({ plan, sets, ui }) {
   let extra = 0;
   let complete = true;
   const blocks = blocksOf(plan.exercises).map((b) => {
+    // An optional superset round needs both partners. Withdraw the offer for
+    // the whole block on a skip, swap or miss. Never discard a logged row.
+    const offer = b.items.every((p) => p.visitExtra && !ui?.skipped?.[p.slotId] &&
+      !bySlot.get(p.slotId)?.some((s) => s.kind !== "warmup" && (
+        s.exerciseId !== p.exerciseId || s.reps < s.plannedReps ||
+        (s.rir != null && s.prescription?.rirReported !== false && s.rir < (s.prescription?.targetRir ?? p.sets[s.setIndex]?.rir ?? p.sets.at(-1)?.rir ?? 0))
+      )));
     const exercises = b.items.map((p) => {
       const skipped = Boolean(ui?.skipped?.[p.slotId]);
       const slotSets = bySlot.get(p.slotId) ?? [];
-      // Withdraw the visit suggestion after a miss. Explicit manual edits still
-      // override the suggestion, and logged sets are always reconstructed.
-      const offer = p.visitExtra && !slotSets.some((s) => s.kind !== "warmup" && (
-        s.exerciseId !== p.exerciseId || s.reps < s.plannedReps ||
-        (s.rir != null && s.prescription?.rirReported !== false && s.rir < (s.prescription?.targetRir ?? p.sets[s.setIndex]?.rir ?? 0))
-      ));
       const rows = buildRows(p, slotSets, { extra: ui?.extra?.[p.slotId] ?? (offer ? visitExtras(p) : 0), skipped });
       const want = p.sets.filter((s) => s.kind !== "warmup").length;
       const got = slotSets.filter((s) => s.kind !== "warmup").length;
@@ -1224,39 +1228,47 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
   const visit = { ...plan, targetMinutes };
   if (plan.estimatedMinutes <= targetMinutes) {
     if (targetMinutes <= 60 || plan.deload || plan.estimatedMinutes === targetMinutes) return visit;
-    // Spread the first round across exercises before adding a second round.
-    // A new exercise can offer a single optional row, never a second one.
+    // Scale from what actually fits at 60. For each additional half hour,
+    // budget 80%, then 55%, of the base half-hour set count. Restoring a
+    // trimmed block already uses part of that budget.
+    const base = visitPlan(plan, 60, states, now, catalog);
+    const count = (/** @type {PlannedSession} */ day) => day.exercises.reduce(
+      (n, p) => n + p.sets.filter((s) => s.kind !== "warmup").length, 0);
+    const steps = (targetMinutes - 60) / 30;
+    const gain = Math.min(1, steps) * 0.8 + Math.max(0, steps - 1) * 0.55;
+    const baseline = count(base);
+    let remaining = baseline + Math.round(baseline / 2 * gain) - count(plan);
+    if (remaining <= 0) return visit;
+
+    // Optional rounds only. Keep supersets intact and leave constrained
+    // blocks alone, even if this leaves unused time.
     const seen = new Set();
-    const first = [], second = [];
-    for (const [i, p] of plan.exercises.entries()) {
-      const ex = catalog.exerciseById(p.exerciseId);
-      const state = states[p.exerciseId];
-      if (!ex || ex.lowerBackLoad !== "low" || ex.pattern === "neck" || unitOf(ex) !== "reps"
-        || p.superset || seen.has(p.exerciseId) || p.exerciseId !== p.programExerciseId
-        || state?.fails || holdOf(state, now)) continue;
-      if (state?.lastAt && (calendarDaysBetween(state.lastAt, toMs(now)) > 14
-        || !["progressed", "held"].includes(state.lastOutcome))) continue;
-      const work = p.sets.filter((s) => s.kind === "working");
-      if (!work.length || work.length >= 5 || (work.at(-1)?.rir ?? 0) < 1) continue;
-      seen.add(p.exerciseId);
-      first.push(i);
-      if (state?.lastAt && !p.calibration && work.length < 4) second.push(i);
-    }
-    // Reserve half the available volume for the longest visit. Never add
-    // required work, shorten a rest, or manufacture volume to fill a clock.
-    const capacity = Math.min(6, first.length + second.length);
-    const limit = targetMinutes >= 120 ? capacity : Math.ceil(capacity / 2);
-    visit.exercises = plan.exercises.slice();
-    let count = 0;
-    for (const i of [...first, ...second]) {
-      if (count >= limit) break;
-      const p = visit.exercises[i];
-      visit.exercises[i] = { ...p, visitExtra: p.visitExtra ? 2 : 1 };
-      const minutes = plannedMinutes(visit.exercises, visit.finisher, catalog);
-      if (minutes > targetMinutes) visit.exercises[i] = p;
-      else {
+    const eligible = blocksOf(plan.exercises).filter(({ items }) => {
+      for (const p of items) {
+        const ex = catalog.exerciseById(p.exerciseId);
+        const state = states[p.exerciseId];
+        if (!ex || ex.lowerBackLoad !== "low" || ex.pattern === "neck" || unitOf(ex) !== "reps"
+          || seen.has(p.exerciseId) || p.exerciseId !== p.programExerciseId
+          || plan.loadChecks?.[p.exerciseId] || state?.fails || holdOf(state, now)) return false;
+        if (state?.lastAt && (calendarDaysBetween(state.lastAt, toMs(now)) > 14
+          || !["progressed", "held"].includes(state.lastOutcome))) return false;
+        const work = p.sets.filter((s) => s.kind !== "warmup");
+        if (!work.length || work.some((s) => s.kind !== "working" || (s.rir ?? 0) < 1)) return false;
+        seen.add(p.exerciseId);
+      }
+      return true;
+    });
+    for (const round of /** @type {const} */ ([1, 2, 3])) {
+      for (const { items } of eligible) {
+        if (items.length > remaining || items.some((p) => p.sets.filter((s) => s.kind === "working").length + round > 5)) continue;
+        const exercises = visit.exercises.map((p) => items.some((item) => item.slotId === p.slotId)
+          ? { ...p, visitExtra: round } : p);
+        const minutes = plannedMinutes(exercises, visit.finisher, catalog);
+        if (minutes > targetMinutes) continue;
+        visit.exercises = exercises;
         visit.estimatedMinutes = minutes;
-        count++;
+        remaining -= items.length;
+        if (!remaining) return visit;
       }
     }
     return visit;
@@ -1277,6 +1289,104 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
 }
 
 /**
+ * Preview an extension from the original day's frozen inputs. Only append
+ * missing blocks or increase optional counts. Don't recreate a logged set,
+ * undo manual changes, retarget a swap, or reset the session clock.
+ * @param {{snapshot: Snapshot, session: Session, ui?: SessionUi, minutes: 15 | 30}} args
+ */
+export function extendVisit({ snapshot, session, ui, minutes }) {
+  if (!session.plan || session.status !== "active" || ![15, 30].includes(minutes)) return null;
+  const { program, states, gym, prescription: before } = session.plan;
+  const target = (before.targetMinutes ?? before.estimatedMinutes) + minutes;
+  if (target > hoursOf(snapshot) * 60) return null;
+  const full = planSession({
+    program, dayKey: session.dayKey, states, gym, now: session.startedAt, deload: before.deload,
+    settings: { ...planSettings(snapshot, session.bodyweightKg), bodyweightKg: session.bodyweightKg ?? undefined },
+    loadChecks: before.loadChecks,
+  });
+  const prior = before.exercises;
+  if (!prior.length || prior.some((p, i) => p.slotId !== full.exercises[i]?.slotId)) return null;
+  // Keep even old sessions' original prescriptions, including their ramps.
+  full.exercises.splice(0, prior.length, ...prior.map((p) => {
+    const copy = { ...p };
+    delete copy.visitExtra;
+    return copy;
+  }));
+  full.estimatedMinutes = plannedMinutes(full.exercises, full.finisher);
+  const proposal = visitPlan(full, target, snapshot.exerciseState, session.startedAt);
+  const active = activePlan({ snapshot, session, program, swaps: ui?.swaps });
+  const sets = setsOfSession(snapshot.sets, session.id);
+  const current = sessionModel({ plan: active, sets, ui });
+  const keep = new Set(current.blocks.filter(b => b.exercises.some(e =>
+    e.skipped || e.history.length || e.planned.exerciseId !== e.planned.programExerciseId ||
+    ui?.extra?.[e.planned.slotId] != null
+  )).flatMap(b => b.exercises.map(e => e.planned.slotId)));
+  const exercises = prior.map((p, i) => {
+    const next = proposal.exercises[i];
+    return !next || keep.has(p.slotId) || visitExtras(next) <= visitExtras(p) ? p : next;
+  });
+  exercises.push(...proposal.exercises.slice(prior.length));
+  const prescription = { ...before, exercises, targetMinutes: target };
+  if (proposal.finisher) prescription.finisher = proposal.finisher;
+  prescription.estimatedMinutes = plannedMinutes(exercises, prescription.finisher);
+  const updated = { ...session, plan: { ...session.plan, prescription } };
+  const plan = activePlan({ snapshot, session: updated, program, swaps: ui?.swaps });
+  const after = sessionModel({ plan, sets, ui });
+  const counts = new Map(current.blocks.flatMap(b => b.exercises.map(e => [e.planned.slotId, e.working.length])));
+  const changes = after.blocks.flatMap(b => b.exercises.map(e => ({
+    exerciseId: e.planned.exerciseId, count: e.working.length - (counts.get(e.planned.slotId) ?? 0),
+  }))).filter(c => c.count > 0);
+  return {
+    minutes, target, changes, session: updated,
+    finisher: Boolean(prescription.finisher && !before.finisher),
+  };
+}
+
+/**
+ * A borrowed slot can leave its owner's target unchanged even after every
+ * working set was lighter and the lifter stepped down again. Recheck from
+ * the final successful load. Never guess units or rewrite the source rows.
+ * @param {Snapshot} snapshot
+ */
+export function recentLoadChecks(snapshot) {
+  /** @type {Map<string, LoggedSet[]>} */
+  const work = new Map();
+  for (const s of Object.values(snapshot.sets)) {
+    if (s.kind === "warmup") continue;
+    const state = snapshot.exerciseState[s.exerciseId];
+    const session = snapshot.sessions[s.sessionId];
+    if (!state?.lastAt || session?.status !== "finished" || session.plan?.prescription.deload
+      || session.plan?.states[s.exerciseId]?.workingKg !== state.workingKg
+      || timeOf(session.startedAt) > timeOf(state.lastAt) || timeOf(session.endedAt) < timeOf(state.lastAt)) continue;
+    const list = work.get(s.exerciseId) ?? [];
+    list.push(s);
+    work.set(s.exerciseId, list);
+  }
+  /** @type {Record<string, number>} */
+  const checks = {};
+  for (const [id, sets] of work) {
+    const ex = DEFAULT_CATALOG.exerciseById(id);
+    const state = snapshot.exerciseState[id];
+    if (sets.length < 2 || !ex || unitOf(ex) !== "reps" || isAssisted(ex)
+      || ex.equipment === "bodyweight" || ex.equipment === "band") continue;
+    // The last non-warm-up row dates the workout. Only working rows set the load.
+    const rows = byDone(sets);
+    const ordered = rows.filter(s => s.kind === "working");
+    if (ordered.length < 2 || timeOf(rows.at(-1)?.doneAt) !== timeOf(state.lastAt)) continue;
+    const last = ordered[ordered.length - 1];
+    const slot = snapshot.sessions[last.sessionId].plan?.prescription.exercises.find(p => p.slotId === last.slotId);
+    if (!slot || ordered.length < slot.sets.filter(s => s.kind === "working").length
+      || rows.some((s, i) => s.sessionId !== last.sessionId || s.slotId !== last.slotId ||
+        (i < ordered.length ? s.kind !== "working" : s.kind !== "backoff" || s.kg > last.kg))
+      || last.kg <= 0 || last.reps < state.repRange[0]
+      || last.kg >= ordered[0].kg || last.kg >= state.workingKg
+      || ordered.some((s, i) => s.kg >= s.plannedKg || (i > 0 && s.kg > ordered[i - 1].kg))) continue;
+    checks[id] = last.kg;
+  }
+  return Object.keys(checks).length ? checks : undefined;
+}
+
+/**
  * The next session in the rotation with today's targets (the active gym, the latest body weight). `dayKey` plans
  * another day instead (the start panel's day chips), `bodyweightKg` the body weight entered before starting.
  * @param {Snapshot} snapshot @param {Program} program @param {TimeLike} [now]
@@ -1287,7 +1397,7 @@ export function nextAfter(snapshot, program, now, opts = {}) {
   const rotationKey = nextDayKey(program, snapshot.sessions, now);
   const dayKey = opts.dayKey && dayOf(program, opts.dayKey) ? opts.dayKey : rotationKey;
   const gym = activeGym(snapshot);
-  const plan = planSession({ program, dayKey, states: snapshot.exerciseState, gym, settings: planSettings(snapshot, opts.bodyweightKg), now, deload: deloadDue(program, snapshot.sessions, now).due });
+  const plan = planSession({ program, dayKey, states: snapshot.exerciseState, loadChecks: recentLoadChecks(snapshot), gym, settings: planSettings(snapshot, opts.bodyweightKg), now, deload: deloadDue(program, snapshot.sessions, now).due });
   return { dayKey, rotationKey, plan, gym };
 }
 

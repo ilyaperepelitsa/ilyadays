@@ -357,7 +357,7 @@ function startingState({ program, slot, exercise, range, states, gym, bodyweight
 
 /** @param {Pick<PlannedExercise, "visitExtra">} exercise */
 export function visitExtras({ visitExtra }) {
-  return visitExtra === 2 ? 2 : visitExtra ? 1 : 0;
+  return visitExtra === 3 || visitExtra === 2 ? visitExtra : visitExtra ? 1 : 0;
 }
 
 /** @param {PlannedExercise[]} exercises @param {Text2 | undefined} finisher @param {Catalog} catalog */
@@ -449,15 +449,35 @@ const holdLine = (until) => {
   return { en: `Weight held until ${holdDay(until, "en")}.`, ru: `Вес зафиксирован до ${ru.endsWith(".") ? ru : `${ru}.`}` };
 };
 
+/** Lower only the planning copy. Preserve the original state for history and undo.
+ * @param {Record<string, ExerciseState>} states @param {PlannedSession["loadChecks"]} checks */
+export function checkedLoads(states, checks) {
+  if (!checks) return states;
+  const out = { ...states };
+  for (const [id, kg] of Object.entries(checks)) {
+    const state = states[id];
+    if (!state || !(kg > 0 && kg < state.workingKg)) continue;
+    out[id] = {
+      ...state, workingKg: kg, targetReps: state.repRange[0], lastOutcome: "held",
+      baseline: { status: "learning" }, bigStep: null, regain: null, variant: null,
+      note: {
+        en: "All working sets were lighter last time. Check the stack’s kg/lb label and start with an easy test set.",
+        ru: "В прошлый раз все рабочие подходы были легче. Проверьте единицы на тренажёре (кг или фунты) и начните с лёгкого пробного подхода.",
+      },
+    };
+  }
+  return out;
+}
+
 /**
  * Plan one session: for each slot of the day, the exercise at this gym, its warm-ups (compounds) and working sets
  * from the progression memory (or a first-session test start), the alternatives this gym has, and a note.
  * A deload week (`deload`, default: the program calendar) prescribes 40 % fewer sets at the same load with 2 more
  * reps in reserve, except for exercises coming back from a ≥ 14-day break (the break already unloaded them).
- * @param {{ program: Program, dayKey?: string, states?: Record<string, ExerciseState> | null, gym?: Gym | null, settings?: Settings | null, now?: Date | string | number, catalog?: Catalog, deload?: boolean }} p
+ * @param {{ program: Program, dayKey?: string, states?: Record<string, ExerciseState> | null, loadChecks?: PlannedSession["loadChecks"], gym?: Gym | null, settings?: Settings | null, now?: Date | string | number, catalog?: Catalog, deload?: boolean }} p
  * @returns {PlannedSession}
  */
-export function planSession({ program, dayKey, states, gym = null, settings = null, now, catalog, deload }) {
+export function planSession({ program, dayKey, states, loadChecks, gym = null, settings = null, now, catalog, deload }) {
   const cat = catalog ?? DEFAULT_CATALOG;
   program = enforcePlanPreferences(program, cat);
   const day = program.days.find((d) => d.key === dayKey) ?? program.days[0];
@@ -465,7 +485,7 @@ export function planSession({ program, dayKey, states, gym = null, settings = nu
   const at = toMs(now);
   const bodyweightKg = settings?.bodyweightKg ?? null;
   const isDeload = deload ?? deloadWeek(program, at).due;
-  const stateMap = states ?? {};
+  const stateMap = checkedLoads(states ?? {}, loadChecks);
   const uStepOf = (/** @type {Exercise} */ e) => RULES.unitStep[unitOf(e)] ?? 1;
   /** groups already warmed by an earlier compound today: their ramp shrinks to one set */
   /** @type {Set<string>} */
@@ -568,6 +588,7 @@ export function planSession({ program, dayKey, states, gym = null, settings = nu
     estimatedMinutes: plannedMinutes(exercises, day.finisher, cat),
     warmup: { en: WARMUP.general.en, ru: WARMUP.general.ru },
   };
+  if (loadChecks) session.loadChecks = loadChecks;
   if (day.finisher) session.finisher = { en: day.finisher.en, ru: day.finisher.ru };
   return session;
 }
@@ -664,6 +685,7 @@ export function applySession({ program, session, sets, states, catalog, now, set
   const cat = catalog ?? DEFAULT_CATALOG;
   const updatedAt = toIso(now);
   const prevStates = states ?? {};
+  const frozenStates = session.plan && checkedLoads(session.plan.states, session.plan.prescription.loadChecks);
   /** @type {Record<string, ExerciseState>} */
   const next = { ...prevStates };
   /** @type {ExerciseState[]} */
@@ -703,7 +725,7 @@ export function applySession({ program, session, sets, states, catalog, now, set
       continue;
     }
     const live = prev;
-    prev = session.plan ? session.plan.states[exerciseId] : prev;
+    prev = frozenStates ? frozenStates[exerciseId] : prev;
     // An explicit hold set/cleared during the workout remains the owner's latest instruction.
     if (prev && live && "holdUntil" in live) prev = { ...prev, holdUntil: live.holdUntil };
     const owner = sharedOwner(program, slot, exerciseId, prev, gym, cat);

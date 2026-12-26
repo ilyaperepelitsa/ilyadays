@@ -27,7 +27,7 @@ import {
   addLegs, commitProgram, currentProgram, defaultProgram, isDefaultProgram, programDiff, removeLegs, setDays, setGoal, setHold,
 } from "@/lib/fitness/program-edit.mjs";
 import { manualAdjustmentRow } from "@/lib/fitness/advisor.mjs";
-import { holdText } from "@/lib/fitness/tracker.mjs";
+import { holdText, recentLoadChecks } from "@/lib/fitness/tracker.mjs";
 import { isSyncedStore } from "@/lib/fitness/store";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
@@ -134,17 +134,18 @@ export function ProgramEditor({ lang }: { lang: Lang }) {
   const plans = useMemo(() => {
     if (now == null) return null;
     const out: Record<string, PlannedSession> = {};
+    const loadChecks = recentLoadChecks(snapshot);
     // the unsaved default has no real block calendar yet: never show it as a deload week
     const fresh = isDefaultProgram(program) || program.createdAt === EPOCH;
     for (const day of program.days) {
       try {
-        out[day.key] = planSession({ program, dayKey: day.key, states, gym, settings, now, deload: fresh ? false : deloadDue(program, snapshot.sessions, now).due });
+        out[day.key] = planSession({ program, dayKey: day.key, states, loadChecks, gym, settings, now, deload: fresh ? false : deloadDue(program, snapshot.sessions, now).due });
       } catch {
         /* one broken row must not take the page down: the day shows without targets */
       }
     }
     return out;
-  }, [program, states, gym, settings, now, snapshot.sessions]);
+  }, [program, states, gym, settings, now, snapshot]);
 
   const nextKey = now == null ? null : nextDayKey(program, snapshot.sessions, now);
   const nextDay = nextKey ? program.days.find((d) => d.key === nextKey) : undefined;
