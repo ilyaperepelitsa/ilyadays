@@ -11,9 +11,9 @@ import { groupById, muscleById } from "./catalog.mjs";
 import { manualSwap, unloadedVariant } from "./swap-rules.mjs";
 import { exerciseAllowed } from "./plan-preferences.mjs";
 import { DEFAULT_TEMPLATE_ID, RULES, buildProgram, newId, toIso, toMs, unitOf } from "./templates.mjs";
-import { deloadDue, incrementFor, initialState, isAssisted, isCompound, substituteState, warmupRamp } from "./progression.mjs";
+import { calendarDaysBetween, deloadDue, incrementFor, initialState, isAssisted, isCompound, substituteState, warmupRamp } from "./progression.mjs";
 import {
-  AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, fallbackExercise, nextDayKey, planSession, resolveExercise, sessionStatus, summarize,
+  AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, fallbackExercise, nextDayKey, plannedMinutes, planSession, resolveExercise, sessionStatus, summarize,
 } from "./session.mjs";
 import { adherence, bodyweightLookup, dailyMean, effectiveLoad, ewma, prs } from "./analytics.mjs";
 
@@ -124,7 +124,7 @@ import { adherence, bodyweightLookup, dailyMean, effectiveLoad, ewma, prs } from
  * @property {number} minutes
  * @property {number} tonnage  kg × reps over working rep sets (assistance excluded)
  * @property {number} hardSets
- * @property {{ done: number, total: number }} working
+ * @property {{ done: number, total: number, extra?: number }} working
  * @property {SummaryExercise[]} exercises
  * @property {{ slotId: string, exerciseId: string }[]} skipped
  * @property {SummaryPr[]} prs
@@ -506,6 +506,7 @@ function convertPlanned(current, toId, states, cat, { gym = null, settings = nul
     sets: [...ramp, ...work],
     alternatives: [current.exerciseId, ...current.alternatives.filter((a) => a !== toId && a !== current.exerciseId)],
   };
+  delete out.visitExtra; // The replacement may require calibration or different equipment.
   if (state.note) out.note = state.note;
   else delete out.note;
   return out;
@@ -770,7 +771,13 @@ export function sessionModel({ plan, sets, ui }) {
     const exercises = b.items.map((p) => {
       const skipped = Boolean(ui?.skipped?.[p.slotId]);
       const slotSets = bySlot.get(p.slotId) ?? [];
-      const rows = buildRows(p, slotSets, { extra: ui?.extra?.[p.slotId] ?? 0, skipped });
+      // Withdraw the visit suggestion after a miss. Explicit manual edits still
+      // override the suggestion, and logged sets are always reconstructed.
+      const offer = p.visitExtra && !slotSets.some((s) => s.kind !== "warmup" && (
+        s.exerciseId !== p.exerciseId || s.reps < s.plannedReps ||
+        (s.rir != null && s.prescription?.rirReported !== false && s.rir < (s.prescription?.targetRir ?? p.sets[s.setIndex]?.rir ?? 0))
+      ));
+      const rows = buildRows(p, slotSets, { extra: ui?.extra?.[p.slotId] ?? (offer ? 1 : 0), skipped });
       const want = p.sets.filter((s) => s.kind !== "warmup").length;
       const got = slotSets.filter((s) => s.kind !== "warmup").length;
       done += Math.min(want, got);
@@ -1084,7 +1091,11 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
   const day = dayOf(program, session.dayKey);
   /** @type {Text2} */
   const dayName = day ? { en: day.name.en, ru: day.name.ru } : { en: session.dayKey, ru: session.dayKey };
-  const planned = day ? day.slots.reduce((n, s) => n + s.sets, 0) : 0;
+  const frozen = session.plan?.prescription;
+  const visit = frozen?.targetMinutes != null ? frozen.exercises : null;
+  const working = visit ? completion(visit, mine) : {
+    done: work.length, total: (day?.slots ?? []).reduce((n, s) => n + s.sets, 0),
+  };
   /** @type {SessionSummary} */
   const summary = {
     sessionId: session.id,
@@ -1096,7 +1107,7 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
     minutes: 0,
     tonnage: 0,
     hardSets: 0,
-    working: { done: work.length, total: planned },
+    working,
     exercises: [],
     skipped: [],
     prs: [],
@@ -1140,7 +1151,7 @@ export function endSession({ snapshot, session, sets, program, now, catalog, pla
     };
   });
   const trained = new Set(work.map((s) => s.slotId));
-  summary.skipped = (day?.slots ?? []).filter((s) => !trained.has(s.slotId)).map((s) => ({ slotId: s.slotId, exerciseId: s.exerciseId }));
+  summary.skipped = (visit ?? day?.slots ?? []).filter((s) => !trained.has(s.slotId)).map((s) => ({ slotId: s.slotId, exerciseId: s.exerciseId }));
   summary.prs = sessionPrs(snapshot, finished, mine, cat);
   /** @type {Record<string, LoggedSet>} */
   const allSets = { ...snapshot.sets };
@@ -1196,6 +1207,58 @@ export function reopenSession({ snapshot, undo, now }) {
     states.push({ ...st.before, ...hold, updatedAt: iso });
   }
   return { session: { ...current, status: "active", endedAt: null, updatedAt: iso }, states, remove };
+}
+
+/**
+ * Keep a prefix of the prescribed day. Later ramps may rely on earlier exercises,
+ * and finishing fewer sets of a retained exercise would change progression.
+ * A target is approximate: always leave at least the first complete block.
+ * Longer visits use the same removable extras as Add set. Never inflate the
+ * prescribed working count or move an extra to an unfamiliar replacement.
+ * @param {PlannedSession} plan @param {number | null} targetMinutes
+ * @param {Record<string, ExerciseState>} [states] @param {TimeLike} [now]
+ * @param {Catalog} [catalog] @returns {PlannedSession}
+ */
+export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAULT_CATALOG) {
+  if (targetMinutes == null || !Number.isSafeInteger(targetMinutes) || targetMinutes <= 0) return plan;
+  const visit = { ...plan, targetMinutes };
+  if (plan.estimatedMinutes <= targetMinutes) {
+    if (plan.deload || plan.estimatedMinutes === targetMinutes) return visit;
+    const added = new Set();
+    visit.exercises = plan.exercises.slice();
+    for (const [i, p] of plan.exercises.entries()) {
+      if (added.size >= 3) break;
+      const ex = catalog.exerciseById(p.exerciseId);
+      const state = states[p.exerciseId];
+      if (!ex || ex.lowerBackLoad !== "low" || ex.pattern === "neck" || unitOf(ex) !== "reps"
+        || p.calibration || p.superset || added.has(p.exerciseId) || p.exerciseId !== p.programExerciseId
+        || !state?.lastAt || state.fails || holdOf(state, now) || calendarDaysBetween(state.lastAt, toMs(now)) > 14
+        || !["progressed", "held"].includes(state.lastOutcome)) continue;
+      const work = p.sets.filter((s) => s.kind === "working");
+      if (!work.length || work.length >= 5 || (work.at(-1)?.rir ?? 0) < 1) continue;
+      visit.exercises[i] = { ...p, visitExtra: true };
+      const minutes = plannedMinutes(visit.exercises, visit.finisher, catalog);
+      if (minutes > targetMinutes) visit.exercises[i] = p;
+      else {
+        visit.estimatedMinutes = minutes;
+        added.add(p.exerciseId);
+      }
+    }
+    return visit;
+  }
+  delete visit.finisher;
+  visit.estimatedMinutes = plannedMinutes(visit.exercises, undefined, catalog);
+  // Don't cut through a superset, even when its members aren't adjacent in the program.
+  const removedGroups = new Set();
+  for (let i = plan.exercises.length - 1; i > 0 && visit.estimatedMinutes > targetMinutes; i--) {
+    const group = plan.exercises[i].superset;
+    if (group) removedGroups.add(group);
+    const prefix = plan.exercises.slice(0, i);
+    if (prefix.some((p) => p.superset && removedGroups.has(p.superset))) continue;
+    visit.exercises = prefix;
+    visit.estimatedMinutes = plannedMinutes(prefix, undefined, catalog);
+  }
+  return visit;
 }
 
 /**
@@ -1507,14 +1570,15 @@ export const setsWord = (n, lang) => (lang === "ru" ? `${n} ${pluralRu(n, ["по
 /**
  * One line for a planned exercise: "40 kg × 12 · 3 sets" (first working set), plus the load hint when there is one
  * ("12 kg × 10 · 2 sets · per hand", "… · plates, both sides").
- * @param {Pick<PlannedExercise, "sets">} planned @param {Exercise | null | undefined} exercise @param {Lang} lang
+ * @param {Pick<PlannedExercise, "sets" | "visitExtra">} planned @param {Exercise | null | undefined} exercise @param {Lang} lang
  */
 export function prescriptionText(planned, exercise, lang) {
   const work = planned.sets.filter((s) => s.kind !== "warmup");
   const first = work[0];
   if (!first) return "";
   const hint = setHint(exercise, lang);
-  return `${setText({ kg: first.weightKg, reps: first.reps }, exercise, lang)} · ${setsWord(work.length, lang)}${hint ? ` · ${hint}` : ""}`;
+  const extra = planned.visitExtra ? (lang === "ru" ? " + 1 по желанию" : " + 1 optional") : "";
+  return `${setText({ kg: first.weightKg, reps: first.reps }, exercise, lang)} · ${setsWord(work.length, lang)}${extra}${hint ? ` · ${hint}` : ""}`;
 }
 
 /** Unit label for the reps stepper. @param {Exercise | null | undefined} exercise @param {Lang} lang */

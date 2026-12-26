@@ -45,7 +45,10 @@ export function SessionSummary({ lang, summary, onDone, onReopen }: {
         ) : (
           <dl className="trk-stats">
             <div><dt>{pick(lang, "Time", "Время")}</dt><dd className="fit-num">{summary.minutes}{"\u00a0"}{pick(lang, "min", "мин")}</dd></div>
-            <div><dt>{pick(lang, "Working sets", "Рабочие подходы")}</dt><dd className="fit-num">{summary.working.done}/{summary.working.total}</dd></div>
+            <div><dt>{pick(lang, "Working sets", "Рабочие подходы")}</dt><dd className="fit-num">
+              {summary.working.done}/{summary.working.total}
+              {summary.working.extra ? pick(lang, ` + ${summary.working.extra} extra`, ` + ${summary.working.extra} доп.`) : null}
+            </dd></div>
             <div><dt>{pick(lang, "Tonnage", "Тоннаж")}</dt><dd className="fit-num">{fmtKg(Math.round(summary.tonnage), lang)}{"\u00a0"}{kgLabel(lang)}</dd></div>
             <div><dt>{pick(lang, "Hard sets", "Тяжёлые подходы")}</dt><dd className="fit-num">{summary.hardSets}</dd></div>
           </dl>

@@ -214,8 +214,10 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       updateSessionUi(session.id, (u) => ({ ...u, skipped: { ...u.skipped, [slotId]: skip } }));
     },
     addSet(slotId) {
-      const floor = exerciseOfSlot(slotId)?.addedLogged ?? 0;
-      updateSessionUi(session.id, (u) => ({ ...u, extra: { ...u.extra, [slotId]: Math.max(u.extra?.[slotId] ?? 0, floor) + 1 } }));
+      const exercise = exerciseOfSlot(slotId);
+      const floor = exercise?.addedLogged ?? 0;
+      const initial = exercise?.working.filter((row) => row.added).length ?? 0;
+      updateSessionUi(session.id, (u) => ({ ...u, extra: { ...u.extra, [slotId]: Math.max(u.extra?.[slotId] ?? initial, floor) + 1 } }));
     },
     openSwap(slotId) {
       shield.arm(); // the sheet's options slide up under the thumb
@@ -253,7 +255,9 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     // only this slot's unlogged edits belong to the exercise being replaced; other rows keep theirs
     const swapped = exerciseOfSlot(slotId);
     const stale = new Set([...(swapped?.warmups ?? []), ...(swapped?.working ?? [])].map((r) => r.key));
-    updateSessionUi(session.id, (u) => ({ ...u, swaps: { ...u.swaps, [slotId]: exerciseId } }));
+    updateSessionUi(session.id, (u) => ({
+      ...u, swaps: { ...u.swaps, [slotId]: exerciseId }, extra: omit(u.extra ?? {}, slotId),
+    }));
     setDrafts((d) => (Object.keys(d).some((k) => stale.has(k)) ? Object.fromEntries(Object.entries(d).filter(([k]) => !stale.has(k))) : d));
     if (remember) rememberSwap(slotId, exerciseId);
   };
@@ -309,6 +313,9 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         <h2 ref={title} tabIndex={-1}>{t2(lang, plan.dayName) || session.dayKey}</h2>
         <p className="fit-muted fit-num">
           {pick(lang, `Started ${fmtTime(session.startedAt, lang)}`, `Начало ${fmtTime(session.startedAt, lang)}`)}
+          {plan.targetMinutes != null && <span data-testid="visit-target">
+            {pick(lang, ` · Target ${plan.targetMinutes} min`, ` · Цель ${plan.targetMinutes} мин`)}
+          </span>}
           {" · "}
           {gym?.name || pick(lang, "any gym", "любой зал")}
         </p>

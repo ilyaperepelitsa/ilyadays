@@ -361,6 +361,97 @@ describe('rest timer and elapsed time', () => {
   });
 });
 
+describe('visit duration', () => {
+  it('fits complete blocks, keeping the warm-up, rest and targets, without modifying the program or full plan', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    const before = structuredClone({ full, program });
+    assert.equal(T.visitPlan(full, null), full);
+    assert.deepEqual(T.visitPlan(full, full.estimatedMinutes), { ...full, targetMinutes: full.estimatedMinutes });
+    assert.ok(full.finisher);
+    const almost = T.visitPlan(full, full.estimatedMinutes - 1);
+    assert.equal(almost.finisher, undefined);
+    assert.deepEqual(almost.exercises, full.exercises);
+    const short = T.visitPlan(full, 30);
+    assert.ok(short.estimatedMinutes <= 30);
+    assert.deepEqual(short.exercises, full.exercises.slice(0, 2));
+    assert.deepEqual(short.warmup, full.warmup);
+    const pair = T.nextAfter(snap, program, START, { dayKey: 'C' }).plan;
+    const minimum = T.visitPlan(pair, 10);
+    assert.deepEqual(minimum.exercises.map(p => p.slotId), ['C1', 'C2']);
+    assert.ok(minimum.estimatedMinutes > 10);
+    assert.deepEqual({ full, program }, before);
+  });
+
+  it('keeps the chosen visit on reload, with no skip or progression updates for omitted slots', () => {
+    const { snap: base, program } = world();
+    const full = T.nextAfter(base, program, START).plan;
+    const prescription = T.visitPlan(full, 30);
+    const session = JSON.parse(JSON.stringify(T.startSession({ program, dayKey: 'A', now: START,
+      plan: { version: 1, program, gym: null, states: {}, prescription } })));
+    let snap = add(base, 'sessions', session);
+    let { plan, model } = run(snap, session, program);
+    assert.equal(plan.targetMinutes, 30);
+    assert.deepEqual(plan.exercises, prescription.exercises);
+    const total = model.completion.total;
+    for (let i = 0; model.current?.slotId === 'A1' && i < 20; i++) {
+      snap = logCurrent(snap, session, model, at(i + 1));
+      ({ model } = run(snap, session, program));
+    }
+    const end = T.endSession({ snapshot: snap, session, sets: snap.sets, program, now: at(25) });
+    assert.equal(end.summary.working.total, total);
+    assert.deepEqual(end.summary.skipped.map(s => s.slotId), ['A2']);
+    assert.deepEqual(end.outcomes.map(o => o.slotId).sort(), ['A1', 'A2']);
+    assert.deepEqual(T.nextAfter(base, program, START).plan, full);
+  });
+
+  it('longer visits use optional rows, with caps and no change to progression counts or swaps', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    const states = Object.fromEntries(full.exercises.map(p => [p.exerciseId, {
+      lastAt: at(-4320), lastOutcome: 'progressed', fails: 0,
+    }]));
+    const established = { ...full, exercises: full.exercises.map(p => ({ ...p, calibration: false })) };
+    const long = T.visitPlan(established, 90, states, START);
+    const extra = long.exercises.filter(p => p.visitExtra);
+    assert.deepEqual(extra.map(p => p.slotId), ['A1', 'A2', 'A5']);
+    assert.ok(long.estimatedMinutes > full.estimatedMinutes && long.estimatedMinutes <= 90);
+    const model = (plan, ui) => T.sessionModel({ plan, ui, sets: [] });
+    assert.deepEqual(T.plannedCounts(model(long)), T.plannedCounts(model(full)));
+    assert.equal(model(long).blocks[0].exercises[0].working.at(-1).added, true);
+    const session = T.startSession({ program, dayKey: 'A', now: START,
+      plan: { version: 1, program, gym: null, states: {}, prescription: long } });
+    const rows = model(long).blocks[0].exercises[0].working;
+    const log = (row, overrides) => T.logPlannedSet({
+      session, planned: row.planned, exerciseId: row.exerciseId, slotId: row.slotId,
+      index: row.index, now: at(5 + row.index), overrides,
+      prescription: { version: 1, targetRir: row.planned.rir, rirReported: true },
+    });
+    for (const miss of [{ reps: 1 }, { rir: 0 }]) {
+      const sets = [log(rows[0], miss)];
+      const after = T.sessionModel({ plan: long, sets });
+      assert.ok(!after.blocks[0].exercises[0].working.some(r => r.added));
+      const manual = T.sessionModel({ plan: long, sets, ui: { extra: { A1: 1 } } });
+      assert.equal(manual.blocks[0].exercises[0].working.at(-1).added, true);
+    }
+    const sets = rows.map(row => log(row));
+    const end = T.endSession({ snapshot: snap, session, sets, program, now: at(35) });
+    assert.equal(end.summary.working.done, rows.length - 1);
+    assert.equal(end.summary.working.extra, 1);
+    assert.ok(!model(long, { extra: { A1: 0 } }).blocks[0].exercises[0].working.some(r => r.added));
+    const swap = T.swapInSession(long, 'A1', 'dumbbell-bench-press', {});
+    assert.equal(swap.exercises[0].visitExtra, undefined);
+    assert.ok(T.visitPlan(established, full.estimatedMinutes + 1, states, START).estimatedMinutes <= full.estimatedMinutes + 1);
+    for (const plan of [full, { ...established, deload: true }]) {
+      assert.ok(!T.visitPlan(plan, 90, states, START).exercises.some(p => p.visitExtra));
+    }
+    states['machine-chest-press'].holdUntil = at(1440);
+    states['lat-pulldown'].fails = 1;
+    states['machine-shoulder-press'].lastAt = at(-30 * 1440);
+    assert.ok(!T.visitPlan(established, 90, states, START).exercises.some(p => p.visitExtra));
+  });
+});
+
 describe('ending a session', () => {
   it('finishes with the engine’s progression, a summary with badges and the next day', () => {
     const { snap: base, program } = world();

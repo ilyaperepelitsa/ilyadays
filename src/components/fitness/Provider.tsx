@@ -34,6 +34,9 @@ export type FitnessContextValue = {
   ensureProfile: () => Promise<void>;
   /** Goes up by one each time the signed-in account changes after the first settled sign-in state (see AccountBoundary) */
   accountEpoch: number;
+  /** Shared only while setting up the upcoming visit across Overview and Train. */
+  visitMinutes: number | null;
+  setVisitMinutes: (minutes: number | null) => void;
 };
 
 /** The server render (and any store-less context) gets a read-only, empty store. */
@@ -92,8 +95,10 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
   // Who is signed in, once auth has settled (undefined until then). The first settled answer is not a change; every
   // later one is: sign-out, or another account signing in. State derived during render (no effect, no extra paint).
   const identity = loading ? undefined : (user?.id ?? null);
+  const [visitMinutes, setVisitMinutes] = useState<number | null>(null);
   const [account, setAccount] = useState<{ id: string | null | undefined; epoch: number }>({ id: undefined, epoch: 0 });
   if (identity !== undefined && identity !== account.id) {
+    if (account.id !== undefined) setVisitMinutes(null);
     setAccount({ id: identity, epoch: account.id === undefined ? account.epoch : account.epoch + 1 });
   }
 
@@ -136,8 +141,10 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       lastError: status.lastError,
       ensureProfile,
       accountEpoch: account.epoch,
+      visitMinutes: writable && !mismatch ? visitMinutes : null,
+      setVisitMinutes,
     }),
-    [mismatch, snapshot, store, status.mode, status.online, status.lastError, auth, ensureProfile, account.epoch],
+    [mismatch, snapshot, store, status.mode, status.online, status.lastError, auth, ensureProfile, account.epoch, writable, visitMinutes],
   );
   return <FitnessContext.Provider value={value}>{children}</FitnessContext.Provider>;
 }

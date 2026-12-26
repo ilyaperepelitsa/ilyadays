@@ -14,10 +14,10 @@ import { setupNotice } from "@/lib/fitness/swap-info.mjs";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   blocksOf, dayOf, exerciseName, focusText, holdOf, holdText, latestBodyweight, nextAfter,
-  prescriptionText, safetyInfo, validBodyweight,
+  prescriptionText, safetyInfo, validBodyweight, visitPlan,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
-import { AutoClosedNotice, StartButton } from "./SessionStart";
+import { AutoClosedNotice, StartButton, VisitDuration } from "./SessionStart";
 
 type Scale = "sleep" | "energy" | "soreness";
 const SCALES: [Scale, string, string, string, string][] = [
@@ -39,7 +39,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
   readOnly: boolean;
   now: number;
 }) {
-  const { snapshot, store } = useFitness();
+  const { snapshot, store, visitMinutes } = useFitness();
   const [dayChoice, setDayChoice] = useState<string | null>(null);
   const [readiness, setReadiness] = useState<Readiness>({});
   const [bwText, setBwText] = useState<string | null>(null);
@@ -50,11 +50,12 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
   const bwKg = parseKg(bwShown);
   const bwValid = bwKg != null && validBodyweight(bwKg);
 
-  const next = useMemo(
+  const full = useMemo(
     () => nextAfter(snapshot, program, now, { dayKey: dayChoice, bodyweightKg: bwValid ? bwKg : null }),
     [snapshot, program, now, dayChoice, bwValid, bwKg],
   );
-  const plan = next.plan;
+  const plan = visitPlan(full.plan, visitMinutes, snapshot.exerciseState, now);
+  const next = { ...full, plan };
   const day = dayOf(program, next.dayKey);
   const gyms = Object.values(snapshot.gyms).sort((a, b) => a.name.localeCompare(b.name));
   const gymId = next.gym?.id ?? null;
@@ -115,6 +116,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
             ))}
           </div>
         ) : null}
+        {!readOnly && <VisitDuration lang={lang} full={full.plan} plan={plan} />}
         {!readOnly && (
           <div className="trk-gym">
             <h3>{pick(lang, "Gym", "Зал")}</h3>

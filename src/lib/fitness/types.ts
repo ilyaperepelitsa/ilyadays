@@ -281,6 +281,8 @@ export type PlannedExercise = {
   sets: SetPrescription[];
   restSec: number;
   calibration?: boolean;
+  /** Offer an optional added set for this visit, outside the progression baseline. */
+  visitExtra?: boolean;
   repRange?: [number, number];
   loadStep?: number;
   superset?: string;
@@ -297,6 +299,8 @@ export type PlannedSession = {
   deload?: boolean;
   /** Rough minutes */
   estimatedMinutes: number;
+  /** Optional time budget for this visit, frozen with its prescription. */
+  targetMinutes?: number;
   warmup: Text2;
   finisher?: Text2;
 };

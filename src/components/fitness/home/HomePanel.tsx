@@ -13,15 +13,15 @@ import { fmtDate, fmtKg, fmtTime, kgLabel, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   activePlan, activeSession, blocksOf, bodyweightTrend, completion, dayOf, exerciseName, focusText, holdOf, holdText,
-  lastSessionInfo, nextAfter, prescriptionText, programOf, setsOfSession, weekStatus,
+  lastSessionInfo, nextAfter, prescriptionText, programOf, setsOfSession, visitPlan, weekStatus,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
-import { AutoClosedNotice, StartButton, WorkoutSafety } from "../train/SessionStart";
+import { AutoClosedNotice, StartButton, VisitDuration, WorkoutSafety } from "../train/SessionStart";
 import { useClock, useCloseOuts, useProgram } from "../train/hooks";
 
 export function HomePanel({ lang }: { lang: Lang }) {
-  const { snapshot, mode, canWrite } = useFitness();
+  const { snapshot, mode, canWrite, visitMinutes } = useFitness();
   const status = useStoreStatus();
   const minute = useClock(60_000);
   const { program, created } = useProgram(minute);
@@ -50,7 +50,8 @@ export function HomePanel({ lang }: { lang: Lang }) {
       </div>
     );
   }
-  const { active, activeDay, progress, next, week, last, body } = data;
+  const { active, activeDay, progress, next: full, week, last, body } = data;
+  const next = { ...full, plan: visitPlan(full.plan, visitMinutes, snapshot.exerciseState, minute) };
   const day = dayOf(program, next.dayKey);
   const trainHref = localPath(lang, "/fitness/train");
 
@@ -94,6 +95,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
           {day ? <p className="fit-muted">{focusText(day.focus, lang)}</p> : null}
           {canWrite ? (
             <>
+              <VisitDuration lang={lang} full={full.plan} plan={next.plan} />
               <div className="fh-gym">
                 <span>{next.gym ? next.gym.name || pick(lang, "Unnamed gym", "Зал без названия") : pick(lang, "Any gym", "Любой зал")}</span>
                 <Link prefetch={false} className="fh-link" href={trainHref} data-testid="adjust-session">

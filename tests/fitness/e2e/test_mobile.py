@@ -115,6 +115,69 @@ def test_bottom_navigation_and_session_controls(phone, fake_backend, base_url, w
     probe.assert_clean()
 
 
+@pytest.mark.parametrize("prefix,adjust", [("", True), ("/ru", False)])
+def test_visit_duration_preview_start_resume(phone, fake_backend, base_url, prefix, adjust):
+    page, probe = phone
+    page.emulate_media(color_scheme="dark" if prefix else "light", reduced_motion="reduce")
+    overview = base_url + prefix + "/fitness"
+    page.goto(overview)
+    target = tid(page, "target-minutes")
+    expect(target).to_be_visible()
+    expect(target).to_have_value("")
+    expect(target).to_have_accessible_name("Время тренировки" if prefix else "Target session time")
+    assert target.bounding_box()["height"] >= 44
+    original = stored(page, "programs")
+    target.select_option("30")
+    expect(page.locator(".trk-plan-list li")).to_have_count(2)
+    expect(page.locator(".trk-duration details")).to_be_visible()
+    target.select_option("")
+    expect(page.locator(".trk-plan-list li")).to_have_count(6)
+    target.select_option("30")
+    if adjust:
+        tid(page, "adjust-session").tap()
+        page.locator('[data-testid="day-pick"][data-value="C"]').tap()
+        expect(target).to_have_value("30")
+        target.select_option("10")
+        expect(page.locator(".trk-duration [role=status]")).to_contain_text("Allow more time")
+        target.select_option("30")
+        page.locator('[data-testid="day-pick"][data-value="A"]').tap()
+        expect(page.locator(".trk-plan-list li")).to_have_count(2)
+    assert not stored(page, "sessions")
+    assert stored(page, "programs") == original
+    no_horizontal_scroll(page)
+    tid(page, "start-session").tap()
+    expect(tid(page, "visit-target")).to_contain_text("30")
+    sid = tid(page, "session").get_attribute("data-session-id")
+    saved = stored(page, "sessions")[sid]["plan"]
+    assert len(saved["program"]["days"][0]["slots"]) == 6
+    assert saved["prescription"]["targetMinutes"] == 30
+    assert len(saved["prescription"]["exercises"]) == 2
+    page.reload()
+    expect(tid(page, "visit-target")).to_contain_text("30")
+    expect(tid(page, "exercise-card")).to_have_count(2)
+    expect(tid(page, "set-done")).to_be_enabled()
+    no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+def test_visit_extra_rows_stay_with_their_exercise(phone, fake_backend, base_url):
+    page, probe = phone
+    page.goto(base_url + "/fitness/train")
+    tid(page, "target-minutes").select_option("90")
+    tid(page, "start-session").tap()
+    expect(tid(page, "set-done")).to_be_enabled()
+    first = tid(page, "exercise-card").first
+    added = first.locator('[data-kind="backoff"]')
+    expect(added).to_have_count(0)  # New profile, still calibrating.
+    first.get_by_role("button", name="+ Set", exact=True).tap()
+    expect(added).to_have_count(1)
+    tid(first, "swap-open").tap()
+    tid(page, "swap-option").first.tap()
+    expect(added).to_have_count(0)
+    expect(tid(page, "visit-target")).to_contain_text("90")
+    probe.assert_clean()
+
+
 @pytest.mark.parametrize("adjust", [True, False])
 def test_adjustment_and_quick_start_use_saved_gym(phone, fake_backend, base_url, adjust):
     page, probe = phone

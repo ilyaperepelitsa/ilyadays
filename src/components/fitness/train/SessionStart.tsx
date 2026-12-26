@@ -3,12 +3,55 @@ import type { Lang, PlannedSession, Program, Readiness } from "@/lib/fitness/typ
 import { localPath } from "@/lib/i18n";
 import { fmtDate, fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import {
-  activeSession, autoClosedNotice, bodyweightRow, type nextAfter, planSettings, safetyInfo, startSession,
+  activeSession, autoClosedNotice, bodyweightRow, exerciseName, type nextAfter, planSettings, safetyInfo, startSession,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
 import { markSeen, useSeen } from "./hooks";
 import { useTapShield } from "./tapShield";
+
+const DURATIONS = [...Array.from({ length: 23 }, (_, i) => 10 + i * 5), 135, 150, 165, 180];
+
+export function VisitDuration({ lang, full, plan }: { lang: Lang; full: PlannedSession; plan: PlannedSession }) {
+  const { setVisitMinutes } = useFitness();
+  const target = plan.targetMinutes;
+  const extras = plan.exercises.filter((p) => p.visitExtra).map((p) => p.slotId);
+  const omitted = full.exercises.slice(plan.exercises.length).map((p) => exerciseName(p.exerciseId, lang));
+  if (full.finisher && !plan.finisher) omitted.push(pick(lang, "Finisher", "Финишер"));
+  const min = pick(lang, "min", "мин");
+  return (
+    <div className="trk-duration">
+      <label>
+        <span>{pick(lang, "Target session time", "Время тренировки")}</span>
+        <select data-testid="target-minutes" value={target ?? ""}
+          onChange={(e) => setVisitMinutes(e.target.value ? Number(e.target.value) : null)}>
+          <option value="">{pick(lang, "Full plan", "Весь план")}</option>
+          {DURATIONS.map((n) => <option key={n} value={n}>{n} {min}</option>)}
+        </select>
+      </label>
+      <div className="trk-note" role="status" aria-atomic="true">
+        {target != null && (
+          plan.estimatedMinutes > target
+            ? pick(lang, `The first block needs about ${plan.estimatedMinutes} min including warm-up. Allow more time.`,
+              `На первый блок с разминкой нужно около ${plan.estimatedMinutes} мин. Запланируйте больше времени.`)
+            : pick(lang, `This visit only · ~${plan.estimatedMinutes} min with warm-up · ${plan.exercises.length} of ${full.exercises.length} exercises`,
+              `Только сегодня · ~${plan.estimatedMinutes} мин с разминкой · упражнений ${plan.exercises.length} из ${full.exercises.length}`)
+        )}
+        {target != null && target > full.estimatedMinutes && (
+          <div>{extras.length
+            ? pick(lang, `One optional extra set on ${extras.join(", ")}.`, `По одному дополнительному подходу по желанию — ${extras.join(", ")}.`)
+            : pick(lang, "Full plan fits. No extra sets suggested.", "Весь план помещается. Дополнительных подходов нет.")}</div>
+        )}
+      </div>
+      {omitted.length > 0 && (
+        <details className="trk-note">
+          <summary>{pick(lang, "Left out this visit", "Пропустим сегодня")} ({omitted.length})</summary>
+          {omitted.join(" · ")}
+        </details>
+      )}
+    </div>
+  );
+}
 
 /** Both entry points freeze the prescription shown to the user, including gym substitutions. */
 export function StartButton({ lang, program, created, next, setup }: {
@@ -18,7 +61,7 @@ export function StartButton({ lang, program, created, next, setup }: {
   next: ReturnType<typeof nextAfter>;
   setup?: { readiness: Readiness; bodyweightKg: number | null };
 }) {
-  const { snapshot, store, mode, canWrite } = useFitness();
+  const { snapshot, store, mode, canWrite, setVisitMinutes } = useFitness();
   const status = useStoreStatus();
   const router = useRouter();
   const shield = useTapShield();
@@ -43,6 +86,7 @@ export function StartButton({ lang, program, created, next, setup }: {
       plan: { version: 1, program, gym, states: snapshot.exerciseState, prescription: plan },
     });
     store.upsert("sessions", session);
+    setVisitMinutes(null);
     const notice = autoClosedNotice(snapshot, at);
     if (notice) markSeen(notice.id);
     if (setup) window.scrollTo({ top: 0, behavior: "instant" });

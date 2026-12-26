@@ -81,7 +81,10 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
   const warmOpen = view.warmOpen[p.slotId] ?? (p.slotId === view.firstSlotId || e.warmups.some((r) => r.key === view.currentKey));
   const techOpen = Boolean(view.techOpen[p.slotId]);
   const plannedWork = p.sets.filter((s) => s.kind !== "warmup").length;
-  const doneWork = e.working.filter((r) => r.logged).length + e.history.filter((r) => r.kind !== "warmup").length;
+  const loggedWork = e.working.filter((r) => r.logged).length + e.history.filter((r) => r.kind !== "warmup").length;
+  const doneWork = Math.min(loggedWork, plannedWork);
+  const extra = loggedWork - doneWork;
+  const extraLabel = extra ? pick(lang, `, plus ${extra} extra`, `, дополнительно ${extra}`) : "";
   const warmDone = e.warmups.filter((r) => r.logged).length;
   const isOpen = (row: Row) => view.openRows[row.key] ?? row.key === view.currentKey;
   const row = (r: Row, label: string, style?: CSSProperties) => (
@@ -120,8 +123,8 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
           <h3>
             <Link prefetch={false} href={localPath(lang, `/fitness/exercises/${p.exerciseId}`)}>{name}</Link>
           </h3>
-          <span className="trk-count fit-num" role="img" aria-label={pick(lang, `${doneWork} of ${plannedWork} working sets`, `${doneWork} из ${plannedWork} рабочих подходов`)}>
-            {doneWork}/{plannedWork}
+          <span className="trk-count fit-num" role="img" aria-label={pick(lang, `${doneWork} of ${plannedWork} working sets`, `${doneWork} из ${plannedWork} рабочих подходов`) + extraLabel}>
+            {doneWork}/{plannedWork}{extra ? ` +${extra}` : ""}
           </span>
         </div>
         <Link className="trk-history" data-testid="set-history" prefetch={false} href={localPath(lang, `/fitness/progress?exercise=${encodeURIComponent(p.exerciseId)}#workouts`)}>

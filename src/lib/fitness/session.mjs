@@ -33,7 +33,6 @@ import {
 /** @typedef {import("./types").PlannedExercise} PlannedExercise */
 /** @typedef {import("./types").PlannedSession} PlannedSession */
 /** @typedef {import("./types").Program} Program */
-/** @typedef {import("./types").ProgramDay} ProgramDay */
 /** @typedef {import("./types").Session} Session */
 /** @typedef {import("./types").SessionStatus} SessionStatus */
 /** @typedef {import("./types").SetPrescription} SetPrescription */
@@ -356,8 +355,8 @@ function startingState({ program, slot, exercise, range, states, gym, bodyweight
   return { state: onGrid(state, exercise, gym), notes, gap, gapReset };
 }
 
-/** @param {PlannedExercise[]} exercises @param {ProgramDay} day @param {Catalog} catalog */
-function plannedMinutes(exercises, day, catalog) {
+/** @param {PlannedExercise[]} exercises @param {Text2 | undefined} finisher @param {Catalog} catalog */
+export function plannedMinutes(exercises, finisher, catalog = DEFAULT_CATALOG) {
   let sec = WARMUP.minutes * 60;
   for (const p of exercises) {
     const unit = unitOf(catalog.exerciseById(p.exerciseId));
@@ -365,9 +364,10 @@ function plannedMinutes(exercises, day, catalog) {
     const warm = p.sets.length - working.length;
     const reps = working[0]?.reps ?? 10;
     const setSec = unit === "reps" ? RULES.minutes.setSec : unit === "meters" ? reps * 1.2 + 20 : reps + 15;
-    sec += warm * RULES.minutes.rampSetSec + working.length * setSec + Math.max(0, working.length - 1) * p.restSec + RULES.minutes.transitionSec;
+    const count = working.length + (p.visitExtra ? 1 : 0);
+    sec += warm * RULES.minutes.rampSetSec + count * setSec + Math.max(0, count - 1) * p.restSec + RULES.minutes.transitionSec;
   }
-  sec += finisherMinutes(day.finisher) * 60;
+  sec += finisherMinutes(finisher) * 60;
   return Math.round(sec / 60);
 }
 
@@ -560,7 +560,7 @@ export function planSession({ program, dayKey, states, gym = null, settings = nu
     dayName: { en: day.name.en, ru: day.name.ru },
     exercises,
     deload: isDeload,
-    estimatedMinutes: plannedMinutes(exercises, day, cat),
+    estimatedMinutes: plannedMinutes(exercises, day.finisher, cat),
     warmup: { en: WARMUP.general.en, ru: WARMUP.general.ru },
   };
   if (day.finisher) session.finisher = { en: day.finisher.en, ru: day.finisher.ru };
@@ -783,7 +783,10 @@ export function applySession({ program, session, sets, states, catalog, now, set
   }
 
   const day = program.days.find((d) => d.key === session.dayKey);
+  const visit = session.plan?.prescription ?? prescription;
   for (const slot of day?.slots ?? []) {
+    // Exercises outside the visit budget were never prescribed. Leave their progression alone.
+    if (visit?.targetMinutes != null && !visit.exercises.some((p) => p.slotId === slot.slotId)) continue;
     if (work.some((s) => s.slotId === slot.slotId)) continue;
     /** @type {Text2} */
     const note = { en: "Skipped last time: targets unchanged.", ru: "В прошлый раз пропущено: цели без изменений." };
