@@ -1313,11 +1313,12 @@ function fitVisit(plan, targetMinutes, states, now, catalog, estimate) {
     }
     return true;
   });
-  // Let time determine the dose, but retain a volume ceiling. Up to 40%
-  // of the base work in the first hour, then another 27.5% per half hour.
-  // The existing per-exercise caps and paired rounds still take precedence.
+  // Keep the first-hour ceiling and use the same allowance for every
+  // additional half hour. Prorate from the total budget so two +15s
+  // count like one +30. Per-exercise caps and paired rounds still apply.
   const required = visit.exercises.reduce((n, p) => n + p.sets.filter(s => s.kind !== "warmup").length, 0);
-  let remaining = Math.round(required / 2 * (0.8 + 0.55 * Math.max(0, (targetMinutes - 60) / 30)));
+  const allowance = Math.round(required * 0.4);
+  let remaining = allowance + Math.round(allowance * Math.max(0, targetMinutes - 60) / 30);
   for (const round of /** @type {const} */ ([1, 2, 3])) {
     for (const { items } of eligible) {
       if (items.length > remaining || items.some(p => p.sets.filter(s => s.kind === "working").length + round > 5)) continue;

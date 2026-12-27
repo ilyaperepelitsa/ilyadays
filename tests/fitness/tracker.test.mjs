@@ -568,9 +568,23 @@ describe('visit duration', () => {
     assert.equal(extend(15), null);
   });
 
+  it('keeps the same allowance per half hour, including two 15-minute steps, until a safety limit binds', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    // Ten base rows with enough headroom for three rounds on every exercise.
+    const exercises = full.exercises.slice(0, 5).map(p => ({
+      ...p, superset: undefined, restSec: 30, sets: p.sets.filter(s => s.kind === 'working').slice(0, 2),
+    }));
+    const counts = [60, 75, 90, 105, 120, 150].map(minutes => {
+      const plan = T.visitPlan({ ...full, exercises }, minutes, {}, START);
+      return T.sessionModel({ plan, sets: [] }).progress.total;
+    });
+    assert.deepEqual(counts, [14, 16, 18, 20, 22, 25]);
+  });
+
   it('scales all four strength budgets and stops when a day runs out of eligible rows', () => {
     const { snap, program } = world();
-    for (const [dayKey, expected] of Object.entries({ A: [8, 22, 27, 27], B: [13, 21, 25, 26], C: [14, 22, 27, 31] })) {
+    for (const [dayKey, expected] of Object.entries({ A: [8, 22, 27, 27], B: [13, 21, 26, 26], C: [14, 22, 28, 31] })) {
       const full = T.nextAfter(snap, program, START, { dayKey }).plan;
       const before = structuredClone(full);
       const counts = [30, 60, 90, 120].map(minutes => {
@@ -1418,6 +1432,15 @@ describe('visit controls and strength time', () => {
           setIndex: i + 2, slotId: a.slotId, exerciseId: a.exerciseId };
       }
     };
+    // Inside the sample window an older visit has the same weight as a recent one.
+    history(1, [10, 70, 130, 190]);
+    history(80, [10, 290, 570, 850]);
+    const recentFast = predict();
+    assert.equal(recentFast.visits, 2);
+    history(1, [10, 290, 570, 850]);
+    history(80, [10, 70, 130, 190]);
+    assert.deepEqual(predict(), recentFast);
+    delete snap.sessions['80'];
     history(1, [10, 14, 600, 660, 720]);
     history(2, [10, 70, 130, 190], { status: 'active' });
     history(95, [10, 70, 130, 190]);
