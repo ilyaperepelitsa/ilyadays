@@ -589,19 +589,19 @@ describe('visit duration', () => {
     }
   });
 
-  it('stops at 12 hard sets per muscle however many exercises train it, and says so', () => {
+  it('stops at the muscle limit of the visit length however many exercises train it, and says so', () => {
     const { snap, program } = world();
     const full = T.nextAfter(snap, program, START).plan;
     const [a] = full.exercises;
     const chest = ['machine-chest-press', 'pec-deck', 'converging-chest-press'].map((exerciseId, i) => ({
       ...a, slotId: `X${i}`, exerciseId, programExerciseId: exerciseId, restSec: 60, sets: a.sets.filter(s => s.kind === 'working').slice(0, 3),
     }));
-    const plan = T.visitPlan({ ...full, exercises: chest }, 120, {}, START);
+    const plan = T.visitPlan({ ...full, exercises: chest }, 75, {}, START);
     const load = {};
     for (const p of plan.exercises) {
       for (const m of exerciseById(p.exerciseId).primary) load[m] = (load[m] ?? 0) + p.sets.length + (p.visitExtra ?? 0);
     }
-    assert.ok(Math.max(...Object.values(load)) <= 12, JSON.stringify(load));
+    assert.ok(Math.max(...Object.values(load)) <= 13.5, JSON.stringify(load));
     assert.ok(T.visitLimits(plan, {}, START).some(l => l.reason === 'muscle'));
   });
 
@@ -1588,7 +1588,7 @@ describe('more sets in longer visits', () => {
   const rows = (plan) => T.sessionModel({ plan: JSON.parse(JSON.stringify(plan)), sets: [] }).blocks.flatMap(b => b.exercises).map(e => e.working.length);
   const sum = (list) => list.reduce((a, b) => a + b, 0);
 
-  it('raises the per-exercise limit from 5 to 8 with the visit length, on every day and rest, within 12 per muscle', () => {
+  it('adds real work for every further half hour, on every day and rest, within limits that grow with the visit', () => {
     const { snap, program } = world();
     for (const dayKey of ['A', 'B', 'C']) {
       const full = T.nextAfter(snap, program, START, { dayKey }).plan;
@@ -1596,20 +1596,20 @@ describe('more sets in longer visits', () => {
       for (const restLimitSec of [undefined, 60, 45]) {
         const counts = [60, 75, 90, 105, 120].map((minutes, i) => {
           const plan = T.visitPlan({ ...full, ...(restLimitSec && { restLimitSec }) }, minutes, states, START);
-          assert.ok(Math.max(...rows(plan)) <= 5 + i && Math.max(...rows(plan)) <= 8, `${dayKey} ${minutes}: ${rows(plan)}`);
+          assert.ok(Math.max(...rows(plan)) <= 5 + i, `${dayKey} ${minutes}: ${rows(plan)}`);
           assert.ok(plan.estimatedMinutes <= minutes + 5);
           const load = {};
           for (const p of plan.exercises.filter(p => p.visitExtra)) for (const m of exerciseById(p.exerciseId).primary) load[m] = (load[m] ?? 0) + p.sets.filter(s => s.kind === 'working').length + p.visitExtra;
-          assert.ok(Object.values(load).every(n => n <= 12));
+          assert.ok(Object.values(load).every(n => n <= 12 + 1.5 * i));
           for (const p of plan.exercises) if (exerciseById(p.exerciseId).lowerBackLoad !== 'low') assert.equal(p.visitExtra, undefined);
           return sum(rows(plan));
         });
-        assert.ok(counts.every((n, i) => !i || n >= counts[i - 1]) && counts[2] > counts[0], `${dayKey} ${restLimitSec}: ${counts}`);
+        assert.ok(counts[2] - counts[0] >= 8 && counts[4] - counts[2] >= 8, `half an hour is never just a set or two: ${dayKey} ${restLimitSec}: ${counts}`);
       }
     }
     const full = T.nextAfter(snap, program, START).plan;
     const minutes = (states) => [60, 90, 120].map(m => T.visitPlan(full, m, states, START).estimatedMinutes);
-    assert.deepEqual(minutes(trained(full)), [61, 89, 92]);
+    assert.deepEqual(minutes(trained(full)), [61, 90, 121]);
     assert.deepEqual(minutes({}), [61, 74, 74], 'an exercise never logged before stays at 5 sets');
   });
 

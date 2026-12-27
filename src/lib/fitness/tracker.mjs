@@ -1272,14 +1272,18 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
   return fitVisit(plan, targetMinutes, states, now, catalog, timingEstimator(history, now, catalog));
 }
 
-/** Working sets one exercise can reach: 5 in an hour, one more for every further 15 minutes, 8 at most. An exercise
+/** Working sets one exercise can reach: 5 in an hour, one more for every further 15 minutes, 9 at most (two hours). An exercise
  * that was never logged stays at 5 on its first visit.
  * @param {number | undefined} minutes @param {Pick<ExerciseState, "sessions">} [state] */
-const setLimit = (minutes, state) => 5 + ((state?.sessions ?? 0) > 0 ? clamp(Math.floor(((minutes ?? 60) - 60) / 15), 0, 3) : 0);
+const setLimit = (minutes, state) => 5 + ((state?.sessions ?? 0) > 0 ? pastHour(minutes) : 0);
+/** Quarter hours past the first hour, up to two hours. @param {number | undefined} minutes */
+const pastHour = (minutes) => clamp(Math.floor(((minutes ?? 60) - 60) / 15), 0, 4);
 /** Optional sets on top of an exercise's plan. @param {number} limit */
 const extraLimit = (limit) => limit - 2;
-/** Hard sets per muscle in one visit (direct 1, assisting 0.5): the hard cap of plans/fitness/research/01. */
-const MUSCLE_SETS = 12;
+/** Hard sets per muscle in one visit (direct 1, assisting 0.5): 12 in an hour, the cap of plans/fitness/research/01,
+ * and 1.5 more per further 15 minutes. The owner chose the longer dose (2026-12-28): half an hour more is real work,
+ * not one set. @param {number | undefined} minutes */
+const muscleLimit = (minutes) => 12 + 1.5 * pastHour(minutes);
 
 /** @typedef {"cap" | "muscle" | "recovery" | "steady" | "pair" | "kept"} VisitLimit */
 
@@ -1338,7 +1342,7 @@ export function visitLimits(plan, states, now, catalog = DEFAULT_CATALOG, locked
   for (const { items } of blocksOf(plan.exercises)) {
     const own = items.map((p) => locked?.has(p.slotId) ? /** @type {VisitLimit} */ ("kept") : heldBack(p, plan, states, now, catalog)
       ?? atLimit(p));
-    const full = !own.some(Boolean) && overMuscles(items, load, catalog);
+    const full = !own.some(Boolean) && overMuscles(items, load, catalog, muscleLimit(length));
     for (const [i, p] of items.entries()) {
       const reason = own[i] ?? (own.some(Boolean) ? "pair" : full ? "muscle" : null);
       if (reason) out.set(reason, [...(out.get(reason) ?? []), p.exerciseId]);
@@ -1349,8 +1353,8 @@ export function visitLimits(plan, states, now, catalog = DEFAULT_CATALOG, locked
 
 /** Would one more round pass the ceiling of a muscle it trains directly? Assisting work counts towards the ceiling
  * but does not hold back another muscle's exercise. @param {PlannedExercise[]} items
- * @param {Map<string, number>} load @param {Catalog} catalog */
-function overMuscles(items, load, catalog) {
+ * @param {Map<string, number>} load @param {Catalog} catalog @param {number} limit */
+function overMuscles(items, load, catalog, limit) {
   /** @type {Map<string, number>} */
   const more = new Map();
   const direct = new Set();
@@ -1360,7 +1364,7 @@ function overMuscles(items, load, catalog) {
       if (w === 1) direct.add(m);
     }
   }
-  return [...direct].some((m) => (load.get(m) ?? 0) + (more.get(m) ?? 0) > MUSCLE_SETS);
+  return [...direct].some((m) => (load.get(m) ?? 0) + (more.get(m) ?? 0) > limit);
 }
 
 /** Time decides the dose up to the limits above, so shorter rests simply fit more of the allowed sets. An extension
@@ -1411,7 +1415,7 @@ function fitVisit(plan, targetMinutes, states, now, catalog, estimate, fixed) {
         const limit = setLimit(length, states[p.exerciseId]);
         return visitExtras(p) >= Math.min(round, extraLimit(limit)) || workSets(p) >= limit;
       })
-        || overMuscles(live, muscleSets(visit.exercises, catalog), catalog)) continue;
+        || overMuscles(live, muscleSets(visit.exercises, catalog), catalog, muscleLimit(length))) continue;
       const exercises = visit.exercises.map(p => slots.has(p.slotId) ? { ...p, visitExtra: visitExtras(p) + 1 } : p);
       const minutes = estimate(exercises).minutes;
       if (minutes > targetMinutes && minutes - targetMinutes > targetMinutes - visit.estimatedMinutes) continue;
