@@ -357,7 +357,7 @@ function startingState({ program, slot, exercise, range, states, gym, bodyweight
 
 /** @param {Pick<PlannedExercise, "visitExtra">} exercise */
 export function visitExtras({ visitExtra }) {
-  return visitExtra === 3 || visitExtra === 2 ? visitExtra : visitExtra ? 1 : 0;
+  return typeof visitExtra === "number" ? Math.min(6, Math.max(0, Math.floor(visitExtra) || 0)) : visitExtra ? 1 : 0;
 }
 
 /** The strength budget includes warm-up, lifting, rest and transitions.

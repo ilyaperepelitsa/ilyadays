@@ -282,7 +282,7 @@ export type PlannedExercise = {
   restSec: number;
   calibration?: boolean;
   /** Removable visit rows outside the progression baseline. Older frozen plans used true for one. */
-  visitExtra?: boolean | 1 | 2 | 3;
+  visitExtra?: boolean | number;
   repRange?: [number, number];
   loadStep?: number;
   superset?: string;

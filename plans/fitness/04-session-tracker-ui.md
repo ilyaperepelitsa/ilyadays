@@ -168,8 +168,9 @@ Done (2026-11-09). Resumed the stopped run: deliverables A–G were on disk and 
 
 ## Visit time (2026-12-28 review)
 
-- Time decides the optional sets; the limits decide where they stop. Limits: 5 working sets per exercise, 3 of them
-  optional, 12 hard sets per muscle (direct 1, assisting 0.5; research/01, blocks direct work only), both superset
+- Time decides the optional sets; the limits decide where they stop. Limits: 5 working sets per exercise in an
+  hour, one more per further 15 minutes up to 8 (owner, 2026-12-28: more sets in longer sessions, no exercises borrowed
+  from other days; 5 on the first visit of an exercise), 12 hard sets per muscle (direct 1, assisting 0.5; research/01, blocks direct work only), both superset
   partners or neither, and no extras for holds, load checks, misses, breaks, deloads, lower-back/neck/timed work or
   substitutes. The former share-of-the-plan allowance (40 % in the first hour) is gone: with short rests it ended
   visits early although every other limit had room.
@@ -178,7 +179,7 @@ Done (2026-11-09). Resumed the stopped run: deliverables A–G were on disk and 
   last set, ramps that were not logged.
 - "Extend" is there from the start of the session (not during a walk). +15 / +30 are budgeted on the rows that are
   really left, so skipped work takes no time and sets added by hand stay. The current set offers a few more sets too.
-- Known limit: 90 and 120 minutes mostly cannot be filled by sets alone. The preview says by how much and why.
+- Known limit: 120 minutes, and 90 with short rests, still end early once the limits are reached. The preview says why.
 
 ## Open questions
 

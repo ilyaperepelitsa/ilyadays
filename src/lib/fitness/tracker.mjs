@@ -1272,9 +1272,12 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
   return fitVisit(plan, targetMinutes, states, now, catalog, timingEstimator(history, now, catalog));
 }
 
-/** Working sets per exercise and optional sets on top of its plan, in one visit. */
-const EXERCISE_SETS = 5;
-const EXTRA_SETS = 3;
+/** Working sets one exercise can reach: 5 in an hour, one more for every further 15 minutes, 8 at most. An exercise
+ * that was never logged stays at 5 on its first visit.
+ * @param {number | undefined} minutes @param {Pick<ExerciseState, "sessions">} [state] */
+const setLimit = (minutes, state) => 5 + ((state?.sessions ?? 0) > 0 ? clamp(Math.floor(((minutes ?? 60) - 60) / 15), 0, 3) : 0);
+/** Optional sets on top of an exercise's plan. @param {number} limit */
+const extraLimit = (limit) => limit - 2;
 /** Hard sets per muscle in one visit (direct 1, assisting 0.5): the hard cap of plans/fitness/research/01. */
 const MUSCLE_SETS = 12;
 
@@ -1318,21 +1321,30 @@ function heldBack(p, plan, states, now, catalog) {
 /** What stops each exercise of a fitted visit from taking one more set, for the "finishes early" explanation.
  * @param {PlannedSession} plan @param {Record<string, ExerciseState>} states @param {TimeLike} [now] @param {Catalog} [catalog]
  * @param {Set<string>} [locked]  slots an extension leaves alone
- * @returns {{ reason: VisitLimit, exerciseIds: string[] }[]} */
-export function visitLimits(plan, states, now, catalog = DEFAULT_CATALOG, locked) {
+ * @param {number} [length]  minutes that set the per-exercise limit
+ * @returns {{ reason: VisitLimit, exerciseIds: string[], sets?: number }[]} */
+export function visitLimits(plan, states, now, catalog = DEFAULT_CATALOG, locked, length = plan.targetMinutes) {
   const load = muscleSets(plan.exercises, catalog);
+  /** @param {PlannedExercise} p @returns {VisitLimit | null} */
+  const atLimit = (p) => {
+    const limit = setLimit(length, states[p.exerciseId]);
+    if (visitExtras(p) < extraLimit(limit) && workSets(p) < limit) return null;
+    most = Math.max(most, limit);
+    return "cap";
+  };
   /** @type {Map<VisitLimit, string[]>} */
   const out = new Map();
+  let most = 0;
   for (const { items } of blocksOf(plan.exercises)) {
     const own = items.map((p) => locked?.has(p.slotId) ? /** @type {VisitLimit} */ ("kept") : heldBack(p, plan, states, now, catalog)
-      ?? (visitExtras(p) >= EXTRA_SETS || workSets(p) >= EXERCISE_SETS ? /** @type {VisitLimit} */ ("cap") : null));
+      ?? atLimit(p));
     const full = !own.some(Boolean) && overMuscles(items, load, catalog);
     for (const [i, p] of items.entries()) {
       const reason = own[i] ?? (own.some(Boolean) ? "pair" : full ? "muscle" : null);
       if (reason) out.set(reason, [...(out.get(reason) ?? []), p.exerciseId]);
     }
   }
-  return [...out].map(([reason, exerciseIds]) => ({ reason, exerciseIds }));
+  return [...out].map(([reason, exerciseIds]) => ({ reason, exerciseIds, ...(reason === "cap" && { sets: most }) }));
 }
 
 /** Would one more round pass the ceiling of a muscle it trains directly? Assisting work counts towards the ceiling
@@ -1353,11 +1365,12 @@ function overMuscles(items, load, catalog) {
 
 /** Time decides the dose up to the limits above, so shorter rests simply fit more of the allowed sets. An extension
  * passes `fixed`: the blocks already in the session stay with the optional sets they have, and `locked` slots
- * (skipped, missed, swapped or trimmed by hand) count as they are but never grow.
+ * (skipped, missed, swapped or trimmed by hand) count as they are but never grow. `length` is then the visit's new
+ * budget: it sets the per-exercise limit even when short rests keep the planned time below it.
  * @param {PlannedSession} plan @param {number} targetMinutes
  * @param {Record<string, ExerciseState>} states @param {TimeLike | undefined} now
  * @param {Catalog} catalog @param {ReturnType<typeof timingEstimator>} estimate
- * @param {{ count: number, locked: Set<string> }} [fixed] */
+ * @param {{ count: number, locked: Set<string>, length: number }} [fixed] */
 function fitVisit(plan, targetMinutes, states, now, catalog, estimate, fixed) {
   const baseExercises = plan.exercises.map((original, i) => {
     const p = limitedRest(original, plan.restLimitSec);
@@ -1389,13 +1402,17 @@ function fitVisit(plan, targetMinutes, states, now, catalog, estimate, fixed) {
     }
     return true;
   });
-  for (let round = 1; round <= EXTRA_SETS; round++) {
+  const length = fixed?.length ?? targetMinutes;
+  for (let round = 1; round <= extraLimit(setLimit(length, { sessions: 1 })); round++) {
     for (const { items } of eligible) {
       const slots = new Set(items.map(p => p.slotId));
       const live = visit.exercises.filter(p => slots.has(p.slotId));
-      if (live.some(p => visitExtras(p) >= round || workSets(p) >= EXERCISE_SETS)
+      if (live.some(p => {
+        const limit = setLimit(length, states[p.exerciseId]);
+        return visitExtras(p) >= Math.min(round, extraLimit(limit)) || workSets(p) >= limit;
+      })
         || overMuscles(live, muscleSets(visit.exercises, catalog), catalog)) continue;
-      const exercises = visit.exercises.map(p => slots.has(p.slotId) ? { ...p, visitExtra: /** @type {1 | 2 | 3} */ (visitExtras(p) + 1) } : p);
+      const exercises = visit.exercises.map(p => slots.has(p.slotId) ? { ...p, visitExtra: visitExtras(p) + 1 } : p);
       const minutes = estimate(exercises).minutes;
       if (minutes > targetMinutes && minutes - targetMinutes > targetMinutes - visit.estimatedMinutes) continue;
       visit.exercises = exercises;
@@ -1584,7 +1601,7 @@ export function moreSetsDecision(model, plan, dismissed, holds) {
 
 /** The same choice while the exercise is still going: on set 3 of 6 the lifter can already decide on a few more.
  * `minutes` is what the added rows cost at this lifter's pace, rest included.
- * @param {{ model: SessionModel, plan: PlannedSession, holds: Record<string, string>, snapshot: Pick<Snapshot,"sessions"|"sets">, now: TimeLike }} p */
+ * @param {{ model: SessionModel, plan: PlannedSession, holds: Record<string, string>, snapshot: Pick<Snapshot,"sessions"|"sets"|"exerciseState">, now: TimeLike }} p */
 export function currentSetsChoice({ model, plan, holds, snapshot, now }) {
   const row = model.current;
   if (!row || row.kind === "warmup") return null;
@@ -1606,6 +1623,7 @@ export function currentSetsChoice({ model, plan, holds, snapshot, now }) {
   return {
     slotId: row.slotId, exerciseId: exercise.planned.exerciseId, reason,
     set: rows.findIndex(r => r.key === row.key) + 1, total: rows.length,
+    limit: setLimit(plan.targetMinutes, snapshot.exerciseState[exercise.planned.exerciseId]),
     options: reason ? [] : [option([row.slotId], 1), paired ? option(paired, 1) : option([row.slotId], 2)],
   };
 }
@@ -1653,11 +1671,12 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   const planned = estimate(shownWork(current)).minutes;
   // "+15" means about 15 more minutes of work, also after skips or sets added by hand moved the visit off its budget.
   const goal = Math.abs(planned - (before.targetMinutes ?? planned)) <= 2 ? target : planned + minutes;
+  const length = Math.max(goal, target);
   /** @param {PlannedExercise} p */
   const extrasOf = (p) => ui?.extra?.[p.slotId] ?? visitExtras(p);
   const locked = new Set(current.blocks.filter(b => b.exercises.some(e =>
     e.skipped || e.history.length || e.planned.exerciseId !== e.planned.programExerciseId ||
-    extrasOf(e.planned) < visitExtras(e.planned) || extrasOf(e.planned) > EXTRA_SETS ||
+    extrasOf(e.planned) < visitExtras(e.planned) || extrasOf(e.planned) > extraLimit(setLimit(length, snapshot.exerciseState[e.planned.exerciseId])) ||
     e.working.some(({ logged: s }) => s && (s.reps < s.plannedReps || s.reps === 0 ||
       (s.rir != null && s.prescription?.rirReported !== false &&
         s.rir < (s.prescription?.targetRir ?? e.planned.sets[s.setIndex]?.rir ?? e.planned.sets.at(-1)?.rir ?? 0))))
@@ -1666,12 +1685,12 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   const real = new Map(shownWork(current).map(p => [p.slotId, p]));
   const kept = prior.flatMap((p) => {
     if (locked.has(p.slotId)) return real.get(p.slotId) ?? [];
-    return { ...p, visitExtra: /** @type {1 | 2 | 3 | undefined} */ (extrasOf(p) || undefined) };
+    return { ...p, visitExtra: extrasOf(p) || undefined };
   });
   const fitted = fitVisit({
     ...full, exercises: [...kept, ...full.exercises.slice(prior.length)],
     ...(before.restLimitSec && { restLimitSec: before.restLimitSec }),
-  }, goal, snapshot.exerciseState, session.startedAt, DEFAULT_CATALOG, estimate, { count: kept.length, locked });
+  }, goal, snapshot.exerciseState, session.startedAt, DEFAULT_CATALOG, estimate, { count: kept.length, locked, length });
   const bySlot = new Map(fitted.exercises.map(p => [p.slotId, p]));
   const raised = new Set(prior.filter(p => !locked.has(p.slotId) && visitExtras(bySlot.get(p.slotId) ?? {}) > extrasOf(p)).map(p => p.slotId));
   const exercises = [...prior.map(p => raised.has(p.slotId) ? { ...p, visitExtra: bySlot.get(p.slotId)?.visitExtra } : p),
@@ -1693,7 +1712,7 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   const addedMinutes = changes.length ? Math.max(1, estimate(shownWork(after)).minutes - planned) : 0;
   return {
     minutes, target, changes, addedMinutes, session: changes.length ? updated : session, extra: nextUi.extra ?? {},
-    limits: visitLimits(fitted, snapshot.exerciseState, session.startedAt, DEFAULT_CATALOG, locked),
+    limits: visitLimits(fitted, snapshot.exerciseState, session.startedAt, DEFAULT_CATALOG, locked, length),
   };
 }
 

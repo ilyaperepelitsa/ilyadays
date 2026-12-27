@@ -1583,6 +1583,50 @@ it('does not extend a visit when the proposed rows were already skipped on this 
   assert.equal(choice.session, session);
 });
 
+describe('more sets in longer visits', () => {
+  const trained = (full) => Object.fromEntries(full.exercises.map(p => [p.exerciseId, { sessions: 3, lastAt: at(-4320), lastOutcome: 'progressed', fails: 0 }]));
+  const rows = (plan) => T.sessionModel({ plan: JSON.parse(JSON.stringify(plan)), sets: [] }).blocks.flatMap(b => b.exercises).map(e => e.working.length);
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+
+  it('raises the per-exercise limit from 5 to 8 with the visit length, on every day and rest, within 12 per muscle', () => {
+    const { snap, program } = world();
+    for (const dayKey of ['A', 'B', 'C']) {
+      const full = T.nextAfter(snap, program, START, { dayKey }).plan;
+      const states = trained(full);
+      for (const restLimitSec of [undefined, 60, 45]) {
+        const counts = [60, 75, 90, 105, 120].map((minutes, i) => {
+          const plan = T.visitPlan({ ...full, ...(restLimitSec && { restLimitSec }) }, minutes, states, START);
+          assert.ok(Math.max(...rows(plan)) <= 5 + i && Math.max(...rows(plan)) <= 8, `${dayKey} ${minutes}: ${rows(plan)}`);
+          assert.ok(plan.estimatedMinutes <= minutes + 5);
+          const load = {};
+          for (const p of plan.exercises.filter(p => p.visitExtra)) for (const m of exerciseById(p.exerciseId).primary) load[m] = (load[m] ?? 0) + p.sets.filter(s => s.kind === 'working').length + p.visitExtra;
+          assert.ok(Object.values(load).every(n => n <= 12));
+          for (const p of plan.exercises) if (exerciseById(p.exerciseId).lowerBackLoad !== 'low') assert.equal(p.visitExtra, undefined);
+          return sum(rows(plan));
+        });
+        assert.ok(counts.every((n, i) => !i || n >= counts[i - 1]) && counts[2] > counts[0], `${dayKey} ${restLimitSec}: ${counts}`);
+      }
+    }
+    const full = T.nextAfter(snap, program, START).plan;
+    const minutes = (states) => [60, 90, 120].map(m => T.visitPlan(full, m, states, START).estimatedMinutes);
+    assert.deepEqual(minutes(trained(full)), [61, 89, 92]);
+    assert.deepEqual(minutes({}), [61, 74, 74], 'an exercise never logged before stays at 5 sets');
+  });
+
+  it('gives a short-rest visit that is already full more sets when it is extended', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    snap.exerciseState = trained(full);
+    const prescription = T.visitPlan({ ...full, restLimitSec: 45 }, 60, snap.exerciseState, START);
+    const session = T.startSession({ program, dayKey: 'A', now: START, plan: { version: 1, program, gym: null, states: {}, prescription } });
+    const option = T.extendVisit({ snapshot: snap, session, minutes: 15 });
+    assert.ok(option.addedMinutes >= 3 && option.changes.length);
+    assert.equal(sum(rows(option.session.plan.prescription)) - sum(rows(prescription)), sum(option.changes.map(c => c.count)));
+    const more = T.extendVisit({ snapshot: snap, session, minutes: 30 });
+    assert.ok(more.addedMinutes >= option.addedMinutes);
+  });
+});
+
 describe('more work decided during the visit', () => {
   const setup = (minutes = 60, rest) => {
     const { snap, program } = world();
