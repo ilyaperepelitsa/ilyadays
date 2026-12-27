@@ -166,6 +166,20 @@ Done (2026-11-09). Resumed the stopped run: deliverables A–G were on disk and 
   closed after 6 h, a missing machine, goal and days after a reload, reopen, Done → next day). Run against
   `next dev` with `FITNESS_E2E_DEV=1`.
 
+## Visit time (2026-12-28 review)
+
+- Time decides the optional sets; the limits decide where they stop. Limits: 5 working sets per exercise, 3 of them
+  optional, 12 hard sets per muscle (direct 1, assisting 0.5; research/01, blocks direct work only), both superset
+  partners or neither, and no extras for holds, load checks, misses, breaks, deloads, lower-back/neck/timed work or
+  substitutes. The former share-of-the-plan allowance (40 % in the first hour) is gone: with short rests it ended
+  visits early although every other limit had room.
+- The forecast uses the exercise's own logged gaps, else the lifter's pace for the same planned rest. One gap is one
+  sample; sets logged together (under 25 s apart) drop the gaps on both sides. Not learned: warm-up, time after the
+  last set, ramps that were not logged.
+- "Extend" is there from the start of the session (not during a walk). +15 / +30 are budgeted on the rows that are
+  really left, so skipped work takes no time and sets added by hand stay. The current set offers a few more sets too.
+- Known limit: 90 and 120 minutes mostly cannot be filled by sets alone. The preview says by how much and why.
+
 ## Open questions
 
 - `Session` has no field for today-only swaps / skips / added sets, and `toRemote` maps only known columns, so these

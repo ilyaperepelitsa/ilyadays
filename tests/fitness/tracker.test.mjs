@@ -370,9 +370,9 @@ describe('visit duration', () => {
     const times = v => v.choices.map(c => c.timing.minutes);
     assert.deepEqual(times(previews()), [31, 61, 74, 74]);
     for (const invalid of [0, -5, '60', 1e5, null]) assert.deepEqual(times(previews(invalid)), times(previews()));
-    assert.deepEqual(times(previews(60)), [33, 48, 56, 56]);
+    assert.deepEqual(times(previews(60)), [33, 56, 56, 56]);
     const visit = previews(45);
-    assert.deepEqual(times(visit), [31, 44, 51, 51]);
+    assert.deepEqual(times(visit), [31, 51, 51, 51]);
     for (const { minutes, plan, timing } of visit.choices) {
       assert.equal(plan.targetMinutes, minutes);
       assert.equal(plan.estimatedMinutes, timing.minutes);
@@ -541,7 +541,7 @@ describe('visit duration', () => {
     const first = structuredClone(session);
     const log = logCurrent(snap, session, run(snap, session, program).model, at(2));
     const extend = (minutes, ui) => T.extendVisit({ snapshot: log, session, ui, minutes });
-    for (const [minutes, target, count] of [[30, 60, 22], [15, 75, 25], [15, 90, 27]]) {
+    for (const [minutes, target, count] of [[30, 60, 22], [15, 75, 27]]) {
       if (target === 75) {
         const manual = extend(minutes, { extra: { A1: 0 }, skipped: { A2: true } });
         assert.ok(!manual.changes.some(c => ['machine-chest-press', 'lat-pulldown'].includes(c.exerciseId)));
@@ -568,23 +568,46 @@ describe('visit duration', () => {
     assert.equal(extend(15), null);
   });
 
-  it('keeps the same allowance per half hour, including two 15-minute steps, until a safety limit binds', () => {
+  it('fills the time with the allowed sets: shorter rests fit more of them, and the ceilings stay', () => {
+    const { snap, program } = world();
+    for (const dayKey of ['A', 'B', 'C']) {
+      const full = T.nextAfter(snap, program, START, { dayKey }).plan;
+      let sets = 0;
+      for (const rest of [undefined, 90, 60, 45, 30]) {
+        const { choices } = T.visitChoices(full, snap, START, 60, rest);
+        const hour = choices[1];
+        const count = hour.plan.exercises.reduce((n, p) => n + p.sets.filter(s => s.kind === 'working').length + (p.visitExtra ?? 0), 0);
+        assert.ok(count >= sets, `${dayKey} at ${rest}: a shorter rest never plans fewer sets`);
+        sets = count;
+        for (const { minutes, timing, limits, plan } of choices) {
+          assert.ok(timing.minutes <= minutes + 5);
+          assert.ok(plan.exercises.every(p => (p.visitExtra ?? 0) <= 3 && p.sets.filter(s => s.kind === 'working').length + (p.visitExtra ?? 0) <= 5));
+          // short of the target by more than one round: every exercise names what holds it
+          if (minutes - timing.minutes > 5) assert.deepEqual(limits.flatMap(l => l.exerciseIds).sort(), plan.exercises.map(p => p.exerciseId).sort());
+        }
+      }
+    }
+  });
+
+  it('stops at 12 hard sets per muscle however many exercises train it, and says so', () => {
     const { snap, program } = world();
     const full = T.nextAfter(snap, program, START).plan;
-    // Ten base rows with enough headroom for three rounds on every exercise.
-    const exercises = full.exercises.slice(0, 5).map(p => ({
-      ...p, superset: undefined, restSec: 30, sets: p.sets.filter(s => s.kind === 'working').slice(0, 2),
+    const [a] = full.exercises;
+    const chest = ['machine-chest-press', 'pec-deck', 'converging-chest-press'].map((exerciseId, i) => ({
+      ...a, slotId: `X${i}`, exerciseId, programExerciseId: exerciseId, restSec: 60, sets: a.sets.filter(s => s.kind === 'working').slice(0, 3),
     }));
-    const counts = [60, 75, 90, 105, 120, 150].map(minutes => {
-      const plan = T.visitPlan({ ...full, exercises }, minutes, {}, START);
-      return T.sessionModel({ plan, sets: [] }).progress.total;
-    });
-    assert.deepEqual(counts, [14, 16, 18, 20, 22, 25]);
+    const plan = T.visitPlan({ ...full, exercises: chest }, 120, {}, START);
+    const load = {};
+    for (const p of plan.exercises) {
+      for (const m of exerciseById(p.exerciseId).primary) load[m] = (load[m] ?? 0) + p.sets.length + (p.visitExtra ?? 0);
+    }
+    assert.ok(Math.max(...Object.values(load)) <= 12, JSON.stringify(load));
+    assert.ok(T.visitLimits(plan, {}, START).some(l => l.reason === 'muscle'));
   });
 
   it('scales all four strength budgets and stops when a day runs out of eligible rows', () => {
     const { snap, program } = world();
-    for (const [dayKey, expected] of Object.entries({ A: [8, 22, 27, 27], B: [13, 21, 26, 26], C: [14, 22, 28, 31] })) {
+    for (const [dayKey, expected] of Object.entries({ A: [8, 22, 27, 27], B: [13, 26, 26, 26], C: [14, 30, 31, 31] })) {
       const full = T.nextAfter(snap, program, START, { dayKey }).plan;
       const before = structuredClone(full);
       const counts = [30, 60, 90, 120].map(minutes => {
@@ -1405,13 +1428,14 @@ describe('visit controls and strength time', () => {
       const rows = T.sessionModel({ plan: visit, sets: [] }).blocks.flatMap(b => b.exercises);
       return [rows.reduce((sum, e) => sum + e.working.length, 0), timing.minutes];
     });
-    // Seven gaps in the 22-row prescription replace 190 s with a 75% blend
-    // toward 70 s. Two ramp sequences and the move to A2 are separate.
+    // The A1 and A2 gaps replace 190 s with a 75% blend toward 70 s. Two
+    // ramp sequences and the move to A2 are separate.
     const fast = history(70);
     const hour = T.visitPlan(full, 60, {}, START, undefined, fast);
-    const delta = 0.75 * (7 * (70 - 190) + 2 * (60 - 40) + (110 - 120));
+    const gaps = hour.exercises.slice(0, 2).reduce((n, p) => n + p.sets.filter(s => s.kind === 'working').length + (p.visitExtra ?? 0) - 1, 0);
+    const delta = 0.75 * (gaps * (70 - 190) + 2 * (60 - 40) + (110 - 120));
     assert.equal(hour.estimatedMinutes, Math.round((plannedSeconds(hour.exercises) + delta) / 60));
-    assert.deepEqual(scale(fast), [[12, 31], [22, 52], [27, 62], [27, 62]]);
+    assert.deepEqual(scale(fast), [[12, 31], [26, 59], [27, 62], [27, 62]]);
     assert.deepEqual(scale(history(230)), [[7, 31], [20, 59], [27, 78], [27, 78]]);
   });
 
@@ -1533,7 +1557,9 @@ it('budgets an extension around retained bonuses without breaking the new blocks
     } });
     const option = T.extendVisit({ snapshot: snap, session, minutes });
     const after = option.session.plan.prescription;
-    assert.deepEqual(after.exercises.slice(0, before.exercises.length), before.exercises);
+    // the blocks already there keep their rows; optional sets only ever grow
+    assert.deepEqual(after.exercises.slice(0, before.exercises.length).map(p => ({ ...p, visitExtra: 0 })), before.exercises.map(p => ({ ...p, visitExtra: 0 })));
+    before.exercises.forEach((p, i) => assert.ok((after.exercises[i].visitExtra ?? 0) >= (p.visitExtra ?? 0)));
     assert.ok(option.changes.length && after.estimatedMinutes <= start + minutes + 5);
     assert.equal(option.addedMinutes, after.estimatedMinutes - before.estimatedMinutes);
     for (const p of after.exercises.filter(p => p.superset)) {
@@ -1555,4 +1581,114 @@ it('does not extend a visit when the proposed rows were already skipped on this 
   assert.deepEqual(choice.changes, []);
   assert.equal(choice.addedMinutes, 0);
   assert.equal(choice.session, session);
+});
+
+describe('more work decided during the visit', () => {
+  const setup = (minutes = 60, rest) => {
+    const { snap, program } = world();
+    const prescription = T.visitChoices(T.nextAfter(snap, program, START).plan, snap, START, minutes, rest).selected.plan;
+    const session = T.startSession({ program, dayKey: 'A', now: START, plan: { version: 1, program, gym: null, states: {}, prescription } });
+    return { snap: add(snap, 'sessions', session), program, session };
+  };
+
+  it('offers a few more on set 3 of 6, with their cost, and the rows and progress grow by what was chosen', () => {
+    const { snap: base, program, session } = setup();
+    let snap = base;
+    const ui = { extra: { A1: 2 } };
+    const state = () => run(snap, session, program, ui);
+    const choice = () => { const { plan, model } = state(); return T.currentSetsChoice({ model, plan, holds: {}, snapshot: snap, now: START }); };
+    assert.equal(choice(), null, 'warm-ups come first');
+    for (let i = 1; state().model.current.kind === 'warmup' || state().model.current.round < 2; i++) snap = logCurrent(snap, session, state().model, at(i));
+    const third = choice();
+    assert.deepEqual([third.slotId, third.set, third.total, third.reason], ['A1', 3, 6, null]);
+    assert.deepEqual(third.options.map(o => [o.slots, o.count]), [[['A1'], 1], [['A1'], 2]]);
+    // 40 s of lifting and 150 s of rest per set
+    assert.deepEqual(third.options.map(o => o.minutes), [3, 6]);
+    assert.equal(T.moreSetsDecision(state().model, state().plan, null, {}), null, 'the end-of-exercise question still waits for the last set');
+    const before = state().model.progress;
+    ui.extra = { A1: 4 };
+    assert.equal(state().model.progress.total, before.total + 2);
+    assert.equal(choice().total, 8);
+    assert.equal(state().model.current.round, 2, 'the set in progress stays the current one');
+    assert.deepEqual(T.plannedCounts(state().model)['machine-chest-press'], 4, 'progression still counts the program sets');
+    // a miss on the way withdraws the suggestion, not the sets that were asked for
+    snap = logCurrent(snap, session, state().model, at(20), { kg: 20, reps: 1 });
+    assert.match(choice().reason.en, /Below target reps/);
+    assert.deepEqual(choice().options, []);
+    assert.equal(choice().total, 8);
+    const { plan, model } = state();
+    assert.match(T.currentSetsChoice({ model, plan, holds: { 'machine-chest-press': at(1440) }, snapshot: snap, now: START }).reason.en, /hold/);
+    assert.match(T.currentSetsChoice({ model, plan: { ...plan, deload: true }, holds: {}, snapshot: snap, now: START }).reason.en, /Deload/);
+  });
+
+  it('offers a whole round inside a superset', () => {
+    const { snap, program, session } = setup();
+    const { plan, model } = run(snap, session, program);
+    const row = model.blocks.find(b => b.superset).exercises[0].working[0];
+    const choice = T.currentSetsChoice({ model: { ...model, current: row }, plan, holds: {}, snapshot: snap, now: START });
+    assert.deepEqual(choice.options.map(o => [o.slots, o.count]), [[['A3'], 1], [['A3', 'A4'], 1]]);
+    assert.ok(choice.options[1].minutes > choice.options[0].minutes);
+  });
+
+  it('asks for the planned reps, never zero, on a set added after a zero', () => {
+    const { snap, program, session } = setup();
+    const { model } = run(snap, session, program);
+    const row = model.blocks[0].exercises[0].working[0];
+    const zero = T.logPlannedSet({ session, planned: row.planned, exerciseId: row.exerciseId, slotId: 'A1', index: row.index, now: at(5), overrides: { reps: 0 } });
+    const after = run(add(snap, 'sets', zero), session, program, { extra: { A1: 1 } }).model;
+    assert.equal(after.blocks[0].exercises[0].working.at(-1).suggest.reps, row.planned.reps);
+  });
+
+  it('extends by about the minutes asked for, also after a skip, and never budgets time for skipped work', () => {
+    const { snap, session } = setup(30, 45);
+    const plain = T.extendVisit({ snapshot: snap, session, minutes: 15 });
+    assert.ok(Math.abs(plain.addedMinutes - 15) <= 3, `${plain.addedMinutes}`);
+    const skipped = structuredClone(session);
+    skipped.plan.prescription.skipped = { A1: 'machine-chest-press' };
+    const option = T.extendVisit({ snapshot: snap, session: skipped, minutes: 15 });
+    assert.ok(Math.abs(option.addedMinutes - 15) <= 3, `${option.addedMinutes}`);
+    assert.ok(!option.changes.some(c => c.exerciseId === 'machine-chest-press'));
+    assert.ok(option.limits.some(l => l.reason === 'kept' && l.exerciseIds.includes('machine-chest-press')) || option.addedMinutes >= 12);
+  });
+
+  it('keeps an exercise extendable after a set was added to it by hand, and keeps the added set', () => {
+    const { snap, program, session } = setup();
+    const ui = { extra: { A2: 2 } };
+    const before = run(snap, session, program, ui).model;
+    const option = T.extendVisit({ snapshot: snap, session, ui, minutes: 30 });
+    assert.ok(option.changes.some(c => c.exerciseId === 'lat-pulldown'), 'still grows');
+    const after = run(snap, option.session, program, { extra: option.extra }).model;
+    const rows = m => m.blocks.flatMap(b => b.exercises).find(e => e.planned.slotId === 'A2').working.length;
+    assert.equal(rows(before), 4);
+    assert.equal(rows(after), 5);
+    assert.equal(after.progress.total - before.progress.total, option.changes.reduce((n, c) => n + c.count, 0), 'the label counts the rows that appear');
+    const trimmed = T.extendVisit({ snapshot: snap, session, ui: { extra: { A2: 0 } }, minutes: 30 });
+    assert.ok(!trimmed.changes.some(c => c.exerciseId === 'lat-pulldown'), 'a set removed by hand stays removed');
+    assert.deepEqual(trimmed.extra, { A2: 0 });
+  });
+});
+
+it('learns one pace for the same planned rest across exercises, counts each gap once and drops sets logged together', () => {
+  const { snap, program } = world();
+  const plan = T.nextAfter(snap, program, START, { dayKey: 'C' }).plan;
+  const [slot] = plan.exercises.filter(p => !p.superset && p.restSec === 75); // C3; C5 has the same rest and no history
+  const history = (gaps) => {
+    const log = structuredClone(snap);
+    for (const day of [3, 6]) {
+      const startedAt = at(-1440 * day);
+      log.sessions[day] = { id: String(day), startedAt, endedAt: at(60, startedAt), status: 'finished', plan: { prescription: plan } };
+      gaps.reduce((sec, gap, i) => {
+        log.sets[`${day}-${i}`] = { id: `${day}-${i}`, sessionId: String(day), doneAt: at((sec + gap) / 60, startedAt), kind: 'working', reps: 10, setIndex: i, slotId: slot.slotId, exerciseId: slot.exerciseId };
+        return sec + gap;
+      }, 0);
+    }
+    return T.strengthTiming(plan, log, START);
+  };
+  const standard = T.strengthTiming(plan, snap, START);
+  const fast = history([60, 60, 60, 60]);
+  assert.equal(fast.samples, 6, 'three gaps per visit, though two exercises use them');
+  // C3 and C5 have one gap each in the plan: (60 - 115 s) at the two-visit weight, twice
+  assert.ok(Math.abs(fast.seconds - standard.seconds - 2 * 0.55 * (60 - 115)) < 1e-6);
+  // a forgotten tap: 230 s, then 5 s. Neither is a set interval, and no 230 s sample makes the lifter look slow
+  assert.equal(history([60, 60, 60, 230, 5]).seconds, history([60, 60, 60]).seconds);
 });
