@@ -67,7 +67,7 @@ export function SessionBar({ lang, session, sets, model, rest, restTimer, readOn
     </span>
   );
 
-  const extend = !readOnly && session.plan && !walkPending && (done > 0 || model.complete) && (
+  const extend = !readOnly && session.plan && !walkPending && (
     <button type="button" className="trk-chip trk-extend" data-testid="extend-session" onClick={onEnd}
       aria-haspopup="dialog">
       {pick(lang, "Extend", "Продлить")}{" "}<span>+15 / +30 {pick(lang, "min", "мин")}</span>

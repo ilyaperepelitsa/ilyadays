@@ -282,6 +282,17 @@ button.trk-row-body { cursor: pointer; }
 .trk-more-buttons .trk-chip:not(:first-child) { background:var(--cool-soft); color:var(--ink); }
 .trk-more-buttons .trk-chip:hover { border-color:var(--ink); }
 .trk-session:has(.trk-more) { padding-bottom:120px; }
+/* more sets decided mid-exercise: one quiet line under the current set's Done */
+.trk-more-now { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-top:8px; color:var(--muted); font-size:.88rem; line-height:1.35; }
+.trk-more-now > span { flex:1 1 8.5em; min-width:0; overflow-wrap:anywhere; }
+.trk-more-now > div { display:flex; gap:6px; }
+.trk-more-now .trk-chip { flex:0 1 auto; padding:4px 10px; font-size:.88rem; font-weight:600; background:var(--cool-soft); }
+.trk-more-now .trk-chip:hover { border-color:var(--ink); }
+.trk-more-now .trk-chip:disabled { opacity:.5; }
+.trk-more-now small { display:block; color:var(--muted); font-size:.76rem; font-weight:500; }
+.trk-more-now .trk-chip:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+.trk-limits { margin:4px 0 0; padding-left:1.1em; display:grid; gap:4px; }
+.trk-limits b { color:var(--ink); font-weight:600; }
 @media (max-width:370px) {
   .trk-walk-form, .trk-walk-fields { gap:8px; }
   .trk-bar.is-session .trk-bar-stats { font-size:.81rem; white-space:normal; }

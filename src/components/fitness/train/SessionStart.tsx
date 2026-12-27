@@ -12,6 +12,7 @@ import { RestPreference } from "../RestPreference";
 import { useStoreStatus } from "../ModeNote";
 import { markSeen, useSeen } from "./hooks";
 import { useTapShield } from "./tapShield";
+import { VisitLimits } from "./VisitLimits";
 
 function setCounts(plan: PlannedSession) {
   return new Map(plan.exercises.map((p) => [
@@ -86,10 +87,14 @@ export function VisitDuration({ lang, full, visit }: { lang: Lang; full: Planned
             : pick(lang, `Recent visits used — ${timing.visits}. Set intervals include rest. Equipment waits vary.`,
               `Учтено тренировок — ${timing.visits}. Интервалы включают отдых. Ожидание тренажёров меняется.`)}</span>
         </p>
-        {free > 2 && <p data-testid="visit-limit">{plan.deload
-          ? pick(lang, "Deload day. Keep the lighter workload.", "Разгрузочный день. Сохраняем сниженный объём.")
-          : pick(lang, "This day may finish early. Set limits and recovery checks restrict extra work.",
-            "Тренировка может закончиться раньше. Объём ограничен числом подходов и восстановлением.")}</p>}
+        {free > 2 && (plan.deload
+          ? <p data-testid="visit-limit">{pick(lang, "Deload day. Keep the lighter workload.", "Разгрузочный день. Сохраняем сниженный объём.")}</p>
+          : <details className="trk-note" data-testid="visit-limit">
+            <summary>{pick(lang, `Finishes about ${free} min early. Why?`, `Закончится примерно на ${free} мин раньше. Почему?`)}</summary>
+            <p>{pick(lang, "Nothing more fits: these exercises are at a training limit. Shorter rests get there sooner. Filling more time takes longer rests or another exercise.",
+              "Больше не помещается: эти упражнения дошли до тренировочного предела. С коротким отдыхом это происходит раньше. Чтобы занять больше времени, нужен более долгий отдых или ещё одно упражнение.")}</p>
+            <VisitLimits lang={lang} limits={visit.selected.limits} />
+          </details>)}
         {free < 0 && (
           <p>{pick(lang, "A little longer to keep full blocks, warm-up and rest.", "Чуть дольше, чтобы сохранить целые блоки, разминку и отдых.")}</p>
         )}

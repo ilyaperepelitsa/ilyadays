@@ -218,7 +218,8 @@ export function scrollBehavior(): ScrollBehavior {
 
 /**
  * Bring a row fully into view between the sticky site header and the sticky session bar (scrollIntoView's "nearest"
- * counts a row behind the bottom bar as visible). A row taller than the gap keeps its top in view.
+ * counts a row behind the bottom bar as visible). When the whole row does not fit, Done matters more than the optional
+ * line under it, and on the shortest phones more than the top edge of the row.
  */
 export function revealRow(el: HTMLElement) {
   const r = el.getBoundingClientRect();
@@ -226,8 +227,10 @@ export function revealRow(el: HTMLElement) {
   const bar = document.querySelector(".trk-bar");
   const top = (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0) + 12;
   const bottom = (bar ? bar.getBoundingClientRect().top : window.innerHeight) - 12;
-  let dy = r.bottom > bottom ? r.bottom - bottom : 0;
-  if (r.top - dy < top) dy = r.top - top;
+  const actions = r.height > bottom - top ? el.querySelector(".trk-log-actions") : null;
+  const end = actions ? actions.getBoundingClientRect().bottom : r.bottom;
+  let dy = end > bottom ? end - bottom : 0;
+  if (r.top - dy < top && !(actions && end - r.top > bottom - top)) dy = r.top - top;
   if (Math.abs(dy) >= 4) window.scrollBy({ top: dy, behavior: scrollBehavior() });
 }
 

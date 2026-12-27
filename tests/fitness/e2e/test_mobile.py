@@ -214,8 +214,8 @@ def test_rest_preview_and_frozen_countdown(phone, fake_backend, base_url, prefix
     tid(page, "save-rest").tap()
     expect(settings.locator("summary")).to_be_focused()
     unit = "мин" if prefix else "min"
-    expect(controls.locator("small")).to_have_text([f"~{n} {unit}" for n in (33, 48, 56, 56)])
-    for index, estimate in enumerate([33, 48, 56, 56]):
+    expect(controls.locator("small")).to_have_text([f"~{n} {unit}" for n in (33, 56, 56, 56)])
+    for index, estimate in enumerate([33, 56, 56, 56]):
         controls.nth(index).tap()
         expect(tid(page, "visit-changes")).to_contain_text(f"~{estimate} {unit}")
         assert str(estimate) in tid(page, "target-minutes").get_attribute("aria-valuetext")
@@ -227,7 +227,7 @@ def test_rest_preview_and_frozen_countdown(phone, fake_backend, base_url, prefix
     sid = tid(page, "session").get_attribute("data-session-id")
     frozen = stored(page, "sessions")[sid]["plan"]
     assert frozen["prescription"]["restLimitSec"] == 60
-    assert frozen["prescription"]["estimatedMinutes"] == 48
+    assert frozen["prescription"]["estimatedMinutes"] == 56
     assert frozen["program"]["days"][0]["slots"][0]["restSec"] == 150
     for _ in range(3):
         log_current(page)
@@ -273,7 +273,7 @@ def test_extend_visit_repeatedly_without_ending(phone, fake_backend, base_url, p
     log_current(page)
     saved = stored(page, "sessions")[sid]
     sets = stored(page, "sets")
-    for more, minutes, count in [(15, 75, 25), (15, 90, 27)]:
+    for more, minutes, count in [(15, 75, 27)]:
         tid(page, "end-session").press("Enter")
         button = tid(page, f"extend-{more}")
         expect(button).to_contain_text(str(minutes))
@@ -293,7 +293,8 @@ def test_extend_visit_repeatedly_without_ending(phone, fake_backend, base_url, p
         assert stored(page, "sets") == sets
         no_horizontal_scroll(page)
     tid(page, "end-session").press("Enter")
-    expect(tid(page, "extension-limit")).to_be_visible()
+    expect(tid(page, "extension-limit").locator('[data-limit="cap"]')).to_be_visible()
+    expect(tid(page, "extend-15")).to_have_count(0)
     expect(tid(page, "extend-30")).to_have_count(0)
     assert stored(page, "sessions")[sid] == active
     probe.assert_clean()
@@ -323,8 +324,11 @@ def test_extend_after_the_last_set_then_finish(phone, fake_backend, base_url):
     before = stored(page, "sets")
     assert len(before) > len(prior)
     tid(page, "extend-session").tap()
-    tid(page, "extend-30").tap()
-    expect(tid(page, "visit-target")).to_contain_text("90")
+    # +30 would bring the very same sets: one choice, and the limits behind it
+    expect(tid(page, "extend-30")).to_have_count(0)
+    expect(tid(page, "extension-short")).to_be_visible()
+    tid(page, "extend-15").tap()
+    expect(tid(page, "visit-target")).to_contain_text("75")
     expect(tid(page, "set-done")).to_be_enabled()
     assert stored(page, "sets") == before
     log_all(page)
@@ -478,9 +482,9 @@ def test_skip_without_zero_and_extend_from_active_controls(phone, fake_backend, 
     expect(extend).to_be_visible()
     on_screen(extend)
     extend.press("Enter")
-    expect(tid(page, "extend-30")).to_contain_text("90")
-    tid(page, "extend-30").press("Enter")
-    expect(tid(page, "visit-target")).to_contain_text("90")
+    expect(tid(page, "extend-15")).to_contain_text("75")
+    tid(page, "extend-15").press("Enter")
+    expect(tid(page, "visit-target")).to_contain_text("75")
     assert stored(page, "sets") == prior
     abs_card = page.locator('[data-slot-id="A6"]')
     tid(abs_card, "swap-open").press("Enter")
@@ -541,5 +545,46 @@ def test_more_sets_reappears_after_using_it_and_explains_a_miss(phone, fake_back
     expect(tid(page, "more-limit")).to_contain_text("Below target reps")
     expect(tid(page, "more-sets")).to_have_count(0)
     expect(tid(page, "extend-session")).to_be_visible()
+    no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+@pytest.mark.parametrize("prefix,width", [("", 390), ("/ru", 360)])
+def test_decide_on_more_sets_in_the_middle_of_an_exercise(phone, fake_backend, base_url, prefix, width):
+    """On set 3 the lifter asks for a few more: the rows appear at once, survive a reload and stay extendable."""
+    page, probe = phone
+    page.set_viewport_size({"width": width, "height": 780})
+    page.goto(base_url + prefix + "/fitness/train")
+    tid(page, "start-session").tap()
+    expect(tid(page, "set-done")).to_be_enabled()
+    expect(tid(page, "extend-session")).to_be_visible()  # from the first minute, not only after a working set
+    expect(tid(page, "more-now")).to_have_count(0)
+    while log_current(page)["kind"] == "warmup" or len([s for s in stored(page, "sets").values() if s["kind"] == "working"]) < 2:
+        pass
+    more = tid(page, "more-now")
+    expect(more).to_contain_text("3 из 5" if prefix else "Set 3 of 5")
+    page.evaluate(SCROLL_SETTLED)
+    for n in (1, 2):
+        button = tid(page, f"more-now-{n}")
+        on_screen(button, page.locator(".trk-bar"))
+        assert min(button.bounding_box()[k] for k in ("width", "height")) >= 44
+    no_horizontal_scroll(page)
+    prior = stored(page, "sets")
+    current = page.locator(".trk-row.is-current").get_attribute("data-row-key")
+    tid(page, "more-now-2").tap()
+    expect(more).to_contain_text("3 из 7" if prefix else "Set 3 of 7")
+    expect(page.locator(".trk-bar-stats")).to_contain_text("2/24")
+    assert page.locator(".trk-row.is-current").get_attribute("data-row-key") == current
+    page.reload()
+    expect(more).to_contain_text("3 из 7" if prefix else "Set 3 of 7")
+    assert stored(page, "sets") == prior
+    # a miss: no more suggestions, but the sets already asked for stay
+    expect(tid(page, "set-done")).to_be_enabled()
+    tid(page, "reps-minus").tap()
+    tid(page, "set-done").tap()
+    expect(more).to_contain_text("4 из 7" if prefix else "Set 4 of 7")
+    expect(more.locator("button")).to_have_count(0)
+    tid(page, "extend-session").press("Enter")
+    expect(tid(page, "extend-15")).to_be_visible()
     no_horizontal_scroll(page)
     probe.assert_clean()

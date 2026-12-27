@@ -17,7 +17,7 @@ import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import { newGym, preferForSlot, setPreferred } from "@/lib/fitness/gyms-core.mjs";
 import {
   activePlan, activeSession, adjustSet, dayOf, elapsed, endSession, exerciseName, extendVisit, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
-  moreSetsDecision, plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, setsWord, type Row,
+  currentSetsChoice, moreSetsDecision, plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, setsWord, type Row,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { ExerciseBlock, type BlockActions, type BlockView } from "./ExerciseBlock";
@@ -132,6 +132,9 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   const walking = Boolean(walk?.startedAt && !walk.endedAt);
   const decision = !readOnly && !walking && !ui.walkDraft ? moreSetsDecision(model, plan, dismissed, holds) : null;
   const offer = decision?.reason ? null : decision;
+  // the same choice before the last set: "a few more" decided on set 3 of 6
+  const more = useMemo(() => readOnly ? null : currentSetsChoice({ model, plan, holds, snapshot, now: session.startedAt }),
+    [readOnly, model, plan, holds, snapshot, session.startedAt]);
   const showWalk = () => {
     const el = document.getElementById("incline-walk");
     el?.focus({ preventScroll: true });
@@ -189,7 +192,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
 
   const exerciseOfSlot = (slotId: string) => model.blocks.flatMap((b) => b.exercises).find((e) => e.planned.slotId === slotId);
   const nowIso = () => new Date().toISOString();
-  const addSets = (slots: string[], count: number) => {
+  const addSets = (slots: string[], count: number, minutes?: number) => {
     if (readOnly || !store.canWrite()) return;
     updateSessionUi(session.id, (u) => {
       const extra = { ...u.extra };
@@ -201,9 +204,10 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       }
       return { ...u, extra };
     });
-    setDismissed(model.lastSet?.id ?? null);
+    if (model.lastSet && slots.includes(model.lastSet.slotId)) setDismissed(model.lastSet.id);
     shield.arm(true);
-    setNotice(slots.map(id => `+${setsWord(count, lang)} · ${exerciseName(exerciseOfSlot(id)!.planned.exerciseId, lang)}`).join(", "));
+    setNotice(slots.map(id => `+${setsWord(count, lang)} · ${exerciseName(exerciseOfSlot(id)!.planned.exerciseId, lang)}`).join(", ")
+      + (minutes ? pick(lang, ` · ~${minutes} min with rest`, ` · ~${minutes} мин с отдыхом`) : ""));
   };
 
   const actions: BlockActions = {
@@ -262,6 +266,9 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     },
     addSet(slotId) {
       addSets([slotId], 1);
+    },
+    addMore({ slots, count, minutes: cost }) {
+      addSets(slots, count, cost);
     },
     openSwap(slotId, pointer) {
       if (pointer) shield.arm(true);
@@ -325,7 +332,10 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
 
   const extensions = useMemo(() => {
     if (readOnly || !ending) return [];
-    return ([15, 30] as const).map(minutes => extendVisit({ snapshot, session, ui, minutes })).filter(e => e != null);
+    const options = ([15, 30] as const).map(minutes => extendVisit({ snapshot, session, ui, minutes })).filter(e => e != null);
+    // the limits can leave +30 with exactly the sets of +15: one honest choice instead of two names for it
+    const [a, b] = options.map(o => JSON.stringify(o.changes));
+    return a === b ? options.slice(0, 1) : options;
   }, [readOnly, ending, snapshot, session, ui]);
 
   const extend = (option: (typeof extensions)[number], label: string) => {
@@ -333,6 +343,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     if (!option.changes.length || readOnly || !store.canWrite() || store.getSnapshot() !== snapshot || activeSession(snapshot, at)?.id !== session.id) return;
     shield.arm(true);
     store.upsert("sessions", { ...option.session, updatedAt: at.toISOString() });
+    updateSessionUi(session.id, (u) => ({ ...u, extra: option.extra }));
     setNotice(label);
     setEnding(null);
   };
@@ -363,6 +374,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     arming: shield.holding,
     intro: model.completion.done === 0,
     holds,
+    more,
   };
   const minutes = ending == null ? 0 : Math.round(elapsed(session, ending, sets) / 60);
 

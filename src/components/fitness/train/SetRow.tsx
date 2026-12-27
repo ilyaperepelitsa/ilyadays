@@ -9,11 +9,13 @@
  */
 import type { CSSProperties } from "react";
 import type { Exercise, Lang } from "@/lib/fitness/types";
-import { fmtKg, pick } from "@/lib/fitness/i18n";
-import { RIR_CHOICES, amountText, exerciseName, kgStepLabel, repsLabel, rirLabel, setEffortCoaching, setHint, setText, type Row } from "@/lib/fitness/tracker.mjs";
+import { fmtKg, pick, t2 } from "@/lib/fitness/i18n";
+import { RIR_CHOICES, amountText, exerciseName, kgStepLabel, repsLabel, rirLabel, setEffortCoaching, setHint, setsWord, setText, type currentSetsChoice, type Row } from "@/lib/fitness/tracker.mjs";
 import { Stepper } from "./Stepper";
 
 export type Draft = { kg: number; reps: number; rir: number | null; rirReported?: boolean };
+/** "A few more sets" while the exercise is still going (current row only) */
+export type MoreNow = NonNullable<ReturnType<typeof currentSetsChoice>>;
 export type SetChange = { repsDelta?: number; kgDelta?: number; rir?: number | null };
 export type RowActions = {
   skip: (slotId: string, skip: boolean) => void;
@@ -27,7 +29,7 @@ export type RowActions = {
 const rirText = (lang: Lang, rir: number | null) =>
   rir == null ? "" : pick(lang, `RIR ${rirLabel(rir)}`, `в запасе ${rirLabel(rir)}`);
 
-export function SetRow({ lang, row, exercise, label, steps, current, arming = false, intro = false, open, draft, readOnly, actions, style }: {
+export function SetRow({ lang, row, exercise, label, steps, current, arming = false, intro = false, open, draft, readOnly, more = null, onMore, actions, style }: {
   lang: Lang;
   row: Row;
   exercise: Exercise | undefined;
@@ -41,6 +43,8 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
   open: boolean;
   draft: Draft | undefined;
   readOnly: boolean;
+  more?: MoreNow | null;
+  onMore: (option: MoreNow["options"][number]) => void;
   actions: RowActions;
   style?: CSSProperties;
 }) {
@@ -233,6 +237,19 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
           <span aria-hidden="true">✓</span>
           <span className="trk-done-text">{values.reps ? pick(lang, "Done", "Готово") : pick(lang, "Log zero", "Записать ноль")}</span>
         </button>
+      </div> : null}
+      {more && editable && !logged ? <div className="trk-more-now" data-testid="more-now" role="group"
+        aria-label={pick(lang, `More sets · ${name}`, `Ещё подходы · ${name}`)}>
+        <span className="fit-num">{pick(lang, `Set ${more.set} of ${more.total}`, `Подход ${more.set} из ${more.total}`)}
+          {more.reason ? ` · ${t2(lang, more.reason)}. ${pick(lang, "No extra sets suggested.", "Без дополнительных подходов.")}`
+            : more.total >= 5 ? pick(lang, " · 5+ only with clean form", " · 5+ только с чистой техникой") : ""}</span>
+        {more.options.length > 0 && <div>{more.options.map((option) => (
+          <button key={`${option.slots.length}:${option.count}`} type="button" className="trk-chip fit-num" disabled={arming}
+            data-testid={option.slots.length > 1 ? "more-now-round" : `more-now-${option.count}`} onClick={() => onMore(option)}>
+            +{option.slots.length > 1 ? pick(lang, "1 round", "1 круг") : setsWord(option.count, lang)}
+            <small>~{option.minutes} {pick(lang, "min", "мин")}</small>
+          </button>
+        ))}</div>}
       </div> : null}
     </div>
   );

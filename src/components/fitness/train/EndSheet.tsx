@@ -4,6 +4,7 @@ import type { Lang } from "@/lib/fitness/types";
 import { pick } from "@/lib/fitness/i18n";
 import { exerciseName, setsWord, type extendVisit } from "@/lib/fitness/tracker.mjs";
 import { Sheet } from "./Sheet";
+import { VisitLimits } from "./VisitLimits";
 
 type Extension = NonNullable<ReturnType<typeof extendVisit>>;
 
@@ -25,11 +26,14 @@ export function EndSheet({ lang, open, done, total, skipped, minutes, hasWalk, w
   const nothing = done === 0 && !hasWalk;
   const left = Math.max(0, total - done);
   const options = extensions.filter(o => o.changes.length > 0);
+  const longest = options[options.length - 1];
+  const short = longest && 30 - longest.addedMinutes > 3 && longest.limits.length > 0 ? longest : null;
   return (
     <Sheet open={open} onClose={onClose} labelledBy={titleId} className="trk-end">
       <h2 id={titleId} className="trk-sheet-title">
         {walkPending ? pick(lang, "Finish your walk first", "Сначала завершите ходьбу")
-          : nothing ? pick(lang, "Discard this session?", "Отменить тренировку?")
+          : nothing ? options.length ? pick(lang, "Extend or discard?", "Продлить или отменить?")
+            : pick(lang, "Discard this session?", "Отменить тренировку?")
           : options.length ? pick(lang, "Extend or finish?", "Продлить или закончить?")
           : pick(lang, "Finish session?", "Закончить тренировку?")}
       </h2>
@@ -45,9 +49,11 @@ export function EndSheet({ lang, open, done, total, skipped, minutes, hasWalk, w
             )}
       </p>
       {skipped.length > 0 && <p data-testid="end-skips">{pick(lang, "Skipped", "Пропущено")} · {skipped.join(", ")}</p>}
-      {!walkPending && !options.length && <p data-testid="extension-limit" className="fit-note">{pick(lang,
-        "No more sets available within this session’s limits. Skips, load checks and missed targets are respected.",
-        "Достигнут лимит тренировки. Учитываются пропуски, проверка веса и невыполненные цели.")}</p>}
+      {!walkPending && extensions.length > 0 && !options.length && <div data-testid="extension-limit" className="fit-note">
+        <p>{pick(lang, "No more sets to suggest within this session’s limits. You can still add one by hand with “+ Set” on an exercise.",
+          "В пределах этой тренировки больше нечего предложить. Подход можно добавить вручную кнопкой «+ Подход» у упражнения.")}</p>
+        <VisitLimits lang={lang} limits={extensions[0].limits} />
+      </div>}
       {!walkPending && options.length > 0 && (
         <div className="trk-sheet-actions trk-extensions" role="group" aria-label={pick(lang, "Extend strength time", "Продлить силовую")}>
           <strong>{pick(lang, "Extend strength time", "Продлить силовую")}</strong>
@@ -65,6 +71,10 @@ export function EndSheet({ lang, open, done, total, skipped, minutes, hasWalk, w
               </button>
             );
           })}
+          {short && <details className="trk-note" data-testid="extension-short">
+            <summary>{pick(lang, `Today’s limits stop at ~${short.addedMinutes} min. Why?`, `Сегодня предел — ещё ~${short.addedMinutes} мин. Почему?`)}</summary>
+            <VisitLimits lang={lang} limits={short.limits} />
+          </details>}
         </div>
       )}
       <div className="trk-sheet-actions">

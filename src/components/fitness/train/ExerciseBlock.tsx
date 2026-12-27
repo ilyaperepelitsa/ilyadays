@@ -13,10 +13,12 @@ import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   exerciseName, holdText, muscleTags, noteHasHold, stepsFor, techniqueOf, type BlockModel, type ExerciseModel, type Row,
 } from "@/lib/fitness/tracker.mjs";
-import { SetRow, type Draft, type RowActions } from "./SetRow";
+import { SetRow, type Draft, type MoreNow, type RowActions } from "./SetRow";
 
 export type BlockActions = RowActions & {
   addSet: (slotId: string) => void;
+  /** More sets decided while the exercise is still going */
+  addMore: (option: MoreNow["options"][number]) => void;
   openSwap: (slotId: string, pointer: boolean) => void;
   toggleWarmups: (slotId: string, open: boolean) => void;
   toggleTechnique: (slotId: string) => void;
@@ -37,6 +39,8 @@ export type BlockView = {
   intro: boolean;
   /** Weight holds (ExerciseState.holdUntil) of today's exercises, by exercise id */
   holds: Record<string, string>;
+  /** More sets for the exercise in progress, offered on the current row */
+  more: MoreNow | null;
 };
 
 export function ExerciseBlock({ lang, block, view, actions }: { lang: Lang; block: BlockModel; view: BlockView; actions: BlockActions }) {
@@ -97,6 +101,8 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
       open={isOpen(r)}
       draft={view.drafts[r.key]}
       readOnly={view.readOnly}
+      more={r.key === view.currentKey ? view.more : null}
+      onMore={actions.addMore}
       actions={actions}
       style={style}
     />
