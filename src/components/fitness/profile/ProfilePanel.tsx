@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useFitness } from "../Provider";
+import { RestPreference } from "../RestPreference";
 import { problemText, useStoreStatus } from "../ModeNote";
 import { usePullBlocked, useSettled } from "../train/hooks";
 import { localPath } from "@/lib/i18n";
@@ -120,6 +121,7 @@ function ProfileForm({ lang, preset, cached }: { lang: Lang; preset: ReturnType<
   return <div className="fprofile" data-testid="profile-panel">
     {!auth.user ? <div className="fprofile-auth"><p>{pick(lang, "Private by default. Sign in to sync across devices.", "Приватно по умолчанию. Войдите для синхронизации.")}</p>
       {auth.configured ? <button type="button" className="fit-button quiet" onClick={() => void auth.signIn()}>{pick(lang, "Sign in with Google", "Войти через Google")}</button> : null}</div> : null}
+    <RestPreference lang={lang} />
     <form className="fprofile-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="fprofile-workspace"><div className="fprofile-fields">
       <section className="fprofile-section"><h2>{pick(lang, "About you", "О вас")}</h2>

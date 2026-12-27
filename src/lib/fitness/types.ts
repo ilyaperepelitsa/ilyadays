@@ -301,6 +301,8 @@ export type PlannedSession = {
   estimatedMinutes: number;
   /** Optional time budget for this visit, frozen with its prescription. */
   targetMinutes?: number;
+  /** Frozen rest preference for blocks added during this visit. */
+  restLimitSec?: number;
   /** Explicit skips for this visit, keyed by slot. Logged sets remain intact. */
   skipped?: Record<string, string>;
   /** Legacy allocations on older frozen visits. Ignored by the strength clock. */
@@ -404,6 +406,8 @@ export type Settings = {
   profileName?: string;
   /** Rest timer defaults */
   restTimer: boolean;
+  /** Personal upper bound for planned rest and countdowns. Omit to use program rests. */
+  restLimitSec?: number;
   /** Minutes after which an active session auto-closes */
   autoCloseHours: 6;
   updatedAt: string;

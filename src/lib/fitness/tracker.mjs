@@ -544,7 +544,8 @@ export function swapInSession(planned, slotId, toExerciseId, states, catalog, ct
     if (hit && hit.exerciseId === toExerciseId) next = hit;
   }
   const swapped = next ?? convertPlanned(list[i], toExerciseId, checkedLoads(states ?? {}, checks), cat, ctx);
-  const out = list.map((p, j) => (j === i ? swapped : p));
+  const limit = Array.isArray(planned) ? undefined : /** @type {PlannedSession} */ (planned).restLimitSec;
+  const out = list.map((p, j) => (j === i ? limitedRest(swapped, limit) : p));
   return /** @type {P} */ (Array.isArray(planned) ? out : { ...planned, exercises: out });
 }
 
@@ -1225,6 +1226,38 @@ export function reopenSession({ snapshot, undo, now }) {
   return { session: { ...current, ...(plan && { plan }), status: "active", endedAt: null, updatedAt: iso }, states, remove };
 }
 
+export const REST_LIMITS = [30, 45, 60, 75, 90, 105, 120, 150, 180];
+
+/** @param {number | undefined} seconds */
+export function restLimit(seconds) {
+  return seconds != null && REST_LIMITS.includes(seconds) ? seconds : undefined;
+}
+
+/** Keep shorter slots (especially superset partners) short. Never edit the
+ * program or change the rest on a historical prescription.
+ * @param {PlannedExercise} exercise @param {number | undefined} seconds */
+function limitedRest(exercise, seconds) {
+  const limit = restLimit(seconds);
+  return limit && exercise.restSec > limit ? { ...exercise, restSec: limit } : exercise;
+}
+
+/** Index recent gaps once for all four slider stops. The selected preview
+ * is also the prescription that starts. A different rest limit naturally
+ * excludes old work intervals with a different rest, but not station moves.
+ * @param {PlannedSession} full @param {Snapshot} snapshot @param {TimeLike} now
+ * @param {number} target @param {number} [seconds] */
+export function visitChoices(full, snapshot, now, target, seconds) {
+  const limit = restLimit(seconds);
+  const base = limit ? { ...full, restLimitSec: limit } : full;
+  const estimate = timingEstimator(snapshot, now, DEFAULT_CATALOG);
+  const choices = [30, 60, 90, 120].map(minutes => {
+    const plan = fitVisit(base, minutes, snapshot.exerciseState, now, DEFAULT_CATALOG, estimate);
+    return { minutes, plan, timing: estimate(plan.exercises) };
+  });
+  const selected = choices.find(c => c.minutes === target) ?? choices[1];
+  return { choices, selected };
+}
+
 /**
  * Fit whole blocks, then removable sets, using the same strength clock as
  * the preview. Never change the required rows, load, rest or progression.
@@ -1235,8 +1268,15 @@ export function reopenSession({ snapshot, undo, now }) {
  */
 export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAULT_CATALOG, history) {
   if (targetMinutes == null || !Number.isSafeInteger(targetMinutes) || targetMinutes <= 0) return plan;
-  const estimate = timingEstimator(history, now, catalog);
-  const baseExercises = plan.exercises.map((p) => {
+  return fitVisit(plan, targetMinutes, states, now, catalog, timingEstimator(history, now, catalog));
+}
+
+/** @param {PlannedSession} plan @param {number} targetMinutes
+ * @param {Record<string, ExerciseState>} states @param {TimeLike | undefined} now
+ * @param {Catalog} catalog @param {ReturnType<typeof timingEstimator>} estimate */
+function fitVisit(plan, targetMinutes, states, now, catalog, estimate) {
+  const baseExercises = plan.exercises.map((original) => {
+    const p = limitedRest(original, plan.restLimitSec);
     if (!p.visitExtra) return p;
     const copy = { ...p };
     delete copy.visitExtra;
@@ -1478,6 +1518,7 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
     delete copy.visitExtra;
     return copy;
   }));
+  if (before.restLimitSec) full.restLimitSec = before.restLimitSec;
   const proposal = visitPlan(full, target, snapshot.exerciseState, session.startedAt, DEFAULT_CATALOG, snapshot);
   const active = activePlan({ snapshot, session, program, swaps: ui?.swaps });
   const sets = setsOfSession(snapshot.sets, session.id);

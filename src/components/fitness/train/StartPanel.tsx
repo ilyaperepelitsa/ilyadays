@@ -14,7 +14,7 @@ import { setupNotice } from "@/lib/fitness/swap-info.mjs";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   blocksOf, dayOf, exerciseName, focusText, holdOf, holdText, latestBodyweight, nextAfter,
-  prescriptionText, safetyInfo, validBodyweight, visitPlan,
+  prescriptionText, safetyInfo, validBodyweight, visitChoices,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { AutoClosedNotice, StartButton, VisitDuration } from "./SessionStart";
@@ -39,7 +39,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
   readOnly: boolean;
   now: number;
 }) {
-  const { snapshot, store, visitMinutes } = useFitness();
+  const { snapshot, store, visitMinutes, restLimitSec } = useFitness();
   const [dayChoice, setDayChoice] = useState<string | null>(null);
   const [readiness, setReadiness] = useState<Readiness>({});
   const [bwText, setBwText] = useState<string | null>(null);
@@ -54,7 +54,9 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
     () => nextAfter(snapshot, program, now, { dayKey: dayChoice, bodyweightKg: bwValid ? bwKg : null }),
     [snapshot, program, now, dayChoice, bwValid, bwKg],
   );
-  const plan = visitPlan(full.plan, visitMinutes, snapshot.exerciseState, now, undefined, snapshot);
+  const visit = useMemo(() => visitMinutes == null ? null : visitChoices(full.plan, snapshot, now, visitMinutes, restLimitSec),
+    [full.plan, snapshot, now, visitMinutes, restLimitSec]);
+  const plan = visit?.selected.plan ?? full.plan;
   const next = { ...full, plan };
   const day = dayOf(program, next.dayKey);
   const gyms = Object.values(snapshot.gyms).sort((a, b) => a.name.localeCompare(b.name));
@@ -116,7 +118,7 @@ export function StartPanel({ lang, program, created, readOnly, now }: {
             ))}
           </div>
         ) : null}
-        {!readOnly && <VisitDuration lang={lang} full={full.plan} plan={plan} now={now} />}
+        {!readOnly && visit && <VisitDuration lang={lang} full={full.plan} visit={visit} />}
         {!readOnly && (
           <div className="trk-gym">
             <h3>{pick(lang, "Gym", "Зал")}</h3>

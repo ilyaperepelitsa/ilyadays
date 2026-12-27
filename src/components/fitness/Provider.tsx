@@ -37,6 +37,8 @@ export type FitnessContextValue = {
   /** Shared only while setting up the upcoming visit across Overview and Train. */
   visitMinutes: number | null;
   setVisitMinutes: (minutes: number | null) => void;
+  restLimitSec?: number;
+  setTabRest: (seconds: number | undefined) => void;
 };
 
 /** The server render (and any store-less context) gets a read-only, empty store. */
@@ -96,9 +98,13 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
   // later one is: sign-out, or another account signing in. State derived during render (no effect, no extra paint).
   const identity = loading ? undefined : (user?.id ?? null);
   const [visitMinutes, setVisitMinutes] = useState<number | null>(null);
+  const [tabRest, setTabRest] = useState<number>();
   const [account, setAccount] = useState<{ id: string | null | undefined; epoch: number }>({ id: undefined, epoch: 0 });
   if (identity !== undefined && identity !== account.id) {
-    if (account.id !== undefined) setVisitMinutes(null);
+    if (account.id !== undefined) {
+      setVisitMinutes(null);
+      setTabRest(undefined);
+    }
     setAccount({ id: identity, epoch: account.id === undefined ? account.epoch : account.epoch + 1 });
   }
 
@@ -143,8 +149,11 @@ export function FitnessProvider({ children }: { children: React.ReactNode }) {
       accountEpoch: account.epoch,
       visitMinutes: writable && !mismatch ? visitMinutes ?? 60 : null,
       setVisitMinutes,
+      restLimitSec: mismatch ? undefined : status.mode === "synced" ? snapshot.settings?.restLimitSec
+        : status.mode === "local" ? tabRest : undefined,
+      setTabRest,
     }),
-    [mismatch, snapshot, store, status.mode, status.online, status.lastError, auth, ensureProfile, account.epoch, writable, visitMinutes],
+    [mismatch, snapshot, store, status.mode, status.online, status.lastError, auth, ensureProfile, account.epoch, writable, visitMinutes, tabRest],
   );
   return <FitnessContext.Provider value={value}>{children}</FitnessContext.Provider>;
 }

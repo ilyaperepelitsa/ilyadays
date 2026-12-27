@@ -5,14 +5,13 @@ import { visitExtras } from "@/lib/fitness/session.mjs";
 import { localPath } from "@/lib/i18n";
 import { fmtDate, fmtTime, pick, t2 } from "@/lib/fitness/i18n";
 import {
-  activeSession, autoClosedNotice, bodyweightRow, exerciseName, type nextAfter, planSettings, safetyInfo, setsWord, startSession, strengthTiming, visitPlan,
+  activeSession, autoClosedNotice, bodyweightRow, exerciseName, type nextAfter, planSettings, safetyInfo, setsWord, startSession, type visitChoices,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
+import { RestPreference } from "../RestPreference";
 import { useStoreStatus } from "../ModeNote";
 import { markSeen, useSeen } from "./hooks";
 import { useTapShield } from "./tapShield";
-
-const DURATIONS = [30, 60, 90, 120];
 
 function setCounts(plan: PlannedSession) {
   return new Map(plan.exercises.map((p) => [
@@ -20,18 +19,19 @@ function setCounts(plan: PlannedSession) {
   ]));
 }
 
-export function VisitDuration({ lang, full, plan, now }: { lang: Lang; full: PlannedSession; plan: PlannedSession; now: number }) {
-  const { setVisitMinutes, snapshot } = useFitness();
+export function VisitDuration({ lang, full, visit }: { lang: Lang; full: PlannedSession; visit: ReturnType<typeof visitChoices> }) {
+  const { setVisitMinutes } = useFitness();
+  const { plan, timing, minutes: target } = visit.selected;
   const id = useId();
-  const target = plan.targetMinutes ?? 60;
   const min = pick(lang, "min", "мин");
   const value = `${target} ${min}`;
+  const describe = (budget: number, estimate: number) => pick(lang,
+    `${budget} min target, about ${estimate} min planned`, `Цель ${budget} мин, по плану около ${estimate} мин`);
   const current = setCounts(plan);
   const total = [...current.values()].reduce((sum, n) => sum + n, 0);
   const extras = plan.exercises.reduce((sum, p) => sum + visitExtras(p), 0);
   const changes = new Map<number, string[]>();
-  const standard = target === 60 ? plan : visitPlan(full, 60, snapshot.exerciseState, now, undefined, snapshot);
-  const timing = strengthTiming(plan, snapshot, now);
+  const standard = visit.choices[1].plan;
   const free = target - timing.minutes;
   const timeDelta = plan.estimatedMinutes - standard.estimatedMinutes;
   if (target !== 60) {
@@ -56,16 +56,20 @@ export function VisitDuration({ lang, full, plan, now }: { lang: Lang; full: Pla
         <strong className="fit-num" aria-hidden="true">{value}</strong>
       </label>
       <p id={`${id}-scope`} className="trk-duration-scope">
-        {pick(lang, "Warm-up and lifting. Incline walking is a separate finisher.", "Разминка и силовая. Ходьба под наклоном — отдельный финишер.")}
+        {pick(lang, "Targets above, estimates below. Warm-up included. Incline walking is separate.", "Сверху цель, снизу оценка. Разминка включена. Ходьба под наклоном отдельно.")}
       </p>
       <input id={id} aria-describedby={`${id}-scope`} type="range" data-testid="target-minutes" min={30} max={120} step={30}
-        value={target} aria-valuetext={value} onChange={(e) => setVisitMinutes(e.target.valueAsNumber)} />
+        value={target} aria-valuetext={describe(target, timing.minutes)} onChange={(e) => setVisitMinutes(e.target.valueAsNumber)} />
       <div className="trk-duration-stops">
-        {DURATIONS.map((n) => (
-          <button key={n} type="button" className="fit-num" aria-label={`${n} ${min}`}
-            aria-pressed={n === target} onClick={() => setVisitMinutes(n)}>{n}</button>
+        {visit.choices.map(({ minutes: n, timing }) => (
+          <button key={n} type="button" className="fit-num" aria-describedby={`${id}-scope`}
+            aria-pressed={n === target} onClick={() => setVisitMinutes(n)}>
+            <span>{n}</span>
+            <small>~{timing.minutes} {min}</small>
+          </button>
         ))}
       </div>
+      <RestPreference lang={lang} rests={full.exercises.map(p => p.restSec)} />
       <div className="trk-duration-status" role="status" aria-atomic="true" data-testid="visit-changes">
         <div className="fit-num">
           <b>{setsWord(total, lang)}</b>

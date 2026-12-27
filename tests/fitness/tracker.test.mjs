@@ -362,6 +362,39 @@ describe('rest timer and elapsed time', () => {
 });
 
 describe('visit duration', () => {
+  it('previews all targets with personal rests and freezes the limit across program changes and extensions', () => {
+    const { snap, program } = world();
+    const full = T.nextAfter(snap, program, START).plan;
+    const original = structuredClone({ full, program });
+    const previews = sec => T.visitChoices(full, snap, START, 30, sec);
+    const times = v => v.choices.map(c => c.timing.minutes);
+    assert.deepEqual(times(previews()), [31, 61, 74, 74]);
+    for (const invalid of [0, -5, '60', 1e5, null]) assert.deepEqual(times(previews(invalid)), times(previews()));
+    assert.deepEqual(times(previews(60)), [33, 48, 56, 56]);
+    const visit = previews(45);
+    assert.deepEqual(times(visit), [31, 44, 51, 51]);
+    for (const { minutes, plan, timing } of visit.choices) {
+      assert.equal(plan.targetMinutes, minutes);
+      assert.equal(plan.estimatedMinutes, timing.minutes);
+      assert.equal(timing.minutes, T.strengthTiming(plan, snap, START).minutes);
+      for (const p of plan.exercises) assert.equal(p.restSec, Math.min(45, full.exercises.find(s => s.slotId === p.slotId).restSec));
+    }
+    const longer = previews(120).choices[1].plan;
+    assert.equal(longer.exercises[0].restSec, 120);
+    assert.equal(longer.exercises[2].restSec, 60, 'shorter rests stay short');
+    const session = T.startSession({ program, dayKey: 'A', now: START, plan: {
+      version: 1, program, gym: null, states: {}, prescription: visit.selected.plan,
+    } });
+    snap.settings.restLimitSec = 120;
+    const changed = T.extendVisit({ snapshot: snap, session, minutes: 30 });
+    const extended = changed.session.plan.prescription;
+    assert.ok(changed.changes.length);
+    assert.equal(extended.restLimitSec, 45);
+    assert.ok(extended.exercises.every(p => p.restSec <= 45));
+    assert.equal(T.restFor(extended.exercises[0], { kind: 'working' }), 45);
+    assert.deepEqual({ full, program }, original);
+  });
+
   it('keeps incline walking outside all visit budgets and extensions, including pre-update sessions', () => {
     const { snap, program } = world();
     const full = T.nextAfter(snap, program, START).plan;

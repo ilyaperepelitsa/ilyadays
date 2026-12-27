@@ -752,6 +752,32 @@ describe('self-service profiles and isolation', () => {
     assert.deepEqual(store.getStatus().profileDetails, { displayName: 'My renamed training', isPublic: true, isOwner: false });
   });
 
+  it('syncs personal rest settings to the signed-in profile only and reloads them on another device', async () => {
+    const db = fakeSupabase({ writers: [OWNER, FRIEND] });
+    seedOwnerProfile(db, { settings: settings({ restLimitSec: 45 }) });
+    db.seed('fitness_profiles', { user_id: FRIEND, display_name: 'Friend', is_owner: false, is_public: false,
+      settings: settings({ goal: 'strength', restLimitSec: 90 }) });
+    const { store } = setup({ db });
+    const signIn = async (device, user) => {
+      db.uid = user.id;
+      device.attach(signedIn(user, user.id === OWNER));
+      await until(() => device.mode() === 'synced' && device.getStatus().userId === user.id &&
+        !device.getStatus().syncing && device.getSnapshot().settings?.restLimitSec, 'personal settings');
+      return device.getSnapshot().settings;
+    };
+    assert.equal((await signIn(store, ownerUser)).restLimitSec, 45);
+    const own = await signIn(store, friendUser);
+    assert.equal(own.restLimitSec, 90);
+    store.upsert('settings', { ...own, restLimitSec: 30, updatedAt: at(2) });
+    await store.flush();
+    await until(() => store.getSnapshot().pending === 0 && !store.getStatus().flushing, 'rest saved');
+    const second = setup({ db });
+    const saved = await signIn(second.store, friendUser);
+    assert.equal(saved.restLimitSec, 30);
+    assert.equal(saved.goal, 'strength');
+    assert.equal((await signIn(store, ownerUser)).restLimitSec, 45);
+  });
+
   it('rejects a registration result if another account signs in while it is pending', async () => {
     const db = fakeSupabase({ uid: FRIEND, writers: [], admins: [OWNER] });
     seedOwnerProfile(db);

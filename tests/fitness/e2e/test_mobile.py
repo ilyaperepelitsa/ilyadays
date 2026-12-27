@@ -138,7 +138,9 @@ def test_visit_duration_preview_start_resume(phone, fake_backend, base_url, pref
     expect(target).to_have_attribute("max", "120")
     expect(target).to_have_attribute("step", "30")
     stops = page.locator(".trk-duration-stops button")
-    expect(stops).to_have_text(["30", "60", "90", "120"])
+    expect(stops.locator("span")).to_have_text(["30", "60", "90", "120"])
+    unit = "мин" if prefix else "min"
+    expect(stops.locator("small")).to_have_text([f"~{n} {unit}" for n in (31, 61, 74, 74)])
     assert all(min(b.bounding_box()[k] for k in ("width", "height")) >= 44 for b in stops.all())
     expect(target).to_have_accessible_name("Время силовой" if prefix else "Strength time")
     assert target.bounding_box()["height"] >= 44
@@ -189,6 +191,53 @@ def test_visit_duration_preview_start_resume(phone, fake_backend, base_url, pref
     expect(tid(page, "visit-target")).to_contain_text("30")
     expect(tid(page, "exercise-card")).to_have_count(2)
     expect(tid(page, "set-done")).to_be_enabled()
+    no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+@pytest.mark.parametrize("prefix,width", [("", 390), ("/ru", 320)])
+def test_rest_preview_and_frozen_countdown(phone, fake_backend, base_url, prefix, width):
+    page, probe = phone
+    page.set_viewport_size({"width": width, "height": 844 if width == 390 else 640})
+    page.emulate_media(color_scheme="dark" if prefix else "light", reduced_motion="reduce")
+    page.goto(base_url + prefix + "/fitness/train")
+    controls = page.locator(".trk-duration-stops button")
+    settings = tid(page, "rest-settings")
+    settings.locator("summary").tap()
+    page.evaluate(SCROLL_SETTLED)
+    on_screen(tid(page, "save-rest"), page.locator(".trk-bar"))
+    assert tid(page, "rest-limit").bounding_box()["height"] >= 44
+    before = {k: stored(page, k) for k in ("settings", "programs", "gyms", "sets", "sessions")}
+    tid(page, "rest-limit").select_option("60")
+    expect(controls.nth(1)).to_contain_text("~61")
+    no_horizontal_scroll(page)
+    tid(page, "save-rest").tap()
+    expect(settings.locator("summary")).to_be_focused()
+    unit = "мин" if prefix else "min"
+    expect(controls.locator("small")).to_have_text([f"~{n} {unit}" for n in (33, 48, 56, 56)])
+    for index, estimate in enumerate([33, 48, 56, 56]):
+        controls.nth(index).tap()
+        expect(tid(page, "visit-changes")).to_contain_text(f"~{estimate} {unit}")
+        assert str(estimate) in tid(page, "target-minutes").get_attribute("aria-valuetext")
+        no_horizontal_scroll(page)
+    assert {k: stored(page, k) for k in before} == before
+    controls.nth(1).tap()
+    tid(page, "start-session").tap()
+    expect(tid(page, "set-done")).to_be_enabled()
+    sid = tid(page, "session").get_attribute("data-session-id")
+    frozen = stored(page, "sessions")[sid]["plan"]
+    assert frozen["prescription"]["restLimitSec"] == 60
+    assert frozen["prescription"]["estimatedMinutes"] == 48
+    assert frozen["program"]["days"][0]["slots"][0]["restSec"] == 150
+    for _ in range(3):
+        log_current(page)
+    timer = tid(page, "rest-timer")
+    expect(timer).to_be_visible()
+    ends = timer.get_attribute("data-ends-at")
+    last = max(s["doneAt"] for s in stored(page, "sets").values())
+    assert page.evaluate("([a,b]) => Date.parse(a) - Date.parse(b)", [ends, last]) == 60000
+    page.reload()
+    expect(timer).to_have_attribute("data-ends-at", ends)
     no_horizontal_scroll(page)
     probe.assert_clean()
 

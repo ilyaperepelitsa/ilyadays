@@ -13,7 +13,7 @@ import { fmtDate, fmtKg, fmtTime, kgLabel, pick, t2 } from "@/lib/fitness/i18n";
 import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   activePlan, activeSession, blocksOf, bodyweightTrend, dayOf, exerciseName, focusText, holdOf, holdText,
-  lastSessionInfo, nextAfter, prescriptionText, programOf, sessionModel, setsOfSession, visitPlan, weekStatus,
+  lastSessionInfo, nextAfter, prescriptionText, programOf, sessionModel, setsOfSession, visitChoices, weekStatus,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { useStoreStatus } from "../ModeNote";
@@ -21,7 +21,7 @@ import { AutoClosedNotice, StartButton, VisitDuration, WorkoutSafety } from "../
 import { useClock, useCloseOuts, useProgram, useSessionUi } from "../train/hooks";
 
 export function HomePanel({ lang }: { lang: Lang }) {
-  const { snapshot, mode, canWrite, visitMinutes } = useFitness();
+  const { snapshot, mode, canWrite, visitMinutes, restLimitSec } = useFitness();
   const status = useStoreStatus();
   const minute = useClock(60_000);
   const { program, created } = useProgram(minute);
@@ -43,6 +43,9 @@ export function HomePanel({ lang }: { lang: Lang }) {
   }, [snapshot, program, minute]);
 
   const ui = useSessionUi(canWrite ? data?.active?.id ?? null : null);
+  const visit = useMemo(() => data && !data.active && minute != null && visitMinutes != null
+    ? visitChoices(data.next.plan, snapshot, minute, visitMinutes, restLimitSec) : null,
+  [data, snapshot, minute, visitMinutes, restLimitSec]);
   if (mode === "loading" || !data || minute == null) {
     return (
       <div className="fh-panel" aria-busy="true">
@@ -55,7 +58,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
     plan: activePlan({ snapshot, session: active, program: activeProgram, swaps: ui.swaps }),
     sets: setsOfSession(snapshot.sets, active.id), ui,
   }).progress : null;
-  const next = { ...full, plan: visitPlan(full.plan, visitMinutes, snapshot.exerciseState, minute, undefined, snapshot) };
+  const next = { ...full, plan: visit?.selected.plan ?? full.plan };
   const day = dayOf(program, next.dayKey);
   const trainHref = localPath(lang, "/fitness/train");
 
@@ -106,7 +109,7 @@ export function HomePanel({ lang }: { lang: Lang }) {
                 </Link>
               </div>
               <StartButton lang={lang} program={program} created={created} next={next} />
-              <VisitDuration lang={lang} full={full.plan} plan={next.plan} now={minute} />
+              {visit && <VisitDuration lang={lang} full={full.plan} visit={visit} />}
               <WorkoutSafety lang={lang} warmup={next.plan.warmup} />
             </>
           ) : (
