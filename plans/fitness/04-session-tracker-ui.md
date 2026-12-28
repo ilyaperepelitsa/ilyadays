@@ -170,9 +170,11 @@ Done (2026-11-09). Resumed the stopped run: deliverables A–G were on disk and 
 
 - Time decides the optional sets; the limits decide where they stop. Limits: 5 working sets per exercise in an
   hour, one more per further 15 minutes up to 9 (owner, 2026-12-28: more sets in longer sessions, no exercises borrowed
-  from other days; 5 on the first visit of an exercise), 12 hard sets per muscle in an hour, 18 in two (direct 1, assisting 0.5; research/01, blocks direct work only), both superset
-  partners or neither, and no extras for holds, load checks, misses, breaks, deloads, lower-back/neck/timed work or
-  substitutes. The former share-of-the-plan allowance (40 % in the first hour) is gone: with short rests it ended
+  from other days), one fewer for an exercise that was missed last time, not done for over two weeks or whose load
+  needs a check, 12 hard sets per muscle in an hour, 18 in two (direct 1, assisting 0.5; research/01, blocks direct work only), both superset
+  partners or neither, and no extras for weights on hold, deloads and lower-back/neck/timed work. New exercises, gym
+  substitutes, misses and breaks used to get none, so with an ordinary history 120 minutes planned the same sets as
+  60 (day B: 26 and 26). Added sets are optional and go away after a miss. The former share-of-the-plan allowance (40 % in the first hour) is gone: with short rests it ended
   visits early although every other limit had room.
 - The forecast uses the exercise's own logged gaps, else the lifter's pace for the same planned rest. One gap is one
   sample; sets logged together (under 25 s apart) drop the gaps on both sides. Not learned: warm-up, time after the

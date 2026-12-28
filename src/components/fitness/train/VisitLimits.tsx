@@ -8,8 +8,8 @@ type Limits = ReturnType<typeof visitLimits>;
 const REASONS: Record<Limits[number]["reason"], [string, string]> = {
   cap: ["At the set limit for this visit length", "Предел подходов для такой длительности"],
   muscle: ["Muscle already at its limit for one visit", "Мышца уже получила предел за тренировку"],
-  recovery: ["Kept steady for recovery or a load check", "Без добавки: восстановление или проверка веса"],
-  steady: ["No extra sets by design (lower back, holds, carries, substitutes)", "Без добавки по плану (поясница, удержания, переноска, замены)"],
+  recovery: ["Kept steady: deload, skipped or weight on hold", "Без добавки: разгрузка, пропуск или вес зафиксирован"],
+  steady: ["No extra sets by design (lower back, holds, carries)", "Без добавки по плану (поясница, удержания, переноска)"],
   pair: ["Superset partner stays at its plan", "Партнёр по суперсету остаётся по плану"],
   kept: ["Skipped, missed or changed today", "Сегодня пропущено, не выполнено или изменено"],
 };

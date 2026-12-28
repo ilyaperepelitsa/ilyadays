@@ -1272,10 +1272,19 @@ export function visitPlan(plan, targetMinutes, states = {}, now, catalog = DEFAU
   return fitVisit(plan, targetMinutes, states, now, catalog, timingEstimator(history, now, catalog));
 }
 
-/** Working sets one exercise can reach: 5 in an hour, one more for every further 15 minutes, 9 at most (two hours). An exercise
- * that was never logged stays at 5 on its first visit.
- * @param {number | undefined} minutes @param {Pick<ExerciseState, "sessions">} [state] */
-const setLimit = (minutes, state) => 5 + ((state?.sessions ?? 0) > 0 ? pastHour(minutes) : 0);
+/** Working sets one exercise can reach: 5 in an hour, one more for every further 15 minutes, 9 at most (two hours).
+ * It grows for new exercises and gym substitutes too. One set fewer when the exercise is `eased`.
+ * @param {number | undefined} minutes @param {boolean} [eased] */
+const setLimit = (minutes, eased) => (eased ? 4 : 5) + pastHour(minutes);
+/** The last visit was missed, more than two weeks ago or needs a load check. The planner has already lowered that
+ * load, so a longer visit still adds sets, one fewer than usual. Every added set stays optional and goes on a miss.
+ * @param {string} exerciseId @param {Pick<PlannedSession, "loadChecks">} plan @param {Record<string, ExerciseState>} states
+ * @param {TimeLike | undefined} now */
+function eased(exerciseId, plan, states, now) {
+  const state = states[exerciseId];
+  return Boolean(plan.loadChecks?.[exerciseId] || state?.fails || (state?.lastAt &&
+    (calendarDaysBetween(state.lastAt, toMs(now)) > 14 || !["progressed", "held"].includes(state.lastOutcome))));
+}
 /** Quarter hours past the first hour, up to two hours. @param {number | undefined} minutes */
 const pastHour = (minutes) => clamp(Math.floor(((minutes ?? 60) - 60) / 15), 0, 4);
 /** Optional sets on top of an exercise's plan. @param {number} limit */
@@ -1314,10 +1323,8 @@ function muscleShares(p, catalog) {
 function heldBack(p, plan, states, now, catalog) {
   const ex = catalog.exerciseById(p.exerciseId);
   const state = states[p.exerciseId];
-  if (plan.deload || plan.skipped?.[p.slotId] || plan.loadChecks?.[p.exerciseId] || state?.fails || holdOf(state, now)) return "recovery";
-  if (state?.lastAt && (calendarDaysBetween(state.lastAt, toMs(now)) > 14
-    || !["progressed", "held"].includes(state.lastOutcome))) return "recovery";
-  if (!ex || ex.lowerBackLoad !== "low" || ex.pattern === "neck" || unitOf(ex) !== "reps" || p.exerciseId !== p.programExerciseId) return "steady";
+  if (plan.deload || plan.skipped?.[p.slotId] || holdOf(state, now)) return "recovery";
+  if (!ex || ex.lowerBackLoad !== "low" || ex.pattern === "neck" || unitOf(ex) !== "reps") return "steady";
   const work = p.sets.filter((s) => s.kind !== "warmup");
   return !work.length || work.some((s) => s.kind !== "working" || (s.rir ?? 0) < 1) ? "steady" : null;
 }
@@ -1331,7 +1338,7 @@ export function visitLimits(plan, states, now, catalog = DEFAULT_CATALOG, locked
   const load = muscleSets(plan.exercises, catalog);
   /** @param {PlannedExercise} p @returns {VisitLimit | null} */
   const atLimit = (p) => {
-    const limit = setLimit(length, states[p.exerciseId]);
+    const limit = setLimit(length, eased(p.exerciseId, plan, states, now));
     if (visitExtras(p) < extraLimit(limit) && workSets(p) < limit) return null;
     most = Math.max(most, limit);
     return "cap";
@@ -1407,12 +1414,12 @@ function fitVisit(plan, targetMinutes, states, now, catalog, estimate, fixed) {
     return true;
   });
   const length = fixed?.length ?? targetMinutes;
-  for (let round = 1; round <= extraLimit(setLimit(length, { sessions: 1 })); round++) {
+  for (let round = 1; round <= extraLimit(setLimit(length)); round++) {
     for (const { items } of eligible) {
       const slots = new Set(items.map(p => p.slotId));
       const live = visit.exercises.filter(p => slots.has(p.slotId));
       if (live.some(p => {
-        const limit = setLimit(length, states[p.exerciseId]);
+        const limit = setLimit(length, eased(p.exerciseId, plan, states, now));
         return visitExtras(p) >= Math.min(round, extraLimit(limit)) || workSets(p) >= limit;
       })
         || overMuscles(live, muscleSets(visit.exercises, catalog), catalog, muscleLimit(length))) continue;
@@ -1627,7 +1634,7 @@ export function currentSetsChoice({ model, plan, holds, snapshot, now }) {
   return {
     slotId: row.slotId, exerciseId: exercise.planned.exerciseId, reason,
     set: rows.findIndex(r => r.key === row.key) + 1, total: rows.length,
-    limit: setLimit(plan.targetMinutes, snapshot.exerciseState[exercise.planned.exerciseId]),
+    limit: setLimit(plan.targetMinutes, eased(exercise.planned.exerciseId, plan, snapshot.exerciseState, now)),
     options: reason ? [] : [option([row.slotId], 1), paired ? option(paired, 1) : option([row.slotId], 2)],
   };
 }
@@ -1678,9 +1685,11 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   const length = Math.max(goal, target);
   /** @param {PlannedExercise} p */
   const extrasOf = (p) => ui?.extra?.[p.slotId] ?? visitExtras(p);
+  // A gym substitute planned from the start is this visit's exercise. Only a swap made today is left alone.
+  const started = new Map(prior.map(p => [p.slotId, p.exerciseId]));
   const locked = new Set(current.blocks.filter(b => b.exercises.some(e =>
-    e.skipped || e.history.length || e.planned.exerciseId !== e.planned.programExerciseId ||
-    extrasOf(e.planned) < visitExtras(e.planned) || extrasOf(e.planned) > extraLimit(setLimit(length, snapshot.exerciseState[e.planned.exerciseId])) ||
+    e.skipped || e.history.length || e.planned.exerciseId !== started.get(e.planned.slotId) ||
+    extrasOf(e.planned) < visitExtras(e.planned) || extrasOf(e.planned) > extraLimit(setLimit(length, eased(e.planned.exerciseId, before, snapshot.exerciseState, session.startedAt))) ||
     e.working.some(({ logged: s }) => s && (s.reps < s.plannedReps || s.reps === 0 ||
       (s.rir != null && s.prescription?.rirReported !== false &&
         s.rir < (s.prescription?.targetRir ?? e.planned.sets[s.setIndex]?.rir ?? e.planned.sets.at(-1)?.rir ?? 0))))
