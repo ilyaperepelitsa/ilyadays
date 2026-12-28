@@ -72,7 +72,7 @@ describe("buildImageIndex", () => {
   });
 
   it("is empty, not an error, before any picture exists", () => {
-    assert.deepEqual(buildImageIndex(checkout({}, [])), { index: { exercises: {}, machines: {}, muscles: {} }, stray: [] });
+    assert.deepEqual(buildImageIndex(checkout({}, [])), { index: { exercises: {}, machines: {}, muscles: {} }, added: {}, stray: [] });
   });
 
   it("hashes the bytes: first 8 hex digits of the SHA-1, new when the picture changes", () => {

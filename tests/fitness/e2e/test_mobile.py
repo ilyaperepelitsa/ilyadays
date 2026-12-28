@@ -140,7 +140,7 @@ def test_visit_duration_preview_start_resume(phone, fake_backend, base_url, pref
     stops = page.locator(".trk-duration-stops button")
     expect(stops.locator("span")).to_have_text(["30", "60", "90", "120"])
     unit = "мин" if prefix else "min"
-    expect(stops.locator("small")).to_have_text([f"~{n} {unit}" for n in (31, 61, 90, 121)])
+    expect(stops.locator("small")).to_have_text([f"~{n} {unit}" for n in (31, 61, 91, 121)])
     assert all(min(b.bounding_box()[k] for k in ("width", "height")) >= 44 for b in stops.all())
     expect(target).to_have_accessible_name("Время силовой" if prefix else "Strength time")
     assert target.bounding_box()["height"] >= 44
@@ -151,18 +151,18 @@ def test_visit_duration_preview_start_resume(phone, fake_backend, base_url, pref
     target.press("ArrowRight")
     expect(target).to_have_value("90")
     expect(changes).to_contain_text("34")
-    expect(changes).to_contain_text("~90")
+    expect(changes).to_contain_text("~91")
     expect(tid(page, "visit-free")).to_have_count(0)
     expect(tid(page, "include-walk")).to_have_count(0)
     expect(tid(page, "visit-split")).to_have_count(0)
     expect(changes.locator('[data-delta="3"]')).to_contain_text("+3")
-    expect(changes.locator('[data-delta="0"]')).to_contain_text("Без изменений" if prefix else "Same")
+    expect(changes.locator('[data-delta="0"]')).to_have_count(0)  # half an hour more adds sets to every exercise
     target.press("End")
     expect(target).to_have_value("120")
     expect(changes).to_contain_text("46")
     expect(changes).to_contain_text("~121")
     expect(tid(page, "visit-free")).to_have_count(0)
-    expect(changes.locator('[data-delta="6"]')).to_contain_text("+6")
+    expect(changes.locator('[data-delta="5"]').first).to_contain_text("+5")
     target.press("Home")
     expect(target).to_have_value("30")
     expect(page.locator(".trk-plan-list li")).to_have_count(2)
@@ -214,8 +214,8 @@ def test_rest_preview_and_frozen_countdown(phone, fake_backend, base_url, prefix
     tid(page, "save-rest").tap()
     expect(settings.locator("summary")).to_be_focused()
     unit = "мин" if prefix else "min"
-    expect(controls.locator("small")).to_have_text([f"~{n} {unit}" for n in (33, 56, 73, 89)])
-    for index, estimate in enumerate([33, 56, 73, 89]):
+    expect(controls.locator("small")).to_have_text([f"~{n} {unit}" for n in (33, 61, 91, 106)])
+    for index, estimate in enumerate([33, 61, 91, 106]):
         controls.nth(index).tap()
         expect(tid(page, "visit-changes")).to_contain_text(f"~{estimate} {unit}")
         assert str(estimate) in tid(page, "target-minutes").get_attribute("aria-valuetext")
@@ -227,7 +227,7 @@ def test_rest_preview_and_frozen_countdown(phone, fake_backend, base_url, prefix
     sid = tid(page, "session").get_attribute("data-session-id")
     frozen = stored(page, "sessions")[sid]["plan"]
     assert frozen["prescription"]["restLimitSec"] == 60
-    assert frozen["prescription"]["estimatedMinutes"] == 56
+    assert frozen["prescription"]["estimatedMinutes"] == 61
     assert frozen["program"]["days"][0]["slots"][0]["restSec"] == 150
     for _ in range(3):
         log_current(page)
@@ -273,7 +273,7 @@ def test_extend_visit_repeatedly_without_ending(phone, fake_backend, base_url, p
     log_current(page)
     saved = stored(page, "sessions")[sid]
     sets = stored(page, "sets")
-    for more, minutes, count in [(15, 75, 27), (30, 105, 40), (15, 120, 46), (15, 135, 47)]:
+    for more, minutes, count in [(15, 75, 28), (30, 105, 40), (15, 120, 46), (15, 135, 50)]:
         tid(page, "end-session").press("Enter")
         button = tid(page, f"extend-{more}")
         expect(button).to_contain_text(str(minutes))
@@ -330,8 +330,8 @@ def test_extend_after_the_last_set_then_finish(phone, fake_backend, base_url):
     expect(tid(page, "set-done")).to_be_enabled()
     assert stored(page, "sets") == before
     log_all(page)
-    assert len(stored(page, "sets")) == len(before) + 5
-    expect(page.locator(".trk-bar-stats")).to_contain_text("27/27")
+    assert len(stored(page, "sets")) == len(before) + 6
+    expect(page.locator(".trk-bar-stats")).to_contain_text("28/28")
     tid(page, "end-session").press("Enter")
     tid(page, "end-confirm").press("Enter")
     expect(tid(page, "session")).to_have_count(0)
@@ -539,8 +539,9 @@ def test_more_sets_reappears_after_using_it_and_explains_a_miss(phone, fake_back
     expect(tid(page, "set-done")).to_be_enabled()
     tid(page, "reps-minus").tap()
     tid(page, "set-done").tap()
+    # the reason is advice: adding sets stays the lifter's choice
     expect(tid(page, "more-limit")).to_contain_text("Below target reps")
-    expect(tid(page, "more-sets")).to_have_count(0)
+    expect(tid(page, "more-1")).to_be_enabled()
     expect(tid(page, "extend-session")).to_be_visible()
     no_horizontal_scroll(page)
     probe.assert_clean()
@@ -575,12 +576,13 @@ def test_decide_on_more_sets_in_the_middle_of_an_exercise(phone, fake_backend, b
     page.reload()
     expect(more).to_contain_text("3 из 7" if prefix else "Set 3 of 7")
     assert stored(page, "sets") == prior
-    # a miss: no more suggestions, but the sets already asked for stay
+    # a miss: the sets already asked for stay, and more can still be added, with the reason in view
     expect(tid(page, "set-done")).to_be_enabled()
     tid(page, "reps-minus").tap()
     tid(page, "set-done").tap()
     expect(more).to_contain_text("4 из 7" if prefix else "Set 4 of 7")
-    expect(more.locator("button")).to_have_count(0)
+    expect(more.locator("button")).to_have_count(2)
+    expect(more).to_contain_text("Меньше повторов" if prefix else "Below target reps")
     tid(page, "extend-session").press("Enter")
     expect(tid(page, "extend-15")).to_be_visible()
     no_horizontal_scroll(page)

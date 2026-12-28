@@ -9,7 +9,7 @@ const REASONS: Record<Limits[number]["reason"], [string, string]> = {
   cap: ["At the set limit for this visit length", "Предел подходов для такой длительности"],
   muscle: ["Muscle already at its limit for one visit", "Мышца уже получила предел за тренировку"],
   recovery: ["Kept steady: deload, skipped or weight on hold", "Без добавки: разгрузка, пропуск или вес зафиксирован"],
-  steady: ["No extra sets by design (lower back, holds, carries)", "Без добавки по плану (поясница, удержания, переноска)"],
+  steady: ["Not extended automatically (heavy on the lower back, holds, carries). You can add sets yourself", "Не увеличиваем сами (большая нагрузка на поясницу, удержания, переноска). Подходы можно добавить вручную"],
   pair: ["Superset partner stays at its plan", "Партнёр по суперсету остаётся по плану"],
   kept: ["Skipped, missed or changed today", "Сегодня пропущено, не выполнено или изменено"],
 };

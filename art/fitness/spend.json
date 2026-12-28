@@ -1,6 +1,6 @@
 {
  "currency": "USD",
- "total": 18.5391,
+ "total": 18.9205,
  "images": [
   {
    "key": "machine-chest-press/sequence",
@@ -9361,7 +9361,163 @@
    "status": "ok",
    "at": "2026-11-12T01:20:15+0400",
    "out": "public/media/fitness/exercises/pallof-press/side.webp"
+  },
+  {
+   "key": "dual-back-extension/sequence",
+   "kind": "sequence",
+   "model": "gpt-image-2",
+   "quality": "medium",
+   "size": "1536x1024",
+   "refs": 2,
+   "usage": {
+    "input_tokens": 3370,
+    "input_tokens_details": {
+     "image_tokens": 1900,
+     "text_tokens": 1470
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 4742
+   },
+   "cost": 0.0637,
+   "estimated": 0.0742,
+   "status": "ok",
+   "at": "2026-12-28T23:52:22+0400",
+   "out": "public/media/fitness/exercises/dual-back-extension/sequence.webp"
+  },
+  {
+   "key": "prone-chest-lift/sequence",
+   "kind": "sequence",
+   "model": "gpt-image-2",
+   "quality": "medium",
+   "size": "1536x1024",
+   "refs": 2,
+   "usage": {
+    "input_tokens": 3237,
+    "input_tokens_details": {
+     "image_tokens": 1900,
+     "text_tokens": 1337
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 4609
+   },
+   "cost": 0.063,
+   "estimated": 0.0734,
+   "status": "ok",
+   "at": "2026-12-28T23:52:47+0400",
+   "out": "public/media/fitness/exercises/prone-chest-lift/sequence.webp"
+  },
+  {
+   "key": "band-pallof-press/sequence",
+   "kind": "sequence",
+   "model": "gpt-image-2",
+   "quality": "medium",
+   "size": "1536x1024",
+   "refs": 2,
+   "usage": {
+    "input_tokens": 3566,
+    "input_tokens_details": {
+     "image_tokens": 1900,
+     "text_tokens": 1666
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 4938
+   },
+   "cost": 0.0647,
+   "estimated": 0.0753,
+   "status": "ok",
+   "at": "2026-12-28T23:53:14+0400",
+   "out": "public/media/fitness/exercises/band-pallof-press/sequence.webp"
+  },
+  {
+   "key": "standing-cable-crunch/sequence",
+   "kind": "sequence",
+   "model": "gpt-image-2",
+   "quality": "medium",
+   "size": "1536x1024",
+   "refs": 2,
+   "usage": {
+    "input_tokens": 3307,
+    "input_tokens_details": {
+     "image_tokens": 1900,
+     "text_tokens": 1407
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 4679
+   },
+   "cost": 0.0634,
+   "estimated": 0.0738,
+   "status": "ok",
+   "at": "2026-12-28T23:53:43+0400",
+   "out": "public/media/fitness/exercises/standing-cable-crunch/sequence.webp"
+  },
+  {
+   "key": "rope-hammer-curl/sequence",
+   "kind": "sequence",
+   "model": "gpt-image-2",
+   "quality": "medium",
+   "size": "1536x1024",
+   "refs": 2,
+   "usage": {
+    "input_tokens": 3269,
+    "input_tokens_details": {
+     "image_tokens": 1900,
+     "text_tokens": 1369
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 4641
+   },
+   "cost": 0.0632,
+   "estimated": 0.0735,
+   "status": "ok",
+   "at": "2026-12-28T23:54:13+0400",
+   "out": "public/media/fitness/exercises/rope-hammer-curl/sequence.webp"
+  },
+  {
+   "key": "band-face-pull/sequence",
+   "kind": "sequence",
+   "model": "gpt-image-2",
+   "quality": "medium",
+   "size": "1536x1024",
+   "refs": 2,
+   "usage": {
+    "input_tokens": 3308,
+    "input_tokens_details": {
+     "image_tokens": 1900,
+     "text_tokens": 1408
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 4680
+   },
+   "cost": 0.0634,
+   "estimated": 0.0738,
+   "status": "ok",
+   "at": "2026-12-28T23:54:40+0400",
+   "out": "public/media/fitness/exercises/band-face-pull/sequence.webp"
   }
  ],
- "updatedAt": "2026-11-12T01:20:15+0400"
+ "updatedAt": "2026-12-28T23:54:40+0400"
 }

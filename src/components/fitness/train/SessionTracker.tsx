@@ -130,8 +130,8 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   }, [plan, snapshot.exerciseState, session.startedAt]);
   const walk = session.plan?.inclineWalk;
   const walking = Boolean(walk?.startedAt && !walk.endedAt);
-  const decision = !readOnly && !walking && !ui.walkDraft ? moreSetsDecision(model, plan, dismissed, holds) : null;
-  const offer = decision?.reason ? null : decision;
+  // A reason is advice shown next to the buttons. More sets are always the lifter's choice.
+  const offer = !readOnly && !walking && !ui.walkDraft ? moreSetsDecision(model, plan, dismissed, holds) : null;
   // the same choice before the last set: "a few more" decided on set 3 of 6
   const more = useMemo(() => readOnly ? null : currentSetsChoice({ model, plan, holds, snapshot, now: session.startedAt }),
     [readOnly, model, plan, holds, snapshot, session.startedAt]);
@@ -448,16 +448,11 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
           setEnding(Date.now());
         }}
       >
-        {decision?.reason && <div className="trk-limit" data-testid="more-limit">
-          <span role="status"><b>{exerciseName(decision.exerciseId, lang)}</b> · {t2(lang, decision.reason)}.
-            {" "}{pick(lang, "No extra sets suggested.", "Без дополнительных подходов.")}</span>
-          <button type="button" className="trk-chip" onClick={() => { shield.arm(); setDismissed(decision.id); }}>
-            {pick(lang, "OK", "ОК")}
-          </button>
-        </div>}
         {offer && <div className="trk-more" data-testid="more-sets" role="group" aria-labelledby="more-title">
           <div id="more-title" aria-live="polite">
-            <b>{exerciseName(offer.exerciseId, lang)}</b>{" · "}{pick(lang, "Want more?", "Ещё подходы?")}
+            <b>{exerciseName(offer.exerciseId, lang)}</b>{" · "}
+            {offer.reason ? <span data-testid="more-limit">{t2(lang, offer.reason)}. </span> : null}
+            {pick(lang, "Want more?", "Ещё подходы?")}
           </div>
           <div className="trk-more-buttons">
             <button type="button" className="trk-chip" onClick={() => { shield.arm(); setDismissed(offer.id); }}>

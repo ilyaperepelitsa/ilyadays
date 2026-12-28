@@ -357,11 +357,27 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
 .trk-option-name { font-weight: 700; overflow-wrap: anywhere; }
 .trk-option-meta { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 .trk-option-start { font-size: .9rem; font-weight: 600; color: var(--ink); }
+/* a grid of pictures: tap one to choose it */
+.trk-pictures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.trk-pictures > li { display: grid; }
+.trk-pictures .trk-option { align-content: start; gap: 2px; padding: 0 0 10px; overflow: hidden; border-radius: 14px; }
+.trk-pictures .trk-option > :not(.fit-exercise-panels, .fit-exercise-thumb) { margin-inline: 10px; }
+.trk-pictures .trk-option > .fit-exercise-thumb { width: 100%; height: auto; aspect-ratio: 3 / 4; border-radius: 0; }
+.trk-pictures .trk-option-name { font-size: .95rem; line-height: 1.25; }
+.trk-pictures .trk-option-meta { font-size: .78rem; line-height: 1.35; }
+.trk-pictures .trk-option-start { font-size: .82rem; line-height: 1.35; }
+.fit-exercise-panels { display: block; width: 100%; aspect-ratio: 3 / 4; margin-bottom: 8px; overflow: hidden; background: #faf6ef; }
+.fit-exercise-panels img { display: block; width: 200%; max-width: none; height: 100%; object-fit: cover; animation: fit-panels 2.8s step-end infinite; }
+@keyframes fit-panels { 50% { transform: translateX(-50.4%); } }
+@media (prefers-reduced-motion: reduce) { .fit-exercise-panels img { animation: none; } }
+@media (min-width: 560px) { .trk-pictures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .trk-remember { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .trk-remember input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 .trk-sheet-actions { display: grid; gap: 8px; }
 .trk-extensions { margin:12px 0; grid-template-columns:minmax(0,1fr); }
-.fit-button.trk-swap-skip { width:100%; margin-block:8px; min-height:46px; }
+.fit-button.trk-swap-skip { width:100%; min-height:46px; }
+/* Skip and Cancel stay in reach however many pictures there are */
+.trk-swap .trk-sheet-actions { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); z-index: 1; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); margin: 0 -16px calc(-16px - env(safe-area-inset-bottom, 0px)); padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
 .trk-extensions .fit-button { display:grid; justify-items:start; justify-content:stretch; min-height:48px; gap:4px; text-align:start; white-space:normal; overflow-wrap:anywhere; }
 .trk-extensions .fit-button > :is(strong, span) { color:var(--ink); }
 .trk-extensions span { font-weight:400; font-size:.9rem; }

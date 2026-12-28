@@ -303,6 +303,8 @@ export type PlannedSession = {
   targetMinutes?: number;
   /** Frozen rest preference for blocks added during this visit. */
   restLimitSec?: number;
+  /** How many times faster than the planned rests this lifter works, from logged sets. It raises the set limits. */
+  pace?: number;
   /** Explicit skips for this visit, keyed by slot. Logged sets remain intact. */
   skipped?: Record<string, string>;
   /** Legacy allocations on older frozen visits. Ignored by the strength clock. */

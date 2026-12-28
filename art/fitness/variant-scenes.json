@@ -1,0 +1,120 @@
+{
+ "note": "Drawing data like scenes.json, for the app-only additions in content/fitness/swap-variants.json. Kept apart because scenes.json is part of the versioned reference catalog.",
+ "exercises": {
+  "dual-back-extension": {
+   "name": "Seated back extension on an ab/back machine",
+   "eq": "selectorized",
+   "camera": "pure side",
+   "machine": "a seated pin-loaded combination abdominal and back machine set to back extension: a seat with a foot platform, a hip belt pad that holds the pelvis, one padded roller on a lever arm that pivots at the level of the lower back and rests BEHIND the shoulder blades, a weight stack behind",
+   "setup": "sitting deep in the seat, feet flat on the platform with the knees bent, pelvis held by the pad, the shoulder blades against the roller behind the back, arms crossed on the chest",
+   "start": "torso leaning forward about 30 degrees, the upper back against the roller",
+   "end": "torso pushed back to upright and just past it, back straight, not arched, hips still on the seat",
+   "path": "a curved arrow in the empty space above the shoulders, travelling from front to back, to the LEFT, the way the upper back moves",
+   "primary": [
+    "erectors"
+   ],
+   "secondary": [
+    "quadratus-lumborum",
+    "glute-max",
+    "hamstrings"
+   ],
+   "seqNote": "the roller is behind the back in both panels and never in front of the chest"
+  },
+  "prone-chest-lift": {
+   "name": "Prone chest lift",
+   "eq": "bodyweight",
+   "camera": "high side",
+   "setup": "lying face down on a thin exercise mat, legs straight and resting on the mat, arms along the sides with the palms facing the thighs, gaze to the floor",
+   "start": "chest and forehead resting on the mat, arms along the sides",
+   "end": "chest lifted only a little, about a hand's height off the mat, arms reaching back along the body just above it, neck long and gaze down; the pelvis, thighs and feet stay flat on the mat",
+   "path": "a short curved arrow in front of the head, from the mat upward",
+   "primary": [
+    "erectors"
+   ],
+   "secondary": [
+    "traps-mid"
+   ],
+   "seqNote": "the legs and feet lie on the mat in both panels, only the chest rises"
+  },
+  "band-pallof-press": {
+   "name": "Band Pallof press",
+   "eq": "band",
+   "camera": "front view from slightly above: the camera stands directly in front of the mannequin, a little above head height, looking slightly down; the mannequin's chest is square to the camera; a plain vertical post stands at the RIGHT edge of the picture and the band is one straight, nearly horizontal line from the post to the hands",
+   "sideCamera": "front view from slightly above: the camera stands directly in front of the mannequin, a little above head height, looking slightly down; the mannequin's chest is square to the camera, both shoulders equally wide, the faceless head seen from the front; the cable column stands at the RIGHT edge of the picture, beside the mannequin, and the cable is one straight, nearly horizontal line across the picture from the pulley on the column to the handle in the hands",
+   "machine": "a long light-grey resistance band fixed to a plain vertical post at chest height; there is no cable machine and no weight stack",
+   "setup": "standing side-on to the post, which is at the RIGHT edge of the picture, with the chest facing the camera; feet shoulder-width, knees soft, a long step away from the post so the band is taut; both hands, one over the other, hold the end of the band",
+   "start": "both hands hold the handle against the breastbone, in the middle of the chest, elbows bent and tucked against the ribs; the cable is a straight line across the picture from the pulley at the right edge to the handle, passing in front of the upper arm without touching the body",
+   "end": "both arms pressed straight out toward the viewer, drawn foreshortened: the two hands, one over the other on the handle, appear large and low in front of the middle of the chest, exactly as far from the column as in the START, and the two straight arms run from the shoulders toward the camera to meet at the hands in a narrow V; the cable still runs sideways across the picture from the pulley at the right edge to the handle, so the cable and the arms meet at the hands at a right angle, like the letter L; the chest stays square to the camera",
+   "path": "a short straight arrow from the hands at the breastbone toward the viewer, drawn pointing DOWN the picture along the line of the forearms, at a right angle to the cable; it never points left or right along the cable",
+   "hard": "both arms fully pressed straight out toward the viewer, foreshortened, the hands one over the other on the handle in front of the middle of the chest; the cable runs sideways across the picture from the pulley at the right edge to the handle and meets the straight arms at a right angle, like the letter L; chest, hips and feet square to the camera, knees soft",
+   "primary": [
+    "obliques",
+    "transverse-abdominis"
+   ],
+   "secondary": [
+    "rectus-abdominis",
+    "glute-med"
+   ],
+   "uni": false,
+   "sidePath": "a short straight arrow in front of the chest that starts at the breastbone and ends at the hands, pointing toward the viewer and DOWN the picture along the arms, at a right angle to the cable",
+   "seqNote": "in both panels the post is at the right edge, the chest is square to the camera and the hands are in the middle of the picture in front of the breastbone; the only change is that in the RIGHT panel the arms are straight and reach toward the viewer; the resistance band is light grey like a cable, never orange; it runs as one straight, taut line from its fixed anchor on the post to the hands and is visible from end to end",
+   "sideNote": "the cable is visible from end to end, one straight line from the pulley on the column at the right edge to the handle, touching nothing but the handle; the arms point at the viewer, not at the column and not away from it"
+  },
+  "standing-cable-crunch": {
+   "name": "Standing cable crunch",
+   "eq": "cable",
+   "camera": "pure side",
+   "machine": "a single cable column with the pulley carriage set at the TOP and a rope attachment",
+   "setup": "STANDING on both feet with the back to the column, a small step away from it, feet hip-width apart, knees soft; the rope comes down over the shoulders and one rope end is held in each hand beside the ears, elbows bent and close to the body",
+   "start": "standing tall, hands with the rope beside the ears",
+   "end": "the upper body curled forward and down, ribs pulled toward the pelvis, spine rounded, the hands still beside the ears; the hips and legs stay where they were, both feet on the floor",
+   "path": "an arc in front of the head and chest, curving forward and down",
+   "primary": [
+    "rectus-abdominis"
+   ],
+   "secondary": [
+    "obliques"
+   ],
+   "seqNote": "the mannequin stands in both panels and never kneels; the column is behind its back at the left edge; the cable runs in one straight line from the top pulley to the rope behind the head"
+  },
+  "rope-hammer-curl": {
+   "name": "Rope hammer curl",
+   "eq": "cable",
+   "camera": "pure side",
+   "machine": "a single cable column with the pulley carriage set at the BOTTOM and a rope attachment with two knotted ends",
+   "setup": "standing tall facing the column, about half a step away, one rope end in each hand with the palms facing each other and the thumbs up, elbows beside the ribs",
+   "start": "arms straight down, the hands in front of the thighs, the cable taut",
+   "end": "both hands curled up to chest height with the thumbs up, elbows still beside the ribs, wrists straight",
+   "path": "the hands curl up in an arc around the elbows",
+   "primary": [
+    "brachialis",
+    "brachioradialis"
+   ],
+   "secondary": [
+    "biceps"
+   ],
+   "seqNote": "the column stands at the right edge, in front of the mannequin; the cable runs in one straight line from the bottom pulley to the rope"
+  },
+  "band-face-pull": {
+   "name": "Band face pull",
+   "eq": "band",
+   "camera": "three-quarter rear",
+   "machine": "a long light-grey resistance band fixed at its middle to a plain vertical post at face height; there is no cable machine and no weight stack",
+   "setup": "standing tall facing the post, a step back so the band is taut and the arms are straight; one end of the band in each hand, palms down",
+   "start": "arms extended forward toward the pulley at face height",
+   "end": "band pulled to the face, the two ends split apart beside the ears, elbows high and level with the shoulders, forearms pointing up, upper arms rotated back",
+   "path": "a straight arrow beside the forearms running from the post side back toward the face, its head next to the face (the way the band travels when pulled)",
+   "hard": "the end of the pull: rope at the face with the hands beside the ears, elbows high at shoulder level and slightly behind the torso, forearms vertical, chest up",
+   "primary": [
+    "delt-rear",
+    "rotator-cuff"
+   ],
+   "secondary": [
+    "traps-mid",
+    "traps-lower",
+    "rhomboids"
+   ],
+   "seqNote": "the light-grey band, never orange, runs from the post to both hands as two straight taut lines"
+  }
+ }
+}

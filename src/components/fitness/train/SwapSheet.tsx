@@ -1,6 +1,7 @@
 /**
  * "Machine taken or missing?" — the alternatives this gym has for one slot, with their muscles and the load they
- * would start at (the engine's substitute maths), and a toggle that remembers the choice for this gym from now on.
+ * would start at (the engine's substitute maths). Every option is a picture that moves between start and end; a tap on
+ * it chooses. A toggle remembers the choice for this gym from now on.
  * You can skip the exercise today even if alternatives are listed. When there are none, the sheet also offers to
  * edit the gym. Stream 04. Test hooks: swap-option (+ data-exercise-id), swap-empty, swap-skip.
  */
@@ -13,7 +14,8 @@ import { floorPriority, lumbarHint, swapAvailability, swapFit, swapSetup } from 
 import { exerciseAllowed } from "@/lib/fitness/plan-preferences.mjs";
 import { EXERCISES, exerciseById } from "@/lib/fitness/catalog.mjs";
 import { inventoryView } from "@/lib/fitness/gyms-core.mjs";
-import { exerciseName, muscleTags, prescriptionText, swapChoices, swapInSession } from "@/lib/fitness/tracker.mjs";
+import { ExercisePanels } from "../ExerciseThumbnail";
+import { exerciseName, prescriptionText, swapChoices, swapInSession } from "@/lib/fitness/tracker.mjs";
 import { Sheet } from "./Sheet";
 
 export type SwapContext = {
@@ -66,7 +68,6 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
         name: exerciseName(id, lang),
         equipment: swapSetup(id, lang),
         fit: swapFit(planned.programExerciseId, id, lang),
-        muscles: muscleTags(id, lang).primary.join(", "),
         start: next ? prescriptionText(next, ex, lang) : "",
         known: Boolean(ctx.states[id]),
         original: id === planned.programExerciseId,
@@ -86,35 +87,27 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
           <h2 id={titleId} className="trk-sheet-title" tabIndex={-1}>
             {pick(lang, `Swap ${exerciseName(planned.exerciseId, lang)}`, `Замена: ${exerciseName(planned.exerciseId, lang)}`)}
           </h2>
-          {onSkip && (
-            <button type="button" disabled={arming} className="fit-button quiet trk-swap-skip" data-testid="swap-skip" onClick={() => {
-              setRemember(false);
-              onSkip(planned.slotId);
-            }}>
-              {pick(lang, "Skip exercise today", "Пропустить упражнение сегодня")}
-            </button>
-          )}
-          {hint && <p className="fit-note">{hint}</p>}
           {options.length ? (
             <>
               <p className="fit-muted trk-sheet-lede">
                 {gymName
-                  ? pick(lang, `Check the setup at ${gymName} before choosing.`, `Проверьте оборудование в зале «${gymName}» перед выбором.`)
-                  : pick(lang, "No gym selected. Check the equipment before choosing.", "Зал не выбран. Перед выбором проверьте оборудование.")}
+                  ? pick(lang, `Tap a picture to choose. Check the setup at ${gymName} first.`, `Нажмите на картинку. Сначала проверьте оборудование в зале «${gymName}».`)
+                  : pick(lang, "Tap a picture to choose. No gym is selected, so check the equipment first.", "Нажмите на картинку. Зал не выбран, поэтому сначала проверьте оборудование.")}
               </p>
-              <ul className="trk-options">
+              <ul className="trk-options trk-pictures">
                 {options.map((o) => (
                   <li key={o.id}>
                     <button type="button" disabled={arming} className="trk-option" data-testid="swap-option" data-exercise-id={o.id} onClick={() => {
                       setRemember(false);
                       onPick(planned.slotId, o.id, remember);
                     }}>
+                      <ExercisePanels id={o.id} />
                       <span className="trk-option-name">
                         {o.name}
                         {o.original ? <span className="trk-tag">{pick(lang, "in the plan", "по плану")}</span> : null}
                       </span>
                       {o.fit && <span className="trk-option-meta">{o.fit}</span>}
-                      <span className="trk-option-meta">{[o.equipment, swapAvailability(o.id, inventory, lang), o.muscles].filter(Boolean).join(" · ")}</span>
+                      <span className="trk-option-meta">{[o.equipment, swapAvailability(o.id, inventory, lang)].filter(Boolean).join(" · ")}</span>
                       {o.start ? (
                         <span className="trk-option-start fit-num">
                           {o.known ? pick(lang, "Your target: ", "Ваша цель: ") : pick(lang, "Test first · ", "Сначала проверьте · ")}
@@ -154,7 +147,16 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
               </p>
             </div>
           )}
+          {hint && <p className="fit-note">{hint}</p>}
           <div className="trk-sheet-actions">
+            {onSkip && (
+              <button type="button" disabled={arming} className="fit-button quiet trk-swap-skip" data-testid="swap-skip" onClick={() => {
+                setRemember(false);
+                onSkip(planned.slotId);
+              }}>
+                {pick(lang, "Skip exercise today", "Пропустить упражнение сегодня")}
+              </button>
+            )}
             {!options.length ? (
               <Link prefetch={false} className="fit-button quiet" href={localPath(lang, "/fitness/gyms")}>
                 {pick(lang, "Edit the gym's machines", "Изменить тренажёры зала")}

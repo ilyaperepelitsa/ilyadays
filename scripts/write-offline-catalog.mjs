@@ -59,6 +59,7 @@ const topics = fs.existsSync(scienceDir)
   ? fs.readdirSync(scienceDir).filter((name) => name.endsWith(".en.md")).map((name) => name.slice(0, -6)).sort()
   : [];
 const images = readJson("content/fitness/images.json", {});
+images.exercises = { ...images.exercises, ...readJson("content/fitness/variant-images.json", {}) };
 const fitnessImages = [
   ...Object.values(images.exercises ?? {}).flat(),
   ...Object.values(images.machines ?? {}),

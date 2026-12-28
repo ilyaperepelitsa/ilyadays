@@ -23,6 +23,8 @@ const STYLE_BLOCKS = ["base", "mannequin", "sequence", "sequence-pair", "side", 
 const EQUIPMENT = ["selectorized", "plate-loaded", "cable", "barbell", "dumbbell", "bodyweight", "assisted", "smith", "kettlebell", "band"];
 const MACHINE_EQUIPMENT = new Set(["selectorized", "plate-loaded", "cable", "assisted", "smith"]);
 const IDS = Object.keys(registry.exercises);
+/** App-only additions: pictured like the rest, kept out of the versioned reference catalog. */
+const VARIANTS = readJson("content/fitness/swap-variants.json").map((/** @type {{id: string}} */ e) => e.id);
 const MUSCLE_IDS = new Set(registry.muscles.map((/** @type {{id: string}} */ m) => m.id));
 const GROUP_IDS = registry.groups.map((/** @type {{id: string}} */ g) => g.id);
 /** The owner's A/B/C program: these get a side view and priority 1. */
@@ -211,12 +213,12 @@ describe("art/fitness/manifest.json", () => {
   });
 
   it("covers every exercise, the owner's side views and machines, and the 14 muscle groups", () => {
-    assert.deepEqual(ofKind("sequence").map((e) => e.exercise).sort(), [...IDS].sort());
+    assert.deepEqual(ofKind("sequence").map((e) => e.exercise).sort(), [...IDS, ...VARIANTS].sort());
     const sides = ofKind("side");
     for (const id of OWNER) assert.ok(sides.some((e) => e.exercise === id), `${id}/side`);
     assert.ok(sides.every((e) => e.priority === 1));
     const machines = new Set(ofKind("machine").map((e) => e.exercise));
-    for (const id of machines) assert.ok(IDS.includes(id), `machines/${id} is a registry id`);
+    for (const id of machines) assert.ok(IDS.includes(id) || VARIANTS.includes(id), `machines/${id} is a registry id`);
     for (const id of OWNER) {
       const scene = scenes.exercises[id];
       if (MACHINE_EQUIPMENT.has(scene.eq) || scene.station) assert.ok(machines.has(id), `machines/${id}`);
@@ -237,7 +239,7 @@ describe("art/fitness/manifest.json", () => {
 
   it("draws a symmetric movement (`pair`) with the mirrored pair of arrows and every other sequence with one", () => {
     for (const e of ofKind("sequence")) {
-      const pair = scenes.exercises[e.exercise].pair === true;
+      const pair = (scenes.exercises[e.exercise] ?? readJson("art/fitness/variant-scenes.json").exercises[e.exercise]).pair === true;
       assert.equal(e.prompt.includes("The two mirrored orange arrows"), pair, `${e.key} pair arrows`);
       assert.equal(e.prompt.includes("The single orange arrow"), !pair, `${e.key} single arrow`);
     }
@@ -301,14 +303,16 @@ describe("content/fitness/images.json", () => {
   });
 
   it("is up to date with the pictures on disk (node scripts/fitness-image-index.mjs)", () => {
-    const { index: fresh, stray } = buildImageIndex(root);
+    const { index: fresh, added, stray } = buildImageIndex(root);
     assert.deepEqual(stray, []);
     assert.equal(fs.readFileSync(path.join(root, "content/fitness/images.json"), "utf8"), serializeIndex(fresh));
+    assert.equal(fs.readFileSync(path.join(root, "content/fitness/variant-images.json"), "utf8"), serializeIndex(added));
+    assert.deepEqual(Object.keys(added).sort(), [...VARIANTS].sort(), "every exercise has a picture");
   });
 
   it("points at existing pictures of the right size whose hash is the ?v=", () => {
     const all = [
-      ...Object.values(index.exercises).flat().map((/** @type {any} */ i) => ({ ...i, w: 1200, h: 800 })),
+      ...[...Object.values(index.exercises), ...Object.values(readJson("content/fitness/variant-images.json"))].flat().map((/** @type {any} */ i) => ({ ...i, w: 1200, h: 800 })),
       ...Object.values(index.machines).map((/** @type {any} */ i) => ({ ...i, w: 1200, h: 800 })),
       ...Object.values(index.muscles).map((/** @type {any} */ i) => ({ ...i, w: 800, h: 800 })),
     ];

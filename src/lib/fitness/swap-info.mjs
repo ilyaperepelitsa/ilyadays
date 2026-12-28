@@ -18,6 +18,10 @@ const setups = {
   "back-extension-45": ["45° bench · hip pad and ankle supports", "Скамья 45° · опора под бёдра и упоры для ног"],
   "single-arm-dumbbell-row": ["Dumbbell · hand and knee on a flat bench", "Гантель · кисть и колено на скамье"],
   "single-arm-cable-pulldown": ["High pulley · D-handle and seat with thigh pads, or half-kneeling", "Верхний блок · D-рукоять и сиденье с упорами для бёдер или на одном колене"],
+  "suitcase-carry": ["One dumbbell · standing, hold it at one side or walk", "Одна гантель · стоя, держите сбоку или идите"],
+  "cable-pull-through": ["Low pulley and rope · standing, back to the pulley", "Нижний блок и канат · стоя спиной к блоку"],
+  "dumbbell-rdl": ["Two dumbbells · standing", "Две гантели · стоя"],
+  "cable-crunch": ["High pulley and rope · kneeling", "Верхний блок и канат · на коленях"],
   "side-plank": ["Floor · on one forearm", "Пол · упор на предплечье"],
   "side-lying-external-rotation": ["Light dumbbell · lying on your side", "Лёгкая гантель · лёжа на боку"],
 };
@@ -65,12 +69,16 @@ export function swapFit(from, to, lang) {
       return pick(lang, "Seated extension · check fit and retest the load", "Разгибание сидя · проверьте посадку и подберите вес заново");
     if (to === "prone-chest-lift") return pick(lang, "Partial · small bodyweight lift without machine resistance", "Частичная замена · небольшой подъём без сопротивления тренажёра");
     if (to === "bird-dog") return pick(lang, "Stability only · no resisted extension", "Только стабилизация · без разгибания с нагрузкой");
+    if (to === "suitcase-carry") return pick(lang, "Standing, one dumbbell · the back and side hold you upright", "Стоя, одна гантель · спина и бок держат корпус ровно");
+    if (to === "dumbbell-rdl" || to === "cable-pull-through")
+      return pick(lang, "Standing hinge · the back holds, hips and hamstrings move", "Наклон стоя · спина удерживает, работают таз и задняя поверхность бедра");
     if (to === "back-extension-45" || to === "reverse-hyperextension")
       return pick(lang, "Partial · loads hips, glutes and hamstrings", "Частичная замена · нагрузка на тазобедренные суставы, ягодицы и заднюю поверхность бедра");
   }
   if (["pallof-press", "band-pallof-press"].includes(from)) {
     if (["pallof-press", "band-pallof-press"].includes(to)) return pick(lang, "Standing anti-rotation · resistance changes", "Антиротация стоя · другое сопротивление");
     if (to === "cable-woodchop") return pick(lang, "Different goal · active rotation", "Другая задача · поворот корпуса");
+    if (to === "suitcase-carry") return pick(lang, "Standing, one dumbbell · resist the lean to one side", "Стоя, одна гантель · не давайте корпусу наклониться");
     return pick(lang, "Partial · different trunk stability task", "Частичная замена · другая задача стабилизации");
   }
   if (["face-pull", "band-face-pull"].includes(from)) {

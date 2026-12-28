@@ -241,7 +241,7 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
       {more && editable && !logged ? <div className="trk-more-now" data-testid="more-now" role="group"
         aria-label={pick(lang, `More sets · ${name}`, `Ещё подходы · ${name}`)}>
         <span className="fit-num">{pick(lang, `Set ${more.set} of ${more.total}`, `Подход ${more.set} из ${more.total}`)}
-          {more.reason ? ` · ${t2(lang, more.reason)}. ${pick(lang, "No extra sets suggested.", "Без дополнительных подходов.")}`
+          {more.reason ? ` · ${t2(lang, more.reason)}`
             : more.total >= more.limit ? pick(lang, ` · ${more.limit}+ only with clean form`, ` · ${more.limit}+ только с чистой техникой`) : ""}</span>
         {more.options.length > 0 && <div>{more.options.map((option) => (
           <button key={`${option.slots.length}:${option.count}`} type="button" className="trk-chip fit-num" disabled={arming}

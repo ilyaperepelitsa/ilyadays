@@ -7,8 +7,9 @@
  * Server code, the engine and tests import this; client components import ./catalog-core.mjs (no JSON) instead.
  * Stream 02 may ADD exports here; existing exports keep their signatures.
  */
+import variantImages from "../../../content/fitness/variant-images.json" with { type: "json" };
 import variants from "../../../content/fitness/swap-variants.json" with { type: "json" };
-import { SWAP_LINKS } from "./swap-rules.mjs";
+import { addedLinks } from "./swap-rules.mjs";
 import exercisesData from "../../../content/fitness/exercises.json" with { type: "json" };
 import registry from "../../../content/fitness/registry.json" with { type: "json" };
 import imagesData from "../../../content/fitness/images.json" with { type: "json" };
@@ -56,14 +57,14 @@ function angleAlt(angle, name) {
 }
 
 /** @param {string} id @param {Text2} name @returns {ExerciseImage[]} */
-const imagesOf = (id, name) => (IMAGES.exercises[id] ?? []).map((f) => ({ angle: f.angle, src: mediaUrl(f), alt: angleAlt(f.angle, name) }));
+const imagesOf = (id, name) => (IMAGES.exercises[id] ?? /** @type {any} */ (variantImages)[id] ?? []).map((f) => ({ angle: f.angle, src: mediaUrl(f), alt: angleAlt(f.angle, name) }));
 
 /** Preserve the versioned seed and its ordering. The additional exercises have
  * independent inventory, history and load IDs in the app and offline pages. */
 /** @type {Exercise[]} */
 export const EXERCISES = /** @type {Exercise[]} */ (/** @type {any[]} */ ([...exercisesData, ...variants])).map(e => ({
   ...e, images: imagesOf(e.id, e.name),
-  alternatives: [...(SWAP_LINKS[e.id] ?? []), ...e.alternatives],
+  alternatives: [...addedLinks(e.id), ...e.alternatives],
 }));
 /** @type {MuscleGroup[]} */
 export const MUSCLES = /** @type {any} */ (registry.muscles);

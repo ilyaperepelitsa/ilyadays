@@ -7,6 +7,7 @@ import { EXERCISES, thumbUrl } from "../../src/lib/fitness/catalog.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const images = JSON.parse(fs.readFileSync(path.join(ROOT, "content/fitness/images.json"), "utf8"));
+Object.assign(images.exercises, JSON.parse(fs.readFileSync(path.join(ROOT, "content/fitness/variant-images.json"), "utf8")));
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "art/fitness/thumbs.json"), "utf8"));
 
 /** Width and height of a WebP file (lossy VP8, lossless VP8L or extended VP8X). @param {Buffer} b */

@@ -49,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "art" / "fitness"
 STYLE_MD = ART / "STYLE.md"
 SCENES = ART / "scenes.json"
+VARIANT_SCENES = ART / "variant-scenes.json"  # the same for content/fitness/swap-variants.json
 PRICING = ART / "pricing.json"
 MANIFEST = ART / "manifest.json"
 SPEND = ART / "spend.json"
@@ -56,6 +57,7 @@ PROMPT_LOG = ART / "prompts.json"
 ORIGINALS = ART / "originals"
 RUN_LOCK = ART / ".run.lock"
 EXERCISES = ROOT / "content" / "fitness" / "exercises.json"
+VARIANTS = ROOT / "content" / "fitness" / "swap-variants.json"  # app-only additions, pictured like the rest
 REGISTRY = ROOT / "content" / "fitness" / "registry.json"
 INDEX_SCRIPT = ROOT / "scripts" / "fitness-image-index.mjs"
 MEDIA = "public/media/fitness"
@@ -212,13 +214,17 @@ def load_records():
     else the scenes.json fallback. Returns (records, scenes, registry, source, catalog_sha)."""
     registry = load_json(REGISTRY)
     scenes = load_json(SCENES)
+    scenes["exercises"] |= load_json(VARIANT_SCENES)["exercises"]
     catalog = load_json(EXERCISES, []) if EXERCISES.exists() else []
     rows = {e["id"]: e for e in catalog if isinstance(e, dict) and e.get("id")}
     unknown = sorted(set(rows) - set(registry["exercises"]))
     if unknown:
         print(f"warning: exercises.json ids not in the registry are ignored: {', '.join(unknown)}")
+    variants = {e["id"]: e for e in load_json(VARIANTS, [])}
+    rows |= variants
+    known = registry["exercises"] | {eid: {"pattern": e["pattern"], "class": e["class"]} for eid, e in variants.items()}
     records = []
-    for order, (eid, reg) in enumerate(registry["exercises"].items()):
+    for order, (eid, reg) in enumerate(known.items()):
         sc = scenes["exercises"].get(eid, {})
         row = rows.get(eid, {})
         primary = row.get("primary") or sc.get("primary") or []
@@ -464,7 +470,7 @@ def plan(args):
                       angle="cover"))
     entries.sort(key=lambda e: (e["priority"], KIND_ORDER[e["kind"]], e["rank"], e["key"]))
     manifest = {"generatedAt": now(), "source": source, "catalogSha1": catalog_sha, "styleSha1": style_sha,
-                "scenesSha1": sha(SCENES), "model": model, "quality": quality,
+                "scenesSha1": sha(SCENES), "variantScenesSha1": sha(VARIANT_SCENES), "model": model, "quality": quality,
                 "referenceNote": blocks["reference"], "count": len(entries),
                 "estimatedCost": round(sum(e["cost"] for e in entries), 2), "anchors": ANCHORS, "entries": entries}
     save_json(MANIFEST, manifest)
@@ -727,7 +733,7 @@ def check_manifest(manifest, style_sha, args):
     problems = []
     if manifest.get("styleSha1") != style_sha:
         problems.append("STYLE.md changed since the manifest was written")
-    if manifest.get("scenesSha1") != sha(SCENES):
+    if manifest.get("scenesSha1") != sha(SCENES) or manifest.get("variantScenesSha1") != sha(VARIANT_SCENES):
         problems.append("art/fitness/scenes.json changed since the manifest was written")
     catalog = load_json(EXERCISES, []) if EXERCISES.exists() else []
     if (sha(EXERCISES) if catalog else None) != manifest.get("catalogSha1"):

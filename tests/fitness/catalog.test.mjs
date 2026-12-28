@@ -12,7 +12,7 @@ import {
   groupsOf, isAvailable, isMachine, machineImage, machinesFirst, muscleById, muscleImage, muscleNames, ownerPrimary,
   patternLabel, patternShort, programSlots, repRangeLabel, searchExercises, searchItems,
 } from "../../src/lib/fitness/catalog.mjs";
-import { SWAP_LINKS } from "../../src/lib/fitness/swap-rules.mjs";
+import { SWAP_LINKS, addedLinks } from "../../src/lib/fitness/swap-rules.mjs";
 import { BACK, BODY, FRONT, SHAPE_GROUPS, VIEW_H, VIEW_W, compactCrop } from "../../src/components/fitness/exercises/shapes.mjs";
 import { exerciseHistory } from "../../src/components/fitness/exercises/history.mjs";
 
@@ -48,7 +48,7 @@ describe("catalog data", () => {
   it("changes only images and declared links when joining authored data", () => {
     const authored = [...raw, ...variants];
     EXERCISES.forEach((e, i) => assert.deepEqual({ ...e, images: [] }, {
-      ...authored[i], images: [], alternatives: [...(SWAP_LINKS[e.id] ?? []), ...authored[i].alternatives],
+      ...authored[i], images: [], alternatives: [...addedLinks(e.id), ...authored[i].alternatives],
     }, e.id));
   });
 
@@ -175,8 +175,7 @@ describe("pictures", () => {
       });
       assert.deepEqual(exerciseById(id)?.images, pics, `${id}: EXERCISES carry the same images`);
     }
-    const without = EXERCISES.find((e) => !images.exercises[e.id]);
-    if (without) assert.deepEqual(exerciseImages(without.id), []);
+    for (const e of EXERCISES) assert.ok(exerciseImages(e.id).length, `${e.id} has a picture`);
     assert.deepEqual(exerciseImages("no-such-exercise"), []);
   });
 
