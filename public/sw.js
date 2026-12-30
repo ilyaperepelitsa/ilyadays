@@ -24,8 +24,44 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/_vercel/")) return; // analytics: never cached or answered here
   if (url.pathname === "/api/fitness/version") return; // Always check the network, even with a saved site.
+  if (/^\/media\/.*\.mp4$/.test(url.pathname)) return event.respondWith(video(event, url));
   event.respondWith(serve(event));
 });
+
+/**
+ * Exercise videos. A phone asks for a video in byte ranges, and a range answer cannot be stored: the whole (small)
+ * file is fetched and kept instead, and the asked part is cut from it, so it also plays with no signal.
+ * @param {FetchEvent} event
+ * @param {URL} url
+ */
+async function video(event, url) {
+  const request = event.request;
+  const saved = await openActive();
+  const cache = saved || (await caches.open(RUNTIME));
+  const key = url.pathname + url.search;
+  let whole = (await cache.match(key)) || (saved && (await (await caches.open(RUNTIME)).match(key)));
+  if (!whole) {
+    try {
+      whole = await fetch(key, { credentials: "same-origin" });
+    } catch (error) {
+      whole = await cache.match(url.pathname, { ignoreSearch: true });
+      if (!whole) throw error;
+    }
+    if (whole.status !== 200) return whole;
+    event.waitUntil(cache.put(key, whole.clone()).catch(() => undefined)); // a full phone still plays it
+  }
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
+  if (!range || (!range[1] && !range[2])) return whole;
+  const bytes = await whole.arrayBuffer();
+  const size = bytes.byteLength;
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+  const headers = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes" };
+  if (start > end) return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${size}` } });
+  return new Response(bytes.slice(start, end + 1), {
+    status: 206, headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) },
+  });
+}
 
 /** How long a page may take on a weak connection before the saved copy is shown instead. */
 const PAGE_WAIT_MS = 3500;

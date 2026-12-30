@@ -16,6 +16,7 @@ import imagesData from "../../../content/fitness/images.json" with { type: "json
 import { classLabel, equipmentLabel as coreEquipmentLabel, searchItems } from "./catalog-core.mjs";
 import { isAvailableAt } from "./gyms-core.mjs";
 
+export { exerciseStill, exerciseVideos } from "./videos.mjs";
 export {
   CLASS_NAMES, EQUIPMENT, MACHINE_EQUIPMENT, PATTERNS, classLabel, equipmentShort, facetCounts, filterItems, foldText,
   isMachine, machinesFirst, patternLabel, patternShort, programSlots, repRangeLabel, searchItems,

@@ -13,6 +13,7 @@ import { effectiveAvailability } from "@/lib/fitness/gyms-core.mjs";
 import { linkedItems } from "@/lib/fitness/gym-inventory.mjs";
 import { fmtDate, fmtKg, kgLabel, pick, pluralRu } from "@/lib/fitness/i18n";
 import type { Lang, LoggedSet } from "@/lib/fitness/types";
+import { ExerciseLoop } from "../ExerciseVideo";
 import { exerciseHistory, type HistoryFacts } from "./history.mjs";
 import { useActive, type TemplateDays } from "./useActive";
 
@@ -72,6 +73,7 @@ export function AlternativesList({ lang, exerciseId, items }: { lang: Lang; exer
           return (
             <li key={a.id} data-available={gym ? String(available) : undefined}>
               <Link prefetch={false} href={href(lang, a.id)} className="fx-alt">
+                <ExerciseLoop id={a.id} />
                 <span className="fx-alt-name">{a.name}</span>
                 <span className="fx-alt-meta">
                   {a.fit || a.className} · {a.equipment}

@@ -86,7 +86,7 @@
 .fx-machine { margin-top: 12px; }
 .fx-machine img { max-width: 520px; }
 @media (max-width: 640px) {
-  .fx-figures .fx-figure img {
+  .fx-figures .fit-view:first-child .fit-loop {
     width: calc(100% + 32px); max-width: none; margin-inline: -16px; border-radius: 0; border-inline: 0;
   }
   .fx-section .fx-machine img {
@@ -103,9 +103,14 @@
 .fx-cues li::marker { color: var(--accent); font-weight: 700; }
 .fx-alts { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
 .fx-alt {
-  display: grid; gap: 2px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+  display: grid; grid-template-columns: 104px minmax(0, 1fr); align-content: center; gap: 2px 12px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); color: var(--ink); text-decoration: none;
 }
+.fx-alt > .fit-loop { grid-row: 1 / span 4; width: 104px; border-radius: 9px; }
+.fx-alt > :not(.fit-loop) { grid-column: 2; }
+.fx-credit { font-size: .85rem; color: var(--muted); }
+.fx-credit summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.fx-credit p { margin: 0 0 8px; }
 .fx-alt:hover { border-color: var(--accent); }
 .fx-alt-name { font-weight: 650; }
 .fx-alt-meta { font-size: .84rem; color: var(--muted); }

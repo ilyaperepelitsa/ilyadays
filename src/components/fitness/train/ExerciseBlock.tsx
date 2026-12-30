@@ -13,6 +13,7 @@ import { exerciseById } from "@/lib/fitness/catalog.mjs";
 import {
   exerciseName, holdText, muscleTags, noteHasHold, stepsFor, techniqueOf, type BlockModel, type ExerciseModel, type Row,
 } from "@/lib/fitness/tracker.mjs";
+import { ExerciseViews } from "../ExerciseVideo";
 import { SetRow, type Draft, type MoreNow, type RowActions } from "./SetRow";
 
 export type BlockActions = RowActions & {
@@ -177,13 +178,7 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
         </div>
         {tech ? (
           <div className="trk-tech">
-            {tech.image ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element -- static webp with a ?v= hash, like the rest of the site */}
-                <img src={tech.image.src} alt={t2(lang, tech.image.alt)} width={1200} height={800} loading="lazy" decoding="async" />
-                <p className="trk-tech-note fit-muted">{pick(lang, "Generated illustration — follow the cues.", "Сгенерированная иллюстрация — ориентируйтесь на подсказки.")}</p>
-              </>
-            ) : null}
+            <ExerciseViews id={p.exerciseId} name={name} lang={lang} />
             {tech.cues.en.length ? (
               <ol className="trk-cues">
                 {(lang === "ru" && tech.cues.ru.length ? tech.cues.ru : tech.cues.en).map((c) => <li key={c}>{c}</li>)}

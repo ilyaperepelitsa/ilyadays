@@ -283,7 +283,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   };
 
   /**
-   * "Use this at this gym from now on": the gym page's own preference (preferForSlot: keyed by the slot's exercise, so
+   * A swap stays for the next sessions at this gym (unless "Only today"): the gym page's own preference (preferForSlot: keyed by the slot's exercise, so
    * it survives a 2-/3-/4-day switch). A gym is created and made active when there is none.
    */
   const rememberSwap = (slotId: string, exerciseId: string) => {

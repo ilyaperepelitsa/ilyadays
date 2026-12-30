@@ -113,6 +113,17 @@ main.fit :is(p, li) { text-wrap-style: pretty; }
 .fit-action-icon { flex-shrink:0; }
 .fit-exercise-thumb { display:grid; place-items:center; flex-shrink:0; width:48px; height:48px; overflow:hidden; border-radius:8px; background:var(--surface-2); color:var(--muted); font-size:.75rem; font-weight:600; }
 .fit-exercise-thumb img { display:block; width:100%; height:100%; }
+/* Looping exercise videos (ExerciseVideo.tsx): square, on the same light ground as their recording. */
+.fit-loop { position:relative; display:block; width:100%; aspect-ratio:1; margin:0; padding:0; overflow:hidden; border:0; border-radius:0; background:#ecede8; }
+.fit-loop video { display:block; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+button.fit-loop { cursor:pointer; touch-action:manipulation; }
+button.fit-loop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+button.fit-loop[data-resting]::after { content:""; position:absolute; right:10px; bottom:10px; width:36px; height:36px; border-radius:50%; background:#18222cd9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23fff' d='M14 11v14l11-7z'/%3E%3C/svg%3E") center/100%; }
+.fit-views { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.fit-view { margin:0; min-width:0; }
+.fit-view:first-child { grid-column:1 / -1; }
+.fit-view .fit-loop { border-radius:12px; }
+.fit-view figcaption { margin-top:3px; font-size:.82rem; color:var(--muted); }
 .fit-goal-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .fit-goal-picker label { display:flex; align-items:start; gap:9px; min-height:66px; padding:12px; border:1px solid var(--line); border-radius:9px; background:var(--surface); cursor:pointer; }
 .fit-goal-picker label.is-selected { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:var(--accent-soft); }
@@ -125,7 +136,7 @@ main.fit :is(p, li) { text-wrap-style: pretty; }
 /* The pictures are drawn on white paper: in the dark theme they are dimmed a little so they do not glare. The site
    switches themes by prefers-color-scheme alone (theme.css); there is no data attribute to cover. */
 @media(prefers-color-scheme:dark) {
-  :is(.fit-exercise-thumb, .fx-figure, .fx-thumb, .fx-machine, .trk-tech, .fx-alt, .fit-gym-machine, .fpr-slot-figure) img { filter:brightness(.82) saturate(.9); }
+  :is(.fit-exercise-thumb, .fx-figure, .fx-thumb, .fx-machine, .trk-tech, .fx-alt, .fit-gym-machine, .fpr-slot-figure) img, .fit-loop video { filter:brightness(.82) saturate(.9); }
 }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 

@@ -1587,13 +1587,14 @@ def test_workout_and_exercise_images_span_full_width_on_mobile(small_phone, base
     for slot in ("A1", "A3"):
         c = card(page, slot)
         c.get_by_role("button", name="Technique").tap()
-        img = c.locator(".trk-tech img").first
+        expect(c.locator(".trk-tech video")).to_have_count(3)
+        img = c.locator(".trk-tech video").first
         expect(img).to_be_visible()
         box = img.bounding_box()
         assert abs(box["x"]) <= 1 and abs(box["width"] - vw) <= 1, (slot, box, vw)
     no_horizontal_scroll(page)
     page.goto(base_url + "/fitness/exercises/machine-chest-press")
-    for selector in (".fx-figures .fx-figure img", ".fx-section .fx-machine img"):
+    for selector in (".fx-figures video", ".fx-section .fx-machine img"):
         img = page.locator(selector).first
         expect(img).to_be_visible()
         box = img.bounding_box()
@@ -1602,17 +1603,17 @@ def test_workout_and_exercise_images_span_full_width_on_mobile(small_phone, base
     page.goto(base_url + "/fitness/program")
     expect(tid(page, "program-summary")).to_have_attribute("data-editable", "true")
     tid(page, "slot-edit").first.tap()
-    slot_img = page.locator(".fpr-slot-figure img").first
+    slot_img = page.locator(".fpr-slot-body video").first
     expect(slot_img).to_be_visible()
     box = slot_img.bounding_box()
     left, right = box["x"], vw - (box["x"] + box["width"])
     assert left >= 20 and right >= 20 and abs(left - right) <= 3, ("program-slot-inset", box, vw)
-    assert abs(box["width"] / box["height"] - 1.5) <= 0.05, ("program-slot-ratio", box)
+    assert abs(box["width"] / box["height"] - 1) <= 0.05, ("program-slot-ratio", box)
     no_horizontal_scroll(page)
     probe.assert_clean()
 
 
-def test_program_swap_sheet_near_fullscreen_and_centered_image_on_mobile(small_phone, base_url):
+def test_program_swap_sheet_near_fullscreen_with_moving_options_on_mobile(small_phone, base_url):
     page, probe = small_phone
     missing_tables(page)
     page.goto(base_url + "/fitness/program")
@@ -1630,16 +1631,11 @@ def test_program_swap_sheet_near_fullscreen_and_centered_image_on_mobile(small_p
 
     selected = tid(sheet, "slot-swap-selected")
     expect(selected).to_be_visible()
-    alt_img = selected.locator(".fpr-slot-figure img")
-    expect(alt_img).to_be_visible()
-    alt_box = alt_img.bounding_box()
-    left, right = alt_box["x"], vw - (alt_box["x"] + alt_box["width"])
-    assert left >= 20 and right >= 20 and abs(left - right) <= 3, ("swap-alt-inset", alt_box, vw)
-    assert abs(alt_box["width"] / alt_box["height"] - 1.5) <= 0.05, ("swap-alt-ratio", alt_box)
-    assert alt_box["y"] + alt_box["height"] <= vh, ("swap-alt-visible-at-once", alt_box, vh)
-
     options = tid(sheet, "slot-swap-option")
     assert options.count() >= 2
+    assert options.count() == sheet.locator("[data-testid='slot-swap-option'] video").count()
+    box = options.first.bounding_box()
+    assert box["y"] + box["width"] <= vh, ("first video visible at once", box, vh)
     second_id = options.nth(1).get_attribute("data-exercise-id")
     options.nth(1).tap()
     expect(selected).to_have_attribute("data-exercise-id", second_id)
@@ -1683,7 +1679,8 @@ def test_lumbar_swaps_are_explicit_and_survive_session_reload(phone, fake_backen
     expect(dual).to_contain_text("unverified")
     expect(page.locator("[data-testid='swap-option'][data-exercise-id='bird-dog']")).to_contain_text("hands and knees")
     expect(page.locator("[data-testid='swap-option'][data-exercise-id='prone-chest-lift']")).to_contain_text("Partial")
-    expect(page.locator(".trk-remember input")).not_to_be_checked()
+    expect(tid(page, "swap-today")).not_to_be_checked()
+    tid(page, "swap-today").check()
     expect(tid(page, "swap-skip")).to_be_enabled()
     assert dual.bounding_box()["height"] >= 44
     no_horizontal_scroll(page)
@@ -1723,4 +1720,56 @@ def test_ru_practical_swap_preview_keeps_saved_program(small_phone, base_url):
     expect(tid(page, "program-save").first).to_be_enabled()
     assert {table: stored(page, table) for table in before} == before
     no_horizontal_scroll(page)
+    probe.assert_clean()
+
+
+def test_a_swap_stays_for_the_next_sessions_and_only_today_does_not(phone, base_url):
+    page, probe = phone
+    missing_tables(page)
+
+    def start_a():
+        page.goto(base_url + "/fitness/train")
+        page.locator("[data-testid='day-pick'][data-value='A']").tap()
+        return start_session(page)
+
+    def swap(today):
+        session_id = start_a()
+        page.wait_for_timeout(800)
+        target = card(page, "A3")
+        used = target.get_attribute("data-exercise-id")
+        tid(target, "swap-open").tap()
+        options = tid(page, "swap-option")
+        expect(options.first).to_be_visible()
+        # every option moves: its own video, playing while it is on screen
+        assert options.count() == page.locator("[data-testid='swap-option'] video").count()
+        if page.evaluate("document.createElement('video').canPlayType('video/mp4; codecs=\"avc1.640020\"')"):  # not in bare Chromium
+            page.wait_for_function("() => { const v = document.querySelector(\"[data-testid='swap-option'] video\"); return !v.paused && v.currentTime > 0; }")
+        if today:
+            tid(page, "swap-today").check()
+        page.wait_for_timeout(800)
+        choice = next(i for i in (o.get_attribute("data-exercise-id") for o in options.all()) if i not in (used, "pec-deck"))
+        page.locator(f"[data-testid='swap-option'][data-exercise-id='{choice}']").tap()
+        expect(target).to_have_attribute("data-exercise-id", choice)
+        page.wait_for_timeout(800)
+        log_current(page)
+        end_session(page, session_id)
+        tid(page, "summary-done").tap()
+        expect(tid(page, "session-summary")).to_have_count(0)
+        return used, choice
+
+    planned, kept = swap(today=False)
+    assert planned == "pec-deck"
+    used, tried = swap(today=True)
+    assert used == kept, "the next session starts with the chosen exercise"
+    assert tried != kept
+    start_a()
+    expect(card(page, "A3")).to_have_attribute("data-exercise-id", kept)
+    # the plan itself is not rewritten, and choosing the planned exercise brings it back for good
+    expect(card(page, "A3")).to_have_attribute("data-slot-exercise-id", "pec-deck")
+    page.wait_for_timeout(800)
+    tid(card(page, "A3"), "swap-open").tap()
+    page.wait_for_timeout(800)
+    page.locator("[data-testid='swap-option'][data-exercise-id='pec-deck']").tap()
+    expect(card(page, "A3")).to_have_attribute("data-exercise-id", "pec-deck")
+    assert all(not gym["preferred"] for gym in stored(page, "gyms").values())
     probe.assert_clean()

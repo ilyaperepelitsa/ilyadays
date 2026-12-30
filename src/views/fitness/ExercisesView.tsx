@@ -3,7 +3,7 @@
 import { type Lang } from "@/lib/i18n";
 import { GOAL_IDS, GOAL_MODES } from "@/lib/fitness/templates.mjs";
 import { pick, t2 } from "@/lib/fitness/i18n";
-import { EXERCISES, GROUPS, OWNER_TEMPLATE, groupsOf, muscleNames, thumbUrl } from "@/lib/fitness/catalog.mjs";
+import { EXERCISES, GROUPS, OWNER_TEMPLATE, groupsOf, exerciseStill, muscleNames } from "@/lib/fitness/catalog.mjs";
 import { FitnessNav, FitnessShell } from "@/components/fitness/Shell";
 import { ExercisesBrowser, type BrowserGroup, type BrowserItem } from "@/components/fitness/exercises/ExercisesBrowser";
 import type { TemplateDays } from "@/components/fitness/exercises/useActive";
@@ -21,7 +21,7 @@ export function browserItems(lang: Lang): BrowserItem[] {
     primary: e.primary,
     secondary: e.secondary,
     muscles: e.primary.map((m) => names[m] ?? m).join(", "),
-    image: ((src) => (src ? thumbUrl(src) : null))(e.images?.find((i) => i.angle === "sequence")?.src ?? e.images?.[0]?.src),
+    image: exerciseStill(e.id),
   }));
 }
 

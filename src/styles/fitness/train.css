@@ -166,14 +166,11 @@
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
 .trk-tech { display: grid; gap: 8px; margin: 6px 0 8px; }
-.trk-tech img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 12px; background: var(--surface-2); }
 @media (max-width: 640px) {
-  .trk-tech img {
-    width: calc(100% + 66px); max-width: none; margin-inline: -33px; border-radius: 0;
-    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  .trk-tech .fit-view:first-child .fit-loop {
+    width: calc(100% + 66px); margin-inline: -33px; border-radius: 0;
   }
 }
-.trk-tech-note { margin: -4px 0 0; font-size: .85rem; }
 .trk-cues { margin: 0; padding-left: 1.3em; font-size: .95rem; }
 .trk-cues li { margin: 4px 0; }
 .trk-more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--accent); }
@@ -347,6 +344,7 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
   padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
 }
 .trk-sheet-title { margin: 0; font-size: 1.2rem; }
+.trk-sheet-title:focus { outline: none; } /* focused by the sheet itself so screen readers start here */
 .trk-sheet-lede { margin: 0; }
 .trk-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .trk-option {
@@ -361,15 +359,11 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
 .trk-pictures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .trk-pictures > li { display: grid; }
 .trk-pictures .trk-option { align-content: start; gap: 2px; padding: 0 0 10px; overflow: hidden; border-radius: 14px; }
-.trk-pictures .trk-option > :not(.fit-exercise-panels, .fit-exercise-thumb) { margin-inline: 10px; }
-.trk-pictures .trk-option > .fit-exercise-thumb { width: 100%; height: auto; aspect-ratio: 3 / 4; border-radius: 0; }
+.trk-pictures .trk-option > :not(.fit-loop) { margin-inline: 10px; }
 .trk-pictures .trk-option-name { font-size: .95rem; line-height: 1.25; }
 .trk-pictures .trk-option-meta { font-size: .78rem; line-height: 1.35; }
 .trk-pictures .trk-option-start { font-size: .82rem; line-height: 1.35; }
-.fit-exercise-panels { display: block; width: 100%; aspect-ratio: 3 / 4; margin-bottom: 8px; overflow: hidden; background: #faf6ef; }
-.fit-exercise-panels img { display: block; width: 200%; max-width: none; height: 100%; object-fit: cover; animation: fit-panels 2.8s step-end infinite; }
-@keyframes fit-panels { 50% { transform: translateX(-50.4%); } }
-@media (prefers-reduced-motion: reduce) { .fit-exercise-panels img { animation: none; } }
+.trk-pictures .fit-loop { margin-bottom: 8px; }
 @media (min-width: 560px) { .trk-pictures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .trk-remember { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .trk-remember input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
@@ -464,7 +458,7 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
 }
 @media (max-width:359px) {
   .trk-card, .trk-superset { padding-inline:10px; }
-  .trk-tech img { width:calc(100% + 54px); margin-inline:-27px; }
+  .trk-tech .fit-view:first-child .fit-loop { width:calc(100% + 54px); margin-inline:-27px; }
   .trk-card-head .trk-act { padding-inline:3px; font-size:.78rem; }
   .trk-steppers { gap:6px; grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr)); }
   .trk-steppers .fit-stepper-row { grid-template-columns:44px minmax(0,1fr) 44px; }

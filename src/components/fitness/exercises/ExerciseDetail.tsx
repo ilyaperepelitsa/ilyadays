@@ -9,11 +9,12 @@ import { localPath } from "@/lib/i18n";
 import type { Exercise, Lang, SetPrescription } from "@/lib/fitness/types";
 import { fmtKg, kgLabel, pick, t2 } from "@/lib/fitness/i18n";
 import {
-  OWNER_TEMPLATE, equipmentLabel, exerciseById, exerciseClassLabel, groupsOf, machineImage, muscleNames, patternLabel, repRangeLabel,
+  OWNER_TEMPLATE, equipmentLabel, exerciseById, exerciseClassLabel, exerciseVideos, groupsOf, machineImage, muscleNames, patternLabel, repRangeLabel,
 } from "@/lib/fitness/catalog.mjs";
 import { lumbarHint, swapFit, swapSetup } from "@/lib/fitness/swap-info.mjs";
 import { startingLoad, warmupRamp } from "@/lib/fitness/progression.mjs";
 import { RULES, WARMUP } from "@/lib/fitness/templates.mjs";
+import { ExerciseViews } from "../ExerciseVideo";
 import { SourceText } from "../program/SourceText";
 import { MuscleMap } from "./MuscleMap";
 import { AlternativesList, ExerciseHistory, ProgramStatus, type AltItem } from "./ExerciseLive";
@@ -31,12 +32,6 @@ const BACK_LOAD: Record<string, [string, string]> = {
   moderate: ["Moderate", "Умеренная"],
   high: ["High", "Высокая"],
 };
-
-function caption(lang: Lang, angle: string) {
-  if (angle === "sequence") return pick(lang, "Start → end: the arrow shows the working path.", "Начало → конец: стрелка показывает рабочую траекторию.");
-  if (angle === "side") return pick(lang, "Side view at the hardest point of the rep.", "Вид сбоку в самой тяжёлой точке повтора.");
-  return angle;
-}
 
 function WarmupExample({ lang, ex }: { lang: Lang; ex: Exercise }) {
   const bodyweightKg = RULES.bodyweightRefKg;
@@ -98,7 +93,7 @@ function WarmupExample({ lang, ex }: { lang: Lang; ex: Exercise }) {
 
 export function ExerciseDetail({ lang, ex }: { lang: Lang; ex: Exercise }) {
   const names = muscleNames(lang);
-  const images = ex.images ?? [];
+  const videos = exerciseVideos(ex.id).length > 0;
   const machine = machineImage(ex.id);
   const unit = ex.repUnit ?? "reps";
   const alternatives: AltItem[] = ex.alternatives
@@ -144,16 +139,22 @@ export function ExerciseDetail({ lang, ex }: { lang: Lang; ex: Exercise }) {
 
       <div className="fx-columns">
         <div className="fx-col">
-          {images.length ? (
-            <section className="fx-figures" aria-label={pick(lang, "Technique pictures", "Схемы техники")}>
-              {images.map((img, i) => (
-                <figure key={img.angle} className="fx-figure">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static webp with a ?v= hash */}
-                  <img src={img.src} alt={t2(lang, img.alt)} width={1200} height={800} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" />
-                  <figcaption>{caption(lang, img.angle)}</figcaption>
-                </figure>
-              ))}
-              <p className="fx-small fit-muted">{pick(lang, "Generated illustration — follow the cues.", "Сгенерированная иллюстрация — ориентируйтесь на подсказки.")}</p>
+          {videos ? (
+            <section className="fx-figures" aria-label={pick(lang, "Technique videos", "Видео техники")}>
+              <ExerciseViews id={ex.id} name={t2(lang, ex.name)} lang={lang} />
+              <p className="fx-small fit-muted">{pick(lang, "3D animation of one repetition. Bright muscles work hardest. Follow the cues for technique.", "3D-анимация одного повторения. Чем ярче мышца, тем сильнее она работает. По технике следуйте подсказкам.")}</p>
+              <details className="fx-credit">
+                <summary>{pick(lang, "About these animations", "Об анимациях")}</summary>
+                <p>
+                  BodyParts3D, (c) The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC Attribution-Share Alike 2.1 Japan</a>.{" "}
+                  {pick(lang, "Simplified, fitted to the figure, rigged and animated; the videos are shared under the same licence. Figure adapted from ", "Упрощено, подогнано под фигуру и анимировано; видео распространяются по той же лицензии. Фигура: ")}
+                  <a href="https://github.com/makehumancommunity/makehuman">MakeHuman</a> (CC0).{" "}
+                  {pick(lang, "Muscle effort is an estimate made with ", "Работа мышц — оценка по модели ")}
+                  <a href="https://github.com/MyoHub/myo_sim">MyoFullBody</a> (© MyoHub authors, Apache 2.0){" "}
+                  {pick(lang, "and shoulder data from Seth et al. (2019), ", "и данным о плече Seth et al. (2019), ")}
+                  <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+                </p>
+              </details>
             </section>
           ) : (
             map
@@ -191,7 +192,7 @@ export function ExerciseDetail({ lang, ex }: { lang: Lang; ex: Exercise }) {
         </div>
 
         <div className="fx-col">
-          {images.length ? map : null}
+          {videos ? map : null}
 
           <section className="fit-card fx-section" aria-labelledby="fx-alternatives">
             <h2 id="fx-alternatives">{pick(lang, "Alternatives", "Замены")}</h2>

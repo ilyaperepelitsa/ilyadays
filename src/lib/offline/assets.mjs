@@ -1,6 +1,6 @@
-/** Pull same-origin picture, script, and stylesheet URLs out of a page or a CSS file. */
+/** Pull same-origin picture, video, script, and stylesheet URLs out of a page or a CSS file. */
 
-const ATTR = /\b(?:src|href)=["']([^"']+)["']/gi;
+const ATTR = /\b(?:src|href|poster)=["']([^"']+)["']/gi;
 const SRCSET = /\bsrcset=["']([^"']+)["']/gi;
 const CSS_URL = /url\(\s*['"]?([^'")\s]+)['"]?\s*\)/g;
 const NEXT_CHUNK = /\/_next\/static\/[A-Za-z0-9_./-]+/g;

@@ -20,6 +20,7 @@ import { prescriptionText, rangeLabels, restText, targetText, unitOfExercise } f
 import { Stepper } from "../train/Stepper";
 import { Sheet } from "../train/Sheet";
 import { ExerciseThumbnail } from "../ExerciseThumbnail";
+import { ExerciseLoop, ExerciseViews } from "../ExerciseVideo";
 import { ActionIcon } from "../ActionIcon";
 
 export type Edit = (fn: (program: Program, at: string) => Program) => void;
@@ -77,7 +78,6 @@ export function SlotRow({
   const [swapping, setSwapping] = useState(false);
   const [selectedAltId, setSelectedAltId] = useState<string | null>(null);
   const exercise = exerciseById(slot.exerciseId);
-  const previewImage = exercise?.images?.find((i) => i.angle === "sequence") ?? exercise?.images?.[0];
   const unit = unitOfExercise(exercise);
   const b = slotBounds(program.goal, unit);
   const used = planned && planned.exerciseId !== slot.exerciseId ? exerciseById(planned.exerciseId) : undefined;
@@ -100,7 +100,6 @@ export function SlotRow({
     ? (candidates.some((c) => c.id === selectedAltId) ? selectedAltId : (candidates[0]?.id ?? null))
     : null;
   const activeAlt = activeAltId ? exerciseById(activeAltId) : undefined;
-  const activeAltImage = activeAlt?.images?.find((i) => i.angle === "sequence") ?? activeAlt?.images?.[0];
   const closeSwap = () => {
     setSwapping(false);
     setSelectedAltId(null);
@@ -142,12 +141,7 @@ export function SlotRow({
 
       {open ? (
         <div id={bodyId} className="fpr-slot-body">
-          {previewImage ? (
-            <figure className="fpr-slot-figure">
-              {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static webp with a ?v= hash */}
-              <img src={previewImage.src} alt={t2(lang, previewImage.alt)} width={1200} height={800} loading="lazy" decoding="async" />
-            </figure>
-          ) : null}
+          <ExerciseViews id={slot.exerciseId} name={name(slot.exerciseId, lang)} lang={lang} only="main" />
           {replaced ? (
             <p className="fpr-why">
               {[pick(lang, "Instead of", "Вместо") + " " + name(replaced, lang), swapFit(replaced, slot.exerciseId, lang),
@@ -308,12 +302,6 @@ export function SlotRow({
                           {pick(lang, "Accept swap", "Подтвердить замену")}
                         </button>
                       </div>
-                      {activeAltImage ? (
-                        <figure className="fpr-slot-figure fpr-swap-figure">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static webp with a ?v= hash */}
-                          <img src={activeAltImage.src} alt={t2(lang, activeAltImage.alt)} width={1200} height={800} loading="lazy" decoding="async" />
-                        </figure>
-                      ) : null}
                     </div>
                   ) : null}
 
@@ -332,7 +320,7 @@ export function SlotRow({
                             data-exercise-id={c.id}
                             onClick={() => setSelectedAltId(c.id)}
                           >
-                            <ExerciseThumbnail id={c.id} />
+                            <ExerciseLoop id={c.id} />
                             <span className="fpr-swap-name">{name(c.id, lang)}</span>
                             <span className="fit-muted fpr-small">
                               {summary(c.id)}

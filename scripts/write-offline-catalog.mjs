@@ -74,6 +74,10 @@ for (const image of fitnessImages) {
     if (thumb !== rel && fs.existsSync(path.join(PUBLIC, "media", thumb))) versions.set(`media/${thumb}`, image.v);
   }
 }
+// exercise videos, their first frames and stills share one ?v= per exercise (scripts/fitness-videos.py)
+for (const [id, video] of Object.entries(readJson("content/fitness/videos.json", {}))) {
+  for (const { rel } of files) if (rel.startsWith(`media/fitness/videos/${id}/`)) versions.set(rel, video.v);
+}
 const catalog = buildCatalog(slugs, files, versions, fitnessPages(exerciseIds, topics));
 fs.writeFileSync(path.join(PUBLIC, "offline-catalog.json"), JSON.stringify(catalog));
 

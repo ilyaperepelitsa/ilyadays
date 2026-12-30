@@ -1,7 +1,7 @@
 /**
  * "Machine taken or missing?" — the alternatives this gym has for one slot, with their muscles and the load they
- * would start at (the engine's substitute maths). Every option is a picture that moves between start and end; a tap on
- * it chooses. A toggle remembers the choice for this gym from now on.
+ * would start at (the engine's substitute maths). Every option is its looping video; a tap on it
+ * chooses. The choice stays for the next sessions at this gym unless "Only today" is ticked.
  * You can skip the exercise today even if alternatives are listed. When there are none, the sheet also offers to
  * edit the gym. Stream 04. Test hooks: swap-option (+ data-exercise-id), swap-empty, swap-skip.
  */
@@ -14,7 +14,7 @@ import { floorPriority, lumbarHint, swapAvailability, swapFit, swapSetup } from 
 import { exerciseAllowed } from "@/lib/fitness/plan-preferences.mjs";
 import { EXERCISES, exerciseById } from "@/lib/fitness/catalog.mjs";
 import { inventoryView } from "@/lib/fitness/gyms-core.mjs";
-import { ExercisePanels } from "../ExerciseThumbnail";
+import { ExerciseLoop } from "../ExerciseVideo";
 import { exerciseName, prescriptionText, swapChoices, swapInSession } from "@/lib/fitness/tracker.mjs";
 import { Sheet } from "./Sheet";
 
@@ -41,11 +41,11 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
   onClose: () => void;
 }) {
   const titleId = useId();
-  const [remember, setRemember] = useState(false);
+  const [today, setToday] = useState(false);
   // The sheet stays mounted between uses (so the <dialog> closes properly and focus returns to the Swap button):
-  // "remember" is per use and goes back to off whenever it closes.
+  // "Only today" is per use and goes back to off whenever it closes.
   const close = () => {
-    setRemember(false);
+    setToday(false);
     onClose();
   };
   const choices = useMemo(() => (planned ? swapChoices(planned, ctx.gym) : { options: [], missing: [] }), [planned, ctx.gym]);
@@ -91,17 +91,23 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
             <>
               <p className="fit-muted trk-sheet-lede">
                 {gymName
-                  ? pick(lang, `Tap a picture to choose. Check the setup at ${gymName} first.`, `Нажмите на картинку. Сначала проверьте оборудование в зале «${gymName}».`)
-                  : pick(lang, "Tap a picture to choose. No gym is selected, so check the equipment first.", "Нажмите на картинку. Зал не выбран, поэтому сначала проверьте оборудование.")}
+                  ? pick(lang, `Tap one to switch. It stays your choice at ${gymName} for the next sessions.`, `Нажмите, чтобы заменить. Выбор сохранится в зале «${gymName}» и на следующие тренировки.`)
+                  : pick(lang, "Tap one to switch. It stays your choice for the next sessions. No gym is selected, so check the equipment first.", "Нажмите, чтобы заменить. Выбор сохранится и на следующие тренировки. Зал не выбран, поэтому сначала проверьте оборудование.")}
               </p>
+              <label className="trk-remember">
+                <input type="checkbox" data-testid="swap-today" checked={today} onChange={(e) => setToday(e.target.checked)} />
+                <span>
+                  {pick(lang, "Only today", "Только сегодня")}
+                </span>
+              </label>
               <ul className="trk-options trk-pictures">
                 {options.map((o) => (
                   <li key={o.id}>
                     <button type="button" disabled={arming} className="trk-option" data-testid="swap-option" data-exercise-id={o.id} onClick={() => {
-                      setRemember(false);
-                      onPick(planned.slotId, o.id, remember);
+                      setToday(false);
+                      onPick(planned.slotId, o.id, !today);
                     }}>
-                      <ExercisePanels id={o.id} />
+                      <ExerciseLoop id={o.id} />
                       <span className="trk-option-name">
                         {o.name}
                         {o.original ? <span className="trk-tag">{pick(lang, "in the plan", "по плану")}</span> : null}
@@ -118,14 +124,6 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
                   </li>
                 ))}
               </ul>
-              <label className="trk-remember">
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                <span>
-                  {gymName
-                    ? pick(lang, `Use this at ${gymName} from now on`, `Использовать в зале «${gymName}» и дальше`)
-                    : pick(lang, "Use this at my gym from now on (creates a gym profile)", "Использовать в моём зале и дальше (создаст профиль зала)")}
-                </span>
-              </label>
             </>
           ) : (
             <div className="trk-sheet-lede" data-testid="swap-empty" data-missing={missingNames.length}>
@@ -151,7 +149,7 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
           <div className="trk-sheet-actions">
             {onSkip && (
               <button type="button" disabled={arming} className="fit-button quiet trk-swap-skip" data-testid="swap-skip" onClick={() => {
-                setRemember(false);
+                setToday(false);
                 onSkip(planned.slotId);
               }}>
                 {pick(lang, "Skip exercise today", "Пропустить упражнение сегодня")}
