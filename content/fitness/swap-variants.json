@@ -142,5 +142,170 @@
       "ru": ["Использовать ненадёжную опору или изношенную ленту.", "Отклоняться назад или поднимать плечи.", "Разворачивать плечи через силу или резко отпускать ленту."]
     },
     "sources": ["BodBot, Standing band face pulls with external rotation. https://www.bodbot.com/Exercises/782/Face-Pulls-with-External-Rotation-_-Standing%2C-with-Resistance-Bands"]
+  },
+  {
+    "id": "wide-chest-press",
+    "name": {
+      "en": "Wide chest press",
+      "ru": "Широкий жим от груди в рычажном тренажёре"
+    },
+    "aka": [
+      "Hammer Strength Plate-Loaded Iso-Lateral Wide Chest",
+      "Iso-Lateral Wide Chest",
+      "Wide angle chest press",
+      "Wide-grip chest press machine",
+      "Широкий жим Hammer"
+    ],
+    "equipment": "plate-loaded",
+    "pattern": "horizontal-push",
+    "class": "horizontal-press",
+    "primary": [
+      "pec-sternal"
+    ],
+    "secondary": [
+      "pec-costal",
+      "delt-front",
+      "triceps-lateral"
+    ],
+    "difficulty": 1,
+    "unilateral": false,
+    "supported": true,
+    "lowerBackLoad": "low",
+    "lengthenedBias": true,
+    "increment": 2.5,
+    "repRange": [
+      6,
+      12
+    ],
+    "alternatives": [
+      "plate-loaded-chest-press",
+      "converging-chest-press",
+      "machine-chest-press",
+      "dumbbell-bench-press",
+      "decline-chest-press-machine"
+    ],
+    "setup": {
+      "en": "Set the seat so the handles start level with the middle of your chest. Load the same plates on both arms and log the total of both sides. The levers themselves weigh about 1 kg.",
+      "ru": "Поставьте сиденье так, чтобы рукояти в начале были на уровне середины груди. Повесьте одинаковые диски на оба рычага и записывайте общий вес с двух сторон. Сами рычаги весят около 1 кг."
+    },
+    "cues": {
+      "en": [
+        "Sit tall with your back on the pad, shoulder blades back and down.",
+        "Start wide: hands outside the shoulders, elbows a little below them.",
+        "Press forward and slightly down. The handles come together by themselves.",
+        "Stop just short of locked elbows.",
+        "Return over 2–3 s until you feel a stretch across the chest, no deeper."
+      ],
+      "ru": [
+        "Сядьте прямо, спина на спинке, лопатки сведены и опущены.",
+        "Начинайте широко: кисти шире плеч, локти чуть ниже плеч.",
+        "Жмите вперёд и немного вниз. Рукояти сами сходятся.",
+        "Остановитесь чуть раньше полного выпрямления локтей.",
+        "Возвращайтесь 2–3 секунды до растяжения в груди, не глубже."
+      ]
+    },
+    "mistakes": {
+      "en": [
+        "Letting the plates pull the hands behind the chest.",
+        "Shrugging or rolling the shoulders off the pad.",
+        "Elbows up at shoulder height.",
+        "Different plates on each side."
+      ],
+      "ru": [
+        "Позволять дискам утянуть кисти за линию груди.",
+        "Поднимать плечи или отрывать их от спинки.",
+        "Держать локти на высоте плеч.",
+        "Вешать разный вес на стороны."
+      ]
+    },
+    "startLoad": {
+      "kg": 20,
+      "source": "Total plates (10 kg per arm), as for the plate-loaded chest press; lever ratios vary"
+    },
+    "sources": [
+      "Life Fitness / Hammer Strength, Plate-Loaded Iso-Lateral Wide Chest: upright seat, wide start, converging arms, 0.9 kg starting resistance. https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-wide-chest"
+    ]
+  },
+  {
+    "id": "oblique-crunch-machine",
+    "name": {
+      "en": "Abdominal oblique crunch",
+      "ru": "Косые скручивания в тренажёре"
+    },
+    "aka": [
+      "Hammer Strength Plate-Loaded Abdominal Oblique Crunch",
+      "Abdominal / Oblique Crunch",
+      "Oblique crunch machine",
+      "Swivel-seat crunch machine",
+      "Скручивания на поворотном сиденье"
+    ],
+    "equipment": "plate-loaded",
+    "pattern": "trunk-flexion",
+    "class": "trunk-flexion",
+    "primary": [
+      "obliques",
+      "rectus-abdominis"
+    ],
+    "secondary": [
+      "transverse-abdominis"
+    ],
+    "difficulty": 2,
+    "unilateral": true,
+    "supported": true,
+    "lowerBackLoad": "moderate",
+    "lengthenedBias": false,
+    "increment": 2.5,
+    "repRange": [
+      8,
+      15
+    ],
+    "alternatives": [
+      "machine-crunch",
+      "cable-crunch",
+      "rotary-torso-machine",
+      "cable-woodchop",
+      "bicycle-crunch"
+    ],
+    "setup": {
+      "en": "Turn the swivel seat to one side and make sure it locks. Sit with your back to the pad and hold the handles over your shoulders. Log the plates only. The empty lever already weighs about 11 kg plus a tenth of your body weight.",
+      "ru": "Поверните сиденье в сторону и проверьте, что оно зафиксировано. Сядьте спиной к спинке и возьмитесь за рукояти над плечами. Записывайте только диски. Пустой рычаг уже весит около 11 кг плюс десятая часть вашего веса."
+    },
+    "cues": {
+      "en": [
+        "Breathe out and curl the ribs toward the hip in front of you.",
+        "Round the back. Don't fold at the hips.",
+        "The arms only hold on. The abs do the pulling.",
+        "Pause for a second, then come up over 2–3 s.",
+        "Do all reps on one side, turn the seat and do the other. Count reps per side."
+      ],
+      "ru": [
+        "На выдохе тяните рёбра к бедру, которое перед вами.",
+        "Округляйте спину, не складывайтесь в тазобедренных суставах.",
+        "Руки только держат рукояти, тянет пресс.",
+        "Задержитесь на секунду и поднимайтесь 2–3 секунды.",
+        "Сделайте все повторы на одну сторону, поверните сиденье и сделайте на другую. Считайте повторы на каждую сторону."
+      ]
+    },
+    "mistakes": {
+      "en": [
+        "Pulling the handles down with the arms.",
+        "Twisting further while bent forward.",
+        "Too many plates and a jerk at the start.",
+        "Training through back pain."
+      ],
+      "ru": [
+        "Тянуть рукояти вниз руками.",
+        "Доворачивать корпус в наклоне.",
+        "Слишком много дисков и рывок в начале.",
+        "Тренироваться через боль в спине."
+      ]
+    },
+    "startLoad": {
+      "kg": 5,
+      "source": "The empty lever starts at about 11 kg plus 10 % of body weight (Life Fitness), close to the machine crunch's starting weight"
+    },
+    "sources": [
+      "Life Fitness / Hammer Strength, Plate-Loaded Abdominal Oblique Crunch: swivel seat for straight or rotational crunches, over-shoulder handles, starting resistance. https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-abdominal-oblique-crunch"
+    ]
   }
 ]

@@ -176,3 +176,17 @@ test('unloaded variants never suggest added kilos, even with a gym override or t
     assert.match(next.note.ru, /без дополнительного веса/);
   }
 });
+
+test('the wide press and the oblique crunch can be found, chosen for good, and never replace a machine by themselves', () => {
+  for (const [day, from, to, words] of [['A', 'machine-chest-press', 'wide-chest-press', 'wide angle chest'], ['A', 'machine-crunch', 'oblique-crunch-machine', 'oblique crunch']]) {
+    const slot = upper.days.find(d => d.key === day).slots.find(s => s.exerciseId === from);
+    const planned = atSlot(planSession({ program: upper, dayKey: day, gym, now }), slot.slotId);
+    assert.equal(planned.exerciseId, from);
+    assert.ok(swapChoices(planned, gym).options.includes(to), to);
+    assert.equal(resolveExercise(slot, { ...gym, preferred: { [from]: to } }, undefined, upper), to, 'the choice stays');
+    assert.notEqual(resolveExercise(slot, { ...gym, missing: [from] }, undefined, upper), to, 'only by choice');
+    assert.equal(searchExercises(words, 'en')[0].id, to);
+    const start = initialState(exerciseById(to), { now, repRange: exerciseById(to).repRange, rir: 2, gym });
+    assert.ok(start.workingKg > 0 && start.workingKg <= 20);
+  }
+});

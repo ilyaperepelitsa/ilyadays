@@ -115,6 +115,8 @@
     "rhomboids"
    ],
    "seqNote": "the light-grey band, never orange, runs from the post to both hands as two straight taut lines"
-  }
+  },
+  "wide-chest-press": {"name": "Wide chest press", "eq": "plate-loaded", "camera": "pure side", "machine": "a seated plate-loaded chest press with two separate lever arms that hang from a high pivot in front, a weight plate on each arm, an upright back pad and a seat", "setup": "sitting upright with the back on the pad, hands on angled handles outside the shoulders", "start": "handles beside the chest, elbows bent and wide", "end": "arms almost straight, handles close together in front of the chest", "path": "an arrow from the chest forward and slightly down", "primary": ["pec-sternal"], "secondary": ["pec-costal", "delt-front", "triceps-lateral"], "seqNote": "the picture on the site is taken from the 3D studio, not generated", "station": false},
+  "oblique-crunch-machine": {"name": "Abdominal oblique crunch", "eq": "plate-loaded", "camera": "pure side", "machine": "a plate-loaded crunch machine with a swivel seat, a back pad and one lever with over-shoulder handles, a weight plate on each side of the lever", "setup": "sitting with the hips and knees turned to one side, the back on the pad, hands on the handles over the shoulders", "start": "trunk upright, shoulders facing forward, hips turned", "end": "trunk curled down toward the hip in front, hips still on the seat", "path": "a curved arrow over the shoulders, forward and down", "primary": ["obliques", "rectus-abdominis"], "secondary": ["transverse-abdominis"], "seqNote": "the picture on the site is taken from the 3D studio, not generated", "station": false}
  }
 }

@@ -6,8 +6,12 @@ export const SWAP_LINKS = {
   "lower-back-machine": ["dual-back-extension", "prone-chest-lift"],
   "pallof-press": ["band-pallof-press"],
   "face-pull": ["band-face-pull"],
-  "machine-crunch": ["standing-cable-crunch"],
-  "cable-crunch": ["standing-cable-crunch"],
+  "machine-crunch": ["standing-cable-crunch", "oblique-crunch-machine"],
+  "cable-crunch": ["standing-cable-crunch", "oblique-crunch-machine"],
+  "rotary-torso-machine": ["oblique-crunch-machine"],
+  "machine-chest-press": ["wide-chest-press"],
+  "converging-chest-press": ["wide-chest-press"],
+  "plate-loaded-chest-press": ["wide-chest-press"],
   "hammer-curl": ["rope-hammer-curl"],
 };
 

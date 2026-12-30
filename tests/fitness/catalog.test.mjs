@@ -38,7 +38,7 @@ const baseGym = { id: "g", name: "Test gym", available: [], missing: [], preferr
 describe("catalog data", () => {
   it("keeps every reference id in order followed by exactly the explicit swap variants", () => {
     assert.equal(raw.length, 138);
-    assert.equal(variants.length, 6);
+    assert.equal(variants.length, 8);
     assert.deepEqual(new Set(ids(variants)), new Set(Object.values(SWAP_LINKS).flat()));
     assert.deepEqual(ids(EXERCISES), [...Object.keys(registry.exercises), ...ids(variants)]);
     assert.equal(new Set(ids(EXERCISES)).size, EXERCISES.length);
@@ -245,7 +245,7 @@ describe("alternatives and gyms", () => {
 
   it("drops what the gym is missing and keeps only what a gym with a list has", () => {
     const missing = { ...baseGym, missing: ["converging-chest-press", "push-up"] };
-    assert.deepEqual(alternativesFor("machine-chest-press", missing), ["plate-loaded-chest-press", "dumbbell-bench-press", "smith-bench-press"]);
+    assert.deepEqual(alternativesFor("machine-chest-press", missing), ["wide-chest-press", "plate-loaded-chest-press", "dumbbell-bench-press", "smith-bench-press"]);
     const listed = { ...baseGym, available: ["pec-deck", "dumbbell-bench-press", "machine-chest-press"] };
     assert.deepEqual(alternativesFor("machine-chest-press", listed), ["dumbbell-bench-press"]);
     assert.equal(isAvailable("pec-deck", listed), true);

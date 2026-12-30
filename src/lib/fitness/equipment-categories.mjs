@@ -21,6 +21,7 @@ export const EQUIPMENT_GROUPS = Object.freeze([
     category("chest-press-stack", "Chest press · weight stack", "Жим от груди · с блоком", "machine-chest-press"),
     category("chest-press-plates", "Chest press · plates", "Жим от груди · с дисками", "plate-loaded-chest-press"),
     category("chest-press-converging", "Converging chest press · stack", "Сходящийся жим · с блоком", "converging-chest-press"),
+    category("chest-press-wide", "Wide chest press · plates", "Широкий жим от груди · с дисками", "wide-chest-press"),
     category("incline-press-stack", "Incline press · weight stack", "Наклонный жим · с блоком", "machine-incline-press"),
     category("incline-press-plates", "Incline press · plates", "Наклонный жим · с дисками", "plate-loaded-incline-press"),
     category("decline-press", "Decline chest press · plates", "Жим от груди вниз · с дисками", "decline-chest-press-machine"),
@@ -71,6 +72,7 @@ export const EQUIPMENT_GROUPS = Object.freeze([
   ]),
   group("Core and lower back", "Кор и поясница", [
     category("ab-crunch", "Seated crunch machine", "Скручивание сидя в тренажёре", "machine-crunch"),
+    category("ab-oblique-crunch", "Ab / oblique crunch · swivel seat, plates", "Пресс / косые · поворотное сиденье, диски", "oblique-crunch-machine"),
     category("decline-ab-bench", "Decline sit-up bench with foot pads", "Наклонная скамья для пресса с упорами", "decline-sit-up"),
     category("knee-raise-chair", "Captain’s chair · knee raises", "Упор для подъёма коленей", "captains-chair-knee-raise"),
     category("dual-lumbar", "Ab/back machine · extension mode, back pad and hip or thigh restraint", "Пресс / спина · режим разгибания, валик за спиной и фиксатор таза или бёдер", "dual-back-extension"),

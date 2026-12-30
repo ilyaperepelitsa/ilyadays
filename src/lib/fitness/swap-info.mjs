@@ -89,6 +89,8 @@ export function swapFit(from, to, lang) {
   if (["hammer-curl", "rope-hammer-curl"].includes(from)) return ["hammer-curl", "rope-hammer-curl"].includes(to)
     ? pick(lang, "Neutral grip · retest the load", "Нейтральный хват · подберите вес заново")
     : pick(lang, "Curl with a different grip", "Сгибание с другим хватом");
+  if (to === "wide-chest-press") return pick(lang, "Chest press · wide start, handles come together", "Жим от груди · широкий старт, рукояти сходятся");
+  if (to === "oblique-crunch-machine") return pick(lang, "Crunch with the hips turned · one side at a time", "Скручивание с повёрнутым тазом · по одной стороне");
   if (to === "standing-cable-crunch") return pick(lang, "Trunk flexion · standing without seat support", "Сгибание корпуса · стоя без опоры");
   if (from === "machine-crunch") {
     if (to === "reverse-crunch") return pick(lang, "Bench option · curl the pelvis instead of the upper torso", "Можно на скамье · подкручивание таза вместо подъёма корпуса");
