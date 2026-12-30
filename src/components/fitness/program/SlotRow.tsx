@@ -99,7 +99,6 @@ export function SlotRow({
   const activeAltId = swapping
     ? (candidates.some((c) => c.id === selectedAltId) ? selectedAltId : (candidates[0]?.id ?? null))
     : null;
-  const activeAlt = activeAltId ? exerciseById(activeAltId) : undefined;
   const closeSwap = () => {
     setSwapping(false);
     setSelectedAltId(null);
@@ -280,30 +279,20 @@ export function SlotRow({
 
                 <div className="fpr-swap-sheet-content">
                   {hint && <p className="fit-note">{hint}</p>}
-                  {activeAlt && activeAltId ? (
-                    <div className="fpr-swap-selected" data-testid="slot-swap-selected" data-exercise-id={activeAltId}>
-                      <div className="fpr-swap-selected-head">
-                        <div className="fpr-swap-selected-meta">
-                          <span className="fpr-eyebrow">{pick(lang, "Selected alternative", "Выбранная замена")}</span>
-                          <strong>{name(activeAltId, lang)}</strong>
-                          <span className="fit-muted fpr-small">
-                            {summary(activeAltId)}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          className="fit-button"
-                          data-testid="slot-swap-confirm"
-                          onClick={() => {
-                            onEdit((p, at) => swapSlot(p, day.key, slot.slotId, activeAltId, at));
-                            closeSwap();
-                          }}
-                        >
-                          {pick(lang, "Accept swap", "Подтвердить замену")}
-                        </button>
-                      </div>
+                  <div className="fpr-swap-selected" data-testid="slot-swap-selected" data-exercise-id={activeAltId ?? undefined}>
+                    <div data-testid="slot-swap-current" data-exercise-id={slot.exerciseId}>
+                      <ExerciseLoop key={slot.exerciseId} id={slot.exerciseId} />
+                      <span className="fpr-eyebrow">{pick(lang, "Now", "Сейчас")}</span>
+                      <strong>{name(slot.exerciseId, lang)}</strong>
                     </div>
-                  ) : null}
+                    {activeAltId ? (
+                      <div aria-live="polite">
+                        <ExerciseLoop key={activeAltId} id={activeAltId} />
+                        <span className="fpr-eyebrow">{pick(lang, "New", "Замена")}</span>
+                        <strong>{name(activeAltId, lang)}</strong>
+                      </div>
+                    ) : null}
+                  </div>
 
                   <ul className="fpr-swaps fpr-swap-sheet-list" aria-label={pick(lang, "Replacements", "Замены")}>
                     {candidates.length === 0 ? <li className="fit-muted">{pick(lang, "No alternatives match this plan.", "Нет замен для этой программы.")}</li> : null}
@@ -336,6 +325,19 @@ export function SlotRow({
                   <button type="button" className="fit-button quiet" data-testid="slot-swap-back" onClick={closeSwap}>
                     {pick(lang, "Back", "Назад")}
                   </button>
+                  {activeAltId ? (
+                    <button
+                      type="button"
+                      className="fit-button"
+                      data-testid="slot-swap-confirm"
+                      onClick={() => {
+                        onEdit((p, at) => swapSlot(p, day.key, slot.slotId, activeAltId, at));
+                        closeSwap();
+                      }}
+                    >
+                      {pick(lang, "Accept swap", "Подтвердить замену")}
+                    </button>
+                  ) : null}
                 </div>
               </Sheet>
             </>

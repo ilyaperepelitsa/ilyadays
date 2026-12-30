@@ -1634,11 +1634,16 @@ def test_program_swap_sheet_near_fullscreen_with_moving_options_on_mobile(small_
     options = tid(sheet, "slot-swap-option")
     assert options.count() >= 2
     assert options.count() == sheet.locator("[data-testid='slot-swap-option'] video").count()
-    box = options.first.bounding_box()
-    assert box["y"] + box["width"] <= vh, ("first video visible at once", box, vh)
+    # what is replaced and what is picked both move at the top, whatever is picked
+    expect(tid(sheet, "slot-swap-current")).to_have_attribute("data-exercise-id", original_id)
+    expect(selected.locator("video")).to_have_count(2)
+    assert f"/{original_id}/" in selected.locator("video").first.get_attribute("src")
+    confirm = tid(sheet, "slot-swap-confirm").bounding_box()
+    assert confirm["y"] + confirm["height"] <= vh
     second_id = options.nth(1).get_attribute("data-exercise-id")
     options.nth(1).tap()
     expect(selected).to_have_attribute("data-exercise-id", second_id)
+    assert f"/{second_id}/" in selected.locator("video").nth(1).get_attribute("src")
     expect(options.nth(1)).to_have_attribute("aria-pressed", "true")
 
     tid(sheet, "slot-swap-back").tap()
@@ -1740,6 +1745,8 @@ def test_a_swap_stays_for_the_next_sessions_and_only_today_does_not(phone, base_
         tid(target, "swap-open").tap()
         options = tid(page, "swap-option")
         expect(options.first).to_be_visible()
+        expect(tid(page, "swap-current")).to_have_attribute("data-exercise-id", used)
+        expect(tid(page, "swap-current").locator("video")).to_have_count(1)
         # every option moves: its own video, playing while it is on screen
         assert options.count() == page.locator("[data-testid='swap-option'] video").count()
         if page.evaluate("document.createElement('video').canPlayType('video/mp4; codecs=\"avc1.640020\"')"):  # not in bare Chromium

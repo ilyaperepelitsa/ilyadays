@@ -101,6 +101,13 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
                 </span>
               </label>
               <ul className="trk-options trk-pictures">
+                <li>
+                  <button type="button" disabled={arming} className="trk-option is-current" data-testid="swap-current" data-exercise-id={planned.exerciseId} onClick={close}>
+                    <ExerciseLoop id={planned.exerciseId} />
+                    <span className="trk-option-name">{exerciseName(planned.exerciseId, lang)} <span className="trk-tag">{pick(lang, "now", "сейчас")}</span></span>
+                    <span className="trk-option-meta">{pick(lang, "Keep this one", "Оставить")}</span>
+                  </button>
+                </li>
                 {options.map((o) => (
                   <li key={o.id}>
                     <button type="button" disabled={arming} className="trk-option" data-testid="swap-option" data-exercise-id={o.id} onClick={() => {
