@@ -136,10 +136,10 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   const walk = session.plan?.inclineWalk;
   const walking = Boolean(walk?.startedAt && !walk.endedAt);
   // A reason is advice shown next to the buttons. More sets are always the lifter's choice.
-  const offer = !readOnly && !walking && !ui.walkDraft ? moreSetsDecision(model, plan, dismissed, holds) : null;
+  const offer = !readOnly && !walking && !ui.walkDraft ? moreSetsDecision(model, plan, dismissed) : null;
   // the same choice before the last set: "a few more" decided on set 3 of 6
-  const more = useMemo(() => readOnly ? null : currentSetsChoice({ model, plan, holds, snapshot, now: session.startedAt }),
-    [readOnly, model, plan, holds, snapshot, session.startedAt]);
+  const more = useMemo(() => readOnly ? null : currentSetsChoice({ model, plan, snapshot, now: session.startedAt }),
+    [readOnly, model, plan, snapshot, session.startedAt]);
   const showWalk = () => {
     const el = document.getElementById("incline-walk");
     el?.focus({ preventScroll: true });
@@ -321,7 +321,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     const swapped = exerciseOfSlot(slotId);
     const stale = new Set([...(swapped?.warmups ?? []), ...(swapped?.working ?? [])].map((r) => r.key));
     updateSessionUi(session.id, (u) => ({
-      ...u, swaps: { ...u.swaps, [slotId]: exerciseId }, extra: omit(u.extra ?? {}, slotId),
+      ...u, swaps: { ...u.swaps, [slotId]: exerciseId }, // sets added or removed by hand stay with the slot
     }));
     setDrafts((d) => (Object.keys(d).some((k) => stale.has(k)) ? Object.fromEntries(Object.entries(d).filter(([k]) => !stale.has(k))) : d));
     if (remember) rememberSwap(slotId, exerciseId);
@@ -353,7 +353,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       return;
     }
     // the working sets this screen planned per exercise: fewer logged than planned holds (master plan §16, rule 4)
-    const result = endSession({ snapshot, session, sets: snapshot.sets, program, now: new Date(), plannedSets: plannedCounts(model) });
+    const result = endSession({ snapshot, session, sets: snapshot.sets, program, now: new Date(), plannedSets: plannedCounts(model), progress: model.progress });
     setDrafts(() => ({}));
     setSummary(result.summary);
     store.upsert("sessions", result.session);

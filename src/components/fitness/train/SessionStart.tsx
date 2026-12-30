@@ -74,14 +74,13 @@ export function VisitDuration({ lang, full, visit }: { lang: Lang; full: Planned
       <div className="trk-duration-status" role="status" aria-atomic="true" data-testid="visit-changes">
         <div className="fit-num">
           <b>{setsWord(total, lang)}</b>
-          {extras > 0 && pick(lang, ` (${extras} optional)`, ` (${extras} по желанию)`)}
           {pick(lang, ` · ~${plan.estimatedMinutes} min planned`, ` · по плану ~${plan.estimatedMinutes} мин`)}
         </div>
         <p data-testid="visit-range" className="trk-forecast">
           <strong>{timing.low === timing.high
             ? pick(lang, `Allow roughly ~${timing.low} min`, `Ориентир — ~${timing.low} мин`)
             : pick(lang, `Allow roughly ${timing.low}–${timing.high} min`, `Ориентир — ${timing.low}–${timing.high} мин`)}</strong>
-          {free > 0 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min short`, ` · до цели ~${free} мин`)}</span>}
+          {free > 2 && <span data-testid="visit-free">{pick(lang, ` · ~${free} min short`, ` · до цели ~${free} мин`)}</span>}
           <span>{timing.visits === 0 ? pick(lang, "Based on planned rest and station changes. Too few comparable sets yet.",
             "По плановому отдыху и смене тренажёров. Пока мало сопоставимых подходов.")
             : pick(lang, `Recent visits used — ${timing.visits}. Set intervals include rest. Equipment waits vary.`,
@@ -111,13 +110,13 @@ export function VisitDuration({ lang, full, visit }: { lang: Lang; full: Planned
               </div>
             ))}
             {target > 60 && !extras && (
-              <p>{pick(lang, "No extra sets fit the remaining time and training limits.", "С учётом времени и ограничений дополнительные подходы не предложены.")}</p>
+              <p>{pick(lang, "No more sets fit the remaining time and training limits.", "С учётом времени и ограничений больше подходов не помещается.")}</p>
             )}
           </>
         )}
         {extras > 0 && (
-          <p>{pick(lang, "Skip extra sets if form slips or you can’t keep the planned reps in reserve.",
-            "Если не удаётся сохранить технику или запас повторений, пропустите дополнительные подходы.")}</p>
+          <p>{pick(lang, "If you miss the target reps on an exercise, its remaining added sets drop off.",
+            "Если в упражнении не выходит цель по повторам, оставшиеся добавленные подходы снимаются.")}</p>
         )}
       </div>
       {target === 60 && omitted.length > 0 && (

@@ -215,7 +215,7 @@ export function SetRow({ lang, row, exercise, label, steps, current, arming = fa
       {current && editable && !logged ? <div className="trk-log-actions">
         {row.added ? (
           <button type="button" className="fit-button quiet" data-testid="remove-set"
-            aria-label={pick(lang, `Remove extra set · ${name}`, `Убрать дополнительный подход · ${name}`)}
+            aria-label={pick(lang, `Remove set · ${name}`, `Убрать подход · ${name}`)}
             onClick={() => actions.removeAdded(row.slotId)} disabled={arming}>
             {pick(lang, "Remove set", "Убрать подход")}
           </button>

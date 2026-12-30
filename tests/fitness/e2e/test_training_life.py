@@ -148,12 +148,12 @@ def test_every_button_of_a_session(phone, base_url):
     expect(act(third, 2)).to_have_attribute("aria-pressed", "true")
     act(third, 2).tap()
     expect(act(third, 2)).to_have_attribute("aria-pressed", "false")
-    # the visit may already carry optional sets: "+ Set" adds exactly one more
+    # the visit may already carry added sets: "+ Set" adds exactly one more
     extra = second.locator("[data-testid='set-row'][data-kind='backoff']")
-    optional = extra.count()
+    planned = extra.count()
     page.wait_for_timeout(800)  # Skip shields its spot from a double tap
     act(second, 3).tap()
-    expect(extra).to_have_count(optional + 1)
+    expect(extra).to_have_count(planned + 1)
     # out of order, and undone
     row = second.locator("[data-testid='set-row'][data-kind='working']").last
     tid(row, "set-row-done").tap()

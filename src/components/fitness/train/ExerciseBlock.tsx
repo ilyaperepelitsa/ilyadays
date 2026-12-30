@@ -62,7 +62,7 @@ export function ExerciseBlock({ lang, block, view, actions }: { lang: Lang; bloc
 }
 
 function rowLabel(lang: Lang, row: Row, slotId: string, inSuperset: boolean, warmIndex: number) {
-  const base = row.history ? "·" : row.kind === "warmup" ? `${pick(lang, "W", "Р")}${warmIndex + 1}` : row.added ? "+" : String(row.round + 1);
+  const base = row.history ? "·" : row.kind === "warmup" ? `${pick(lang, "W", "Р")}${warmIndex + 1}` : String(row.round + 1);
   return inSuperset && !row.history ? `${slotId}·${base}` : base;
 }
 

@@ -44,8 +44,8 @@ export function EndSheet({ lang, open, done, total, skipped, minutes, hasWalk, w
           ? pick(lang, "No working set is logged yet. Discarding keeps the plan as it is; the rotation does not move on.", "Ещё не записано ни одного рабочего подхода. План не изменится, и очередь дней не сдвинется.")
           : pick(
               lang,
-              `${done} of ${total} working sets · ${minutes} min of strength.${left ? " Only logged sets count. Extra sets are optional." : ""}`,
-              `${done} из ${total} рабочих подходов · силовая ${minutes} мин.${left ? " Учитываются только записанные подходы. Дополнительные подходы можно не делать." : ""}`,
+              `${done} of ${total} working sets · ${minutes} min of strength.${left ? ` ${left} not done. Only logged sets count.` : ""}`,
+              `${done} из ${total} рабочих подходов · силовая ${minutes} мин.${left ? ` Не сделано: ${left}. Учитываются только записанные подходы.` : ""}`,
             )}
       </p>
       {skipped.length > 0 && <p data-testid="end-skips">{pick(lang, "Skipped", "Пропущено")} · {skipped.join(", ")}</p>}
