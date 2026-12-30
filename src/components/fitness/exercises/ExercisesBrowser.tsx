@@ -1,8 +1,8 @@
 "use client";
 /**
  * Exercise catalog list (stream 02, plans/fitness/02-exercise-catalog-and-alternatives.md): search, faceted filter
- * chips (muscle group, equipment, movement), "machines first", "my program only", and cards with the technique
- * picture (or a compact muscle map), program slots and gym availability. The server view passes trimmed rows, so the
+ * chips (muscle group, equipment, movement), "machines first", "my program only", and cards with the looping
+ * video (or a compact muscle map), program slots and gym availability. The server view passes trimmed rows, so the
  * 576 KB catalog never reaches the browser. Filters live in the URL (?q=&group=&eq=&pattern=&mf=0&mine=1): a shared
  * link opens filtered, and Back from an exercise returns to the same list.
  */
@@ -14,6 +14,7 @@ import { pick, pluralRu, t2 } from "@/lib/fitness/i18n";
 import {
   EQUIPMENT, PATTERNS, equipmentShort, facetCounts, filterItems, machinesFirst, patternShort, searchItems,
 } from "@/lib/fitness/catalog-core.mjs";
+import { ExerciseCardLoop } from "../ExerciseVideo";
 import { SelectionGroup } from "../SelectionGroup";
 import { GOAL_IDS } from "@/lib/fitness/goal-ids.mjs";
 import { profileSelectionQuery, selectionIds } from "@/lib/fitness/selection-query.mjs";
@@ -201,8 +202,7 @@ export function ExercisesBrowser({ lang, items, groups, goals, template }: { lan
               <Link prefetch={false} href={localPath(lang, `/fitness/exercises/${item.id}`)} className="fx-card" data-testid="exercise-tile" data-exercise-id={item.id}>
                 <span className="fx-thumb">
                   {item.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- pre-sized static webp with a ?v= hash
-                    <img src={item.image} alt="" width={360} height={360} loading="lazy" decoding="async" />
+                    <ExerciseCardLoop id={item.id} still={item.image} />
                   ) : (
                     <MuscleMap compact primary={item.primary} secondary={item.secondary} lang={lang} />
                   )}

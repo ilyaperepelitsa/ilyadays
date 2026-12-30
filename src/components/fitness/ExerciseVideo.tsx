@@ -54,6 +54,39 @@ export function ExerciseLoop({ id }: { id: string }) {
   </span>;
 }
 
+function CardVideo({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
+  useLoop(ref, false);
+  return <video ref={ref} src={src} data-started={started || undefined} onPlaying={() => setStarted(true)} width={640} height={640} muted loop playsInline preload="none" disableRemotePlayback tabIndex={-1} />;
+}
+
+/** For a list of every exercise: the still picture, and over it the main view moving. The video exists only near the
+ * screen, so a page of 144 loads and decodes a handful, and the page itself (kept for the gym) names no videos. */
+export function ExerciseCardLoop({ id, still }: { id: string; still: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box || lessMotion()) return;
+    let wait = 0;
+    const watch = new IntersectionObserver((entries) => {
+      window.clearTimeout(wait);
+      // a card that only flies past in a fast scroll loads nothing
+      if (entries[entries.length - 1].isIntersecting) wait = window.setTimeout(() => setNear(true), 200);
+      else setNear(false);
+    }, { rootMargin: "80px 0px" });
+    watch.observe(box);
+    return () => { window.clearTimeout(wait); watch.disconnect(); };
+  }, []);
+  const video = exerciseVideos(id)[0];
+  return <span ref={ref} className="fit-loop is-card" aria-hidden="true">
+    {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static webp with a ?v= hash */}
+    <img src={still} alt="" width={360} height={360} loading="lazy" decoding="async" />
+    {near && video ? <CardVideo src={video.src} /> : null}
+  </span>;
+}
+
 type View = ReturnType<typeof exerciseVideos>[number];
 
 /** One view with its name. A tap pauses it or starts it again. */

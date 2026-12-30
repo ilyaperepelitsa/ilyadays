@@ -173,3 +173,18 @@ def test_fitness_navigation_adapts_without_duplicate_or_unreachable_links(deskto
     expect(summary).to_be_focused()
     no_horizontal_scroll(page)
     probe.assert_clean()
+
+
+def test_exercise_list_moves_only_what_is_on_screen(phone, base_url):
+    page, probe = phone
+    page.goto(base_url + "/fitness/exercises")
+    assert ".mp4" not in page.request.get(base_url + "/fitness/exercises").text(), "the page kept for the gym names no videos"
+    tiles = page.locator("[data-testid='exercise-tile']")
+    tiles.first.scroll_into_view_if_needed()
+    expect(tiles.first.locator("video")).to_have_count(1)
+    assert tiles.first.locator(".fx-thumb").bounding_box()["width"] == 144
+    assert 1 <= page.locator(".fx-list video").count() <= 8
+    tiles.nth(60).scroll_into_view_if_needed()
+    expect(tiles.nth(60).locator("video")).to_have_count(1)
+    expect(tiles.first.locator("video")).to_have_count(0)
+    probe.assert_clean()
