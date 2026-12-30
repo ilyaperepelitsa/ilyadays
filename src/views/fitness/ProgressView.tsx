@@ -27,6 +27,7 @@ function progressCatalog(): ProgressCatalog {
     const pattern = ex?.pattern ?? registryExercises[id]?.pattern;
     out[id] = {
       name: ex?.name ?? { en: humanize(id), ru: humanize(id) },
+      ...(ex?.aka?.length ? { aka: ex.aka } : {}),
       groups: groupWeights(id),
       unit: ex?.repUnit ?? unitHints.get(id) ?? "reps",
       ...(ex?.equipment ? { equipment: ex.equipment } : {}),

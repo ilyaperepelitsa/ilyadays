@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deleteWorkout, historyRows } from '../../src/lib/fitness/workout-history.mjs';
+import { deleteWorkout, historyRows, isLate, isRunning, logLater } from '../../src/lib/fitness/workout-history.mjs';
 import { dayKey } from '../../src/lib/fitness/analytics.mjs';
 import * as T from '../../src/lib/fitness/tracker.mjs';
 import { applyRemove, applyUpsert, emptySnapshot } from '../../src/lib/fitness/store-core.mjs';
@@ -122,4 +122,23 @@ test('deleting a chain of sessions in any order restores the last surviving base
     }
     assert.deepEqual(snap.adjustments, {});
   }
+});
+
+test('an exercise forgotten in a past workout is written down later without times or new targets', () => {
+  const session = { id: 'past', status: 'finished', startedAt: at, updatedAt: at };
+  let snap = { ...emptySnapshot(), sessions: { past: session }, sets: { a: { id: 'a', sessionId: 'past', exerciseId: 'press', slotId: 'A1', setIndex: 0, kind: 'working', kg: 20, reps: 8, doneAt: '2026-12-15T10:30:00.000Z' } } };
+  const store = { canWrite: () => true, getSnapshot: () => snap, upsert: (table, row) => { snap = applyUpsert(snap, table, row); } };
+  const states = snap.exerciseState;
+  assert.equal(logLater(store, 'past', 'cable-curl', [{ kg: 25, reps: 12 }, { kg: 25, reps: 10 }], later), true);
+  assert.equal(logLater(store, 'past', 'cable-curl', [{ kg: 20, reps: 9 }], later), true);
+  const curls = Object.values(snap.sets).filter(s => s.exerciseId === 'cable-curl').sort((a, b) => a.setIndex - b.setIndex);
+  assert.deepEqual(curls.map(s => [s.setIndex, s.kg, s.reps, isLate(s), dayKey(s.doneAt)]), [[0, 25, 12, true, dayKey(at)], [1, 25, 10, true, dayKey(at)], [2, 20, 9, true, dayKey(at)]]);
+  assert.equal(snap.exerciseState, states);
+  assert.equal(logLater(store, 'past', 'cable-curl', [{ kg: 25, reps: 0 }], later), false);
+  assert.equal(logLater(store, 'gone', 'cable-curl', [{ kg: 25, reps: 5 }], later), false);
+  // a workout nobody ended is over after six hours, whatever its saved status says
+  snap = { ...snap, sessions: { past: { ...session, status: 'active' } } };
+  assert.equal(isRunning(snap.sessions.past, Date.parse(at) + 3_600_000), true);
+  assert.equal(isRunning(snap.sessions.past, Date.parse(later)), false);
+  assert.equal(logLater(store, 'past', 'cable-curl', [{ kg: 25, reps: 5 }], '2026-12-15T11:00:00Z'), false);
 });

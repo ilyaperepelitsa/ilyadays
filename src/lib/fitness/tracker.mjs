@@ -15,6 +15,7 @@ import { calendarDaysBetween, deloadDue, incrementFor, initialState, isAssisted,
 import {
   AUTO_CLOSE_HOURS, DEFAULT_CATALOG, applySession, checkedLoads, fallbackExercise, nextDayKey, plannedMinutes, plannedSeconds, planSession, resolveExercise, sessionStatus, strengthSeconds, summarize, visitExtras,
 } from "./session.mjs";
+import { isLate } from "./workout-history.mjs";
 import { adherence, bodyweightLookup, dailyMean, effectiveLoad, ewma, prs } from "./analytics.mjs";
 
 /** @typedef {import("./types").BodyweightEntry} BodyweightEntry */
@@ -39,8 +40,8 @@ import { adherence, bodyweightLookup, dailyMean, effectiveLoad, ewma, prs } from
 /** @typedef {Date | string | number} TimeLike */
 /**
  * Per-device state of one running session (localStorage in the UI; never synced): today-only swaps, skipped
- * exercises and added sets, by slot id.
- * @typedef {{ swaps?: Record<string, string>, skipped?: Record<string, boolean>, extra?: Record<string, number>, drafts?: Record<string, { kg: number, reps: number, rir: number | null, rirReported?: boolean }> }} SessionUi
+ * exercises and added sets, by slot id. `next`: the slot of an exercise added a moment ago, done next.
+ * @typedef {{ next?: string, swaps?: Record<string, string>, skipped?: Record<string, boolean>, extra?: Record<string, number>, drafts?: Record<string, { kg: number, reps: number, rir: number | null, rirReported?: boolean }> }} SessionUi
  */
 /**
  * One set row on the session screen.
@@ -549,6 +550,62 @@ export function swapInSession(planned, slotId, toExerciseId, states, catalog, ct
   return /** @type {P} */ (Array.isArray(planned) ? out : { ...planned, exercises: out });
 }
 
+/** The latest working set of an exercise in any workout. @param {Snapshot} snapshot @param {string} exerciseId @returns {LoggedSet | null} */
+export function lastWork(snapshot, exerciseId) {
+  /** @type {LoggedSet | null} */
+  let best = null;
+  for (const s of Object.values(snapshot.sets)) {
+    if (s.exerciseId !== exerciseId || s.kind === "warmup" || !(s.reps > 0)) continue;
+    if (!best || timeOf(s.doneAt) > timeOf(best.doneAt)) best = s;
+  }
+  return best;
+}
+
+/**
+ * The running session with one more exercise at the end, for this visit only: three sets from the exercise's own
+ * progression, else from its last logged set, else a first-time start. Its slot ("+1", "+2") is outside the program,
+ * so ending the session progresses the exercise and leaves the plan alone. Null when it cannot be added.
+ * @param {{ snapshot: Snapshot, session: Session, exerciseId: string, now?: TimeLike, catalog?: Catalog }} p
+ * @returns {Session | null}
+ */
+export function addExercise({ snapshot, session, exerciseId, now, catalog }) {
+  const cat = catalog ?? DEFAULT_CATALOG;
+  const exercise = cat.exerciseById(exerciseId);
+  if (!session.plan || session.status !== "active" || !exercise) return null;
+  const { prescription, gym } = session.plan;
+  const taken = new Set([...prescription.exercises, ...setsOfSession(snapshot.sets, session.id)].map((x) => x.slotId));
+  let n = 1;
+  while (taken.has(`+${n}`)) n += 1;
+  const settings = planSettings(snapshot, session.bodyweightKg);
+  const rir = 2;
+  let states = checkedLoads(session.plan.states, prescription.loadChecks);
+  const last = states[exerciseId] ? null : lastWork(snapshot, exerciseId);
+  if (last) {
+    /** @type {[number, number]} */
+    const repRange = [exercise.repRange[0], exercise.repRange[1]];
+    states = { ...states, [exerciseId]: {
+      ...initialState(exercise, { bodyweightKg: settings.bodyweightKg ?? null, now: session.startedAt, repRange, rir, gym }),
+      workingKg: last.kg, targetReps: clamp(last.reps, repRange[0], repRange[1]),
+      note: { en: "Starts from your last logged set.", ru: "Начинаем с вашего последнего записанного подхода." },
+    } };
+  }
+  const [low, high] = states[exerciseId]?.repRange ?? exercise.repRange;
+  /** @type {PlannedExercise} */
+  const base = {
+    slotId: `+${n}`, exerciseId, programExerciseId: exerciseId, added: true, repRange: [low, high],
+    restSec: isCompound(exercise) ? 120 : 75, alternatives: [],
+    sets: Array.from({ length: 3 }, () => ({ kind: /** @type {const} */ ("working"), weightKg: 0, reps: low, rir })),
+  };
+  const planned = {
+    ...limitedRest(convertPlanned(base, exerciseId, states, cat, { gym, settings, now: session.startedAt }), prescription.restLimitSec),
+    alternatives: [...exercise.alternatives],
+  };
+  return {
+    ...session, updatedAt: toIso(now),
+    plan: { ...session.plan, prescription: { ...prescription, exercises: [...prescription.exercises, planned] } },
+  };
+}
+
 /* ------------------------------------------------------------------ rows, blocks, the current set */
 
 /**
@@ -802,10 +859,11 @@ export function sessionModel({ plan, sets, ui }) {
     return { key: b.key, superset: b.superset, exercises, sequence };
   });
   const slots = new Set(plan.exercises.map((p) => p.slotId));
+  const next = blocks.find((b) => b.exercises.some((e) => e.planned.slotId === ui?.next))?.sequence.find((r) => r.state === "planned");
   const lastSet = list.length ? list[list.length - 1] : null;
   return {
     blocks,
-    current: findCurrent(blocks, lastSet),
+    current: next ?? findCurrent(blocks, lastSet),
     completion: { done, total, extra, pct: total ? done / total : 0 },
     progress: { done: done + extra, total: done + extra + pending },
     complete: pending === 0,
@@ -1472,7 +1530,8 @@ function timingEstimator(snapshot, now, catalog) {
   }).sort((a, b) => timeOf(b.startedAt) - timeOf(a.startedAt)).slice(0, 12);
   /** @type {Map<string, LoggedSet[]>} */
   const rows = new Map(sessions.map(s => [s.id, []]));
-  for (const set of Object.values(snapshot?.sets ?? {})) rows.get(set.sessionId)?.push(set);
+  // sets written down after the workout have no real times
+  for (const set of Object.values(snapshot?.sets ?? {})) if (!isLate(set)) rows.get(set.sessionId)?.push(set);
   /** Gaps by kind and exercise, and by kind over all exercises ("*").
    * @type {Map<string, Map<string, { sec: number }[]>>} */
   const gaps = new Map();
@@ -1696,7 +1755,9 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
     settings: { ...planSettings(snapshot, session.bodyweightKg), bodyweightKg: session.bodyweightKg ?? undefined },
     loadChecks: before.loadChecks,
   });
-  const prior = before.exercises;
+  // An exercise added by hand sits outside the program: it keeps its sets, and its time counts.
+  const prior = before.exercises.filter(p => !p.added);
+  const added = before.exercises.filter(p => p.added);
   if (!prior.length || prior.some((p, i) => p.slotId !== full.exercises[i]?.slotId)) return null;
   const sets = setsOfSession(snapshot.sets, session.id);
   const current = sessionModel({ plan: activePlan({ snapshot, session, program, swaps: ui?.swaps }), sets, ui });
@@ -1718,6 +1779,7 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   )).flatMap(b => b.exercises.map(e => e.planned.slotId)));
   // Keep even old sessions' original prescriptions, including their ramps.
   const real = new Map(shownWork(current).map(p => [p.slotId, p]));
+  const byHand = added.flatMap(p => real.get(p.slotId) ?? []);
   const kept = prior.flatMap((p) => {
     if (locked.has(p.slotId)) return real.get(p.slotId) ?? [];
     return { ...p, visitExtra: extrasOf(p) || undefined };
@@ -1725,11 +1787,11 @@ export function extendVisit({ snapshot, session, ui, minutes }) {
   const fitted = fitVisit({
     ...full, exercises: [...kept, ...full.exercises.slice(prior.length)],
     ...(before.restLimitSec && { restLimitSec: before.restLimitSec }), ...(before.pace && { pace: before.pace }),
-  }, goal, snapshot.exerciseState, session.startedAt, DEFAULT_CATALOG, estimate, { count: kept.length, locked, length });
+  }, goal - (byHand.length ? estimate(byHand).minutes : 0), snapshot.exerciseState, session.startedAt, DEFAULT_CATALOG, estimate, { count: kept.length, locked, length });
   const bySlot = new Map(fitted.exercises.map(p => [p.slotId, p]));
   const raised = new Set(prior.filter(p => !locked.has(p.slotId) && visitExtras(bySlot.get(p.slotId) ?? {}) > extrasOf(p)).map(p => p.slotId));
   const exercises = [...prior.map(p => raised.has(p.slotId) ? { ...p, visitExtra: bySlot.get(p.slotId)?.visitExtra } : p),
-    ...fitted.exercises.slice(kept.length)];
+    ...fitted.exercises.slice(kept.length), ...added];
   const prescription = { ...before, exercises, targetMinutes: target, estimatedMinutes: estimate(exercises).minutes };
   // Retire old walk allocations only when explicitly extending an older visit.
   delete prescription.walkMinutes;

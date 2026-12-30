@@ -1780,3 +1780,61 @@ def test_a_swap_stays_for_the_next_sessions_and_only_today_does_not(phone, base_
     expect(card(page, "A3")).to_have_attribute("data-exercise-id", "pec-deck")
     assert all(not gym["preferred"] for gym in stored(page, "gyms").values())
     probe.assert_clean()
+
+
+def test_exercises_outside_the_plan_can_be_added_now_and_after_the_workout(phone, base_url):
+    page, probe = phone
+    shots = Shots(os.environ.get("FITNESS_ADD_SHOTS"))
+    missing_tables(page)
+    page.goto(base_url + "/fitness/train")
+    page.locator("[data-testid='day-pick'][data-value='A']").tap()
+    session_id = start_session(page)
+    page.wait_for_timeout(800)
+    planned = tid(page, "exercise-card").count()
+
+    def add(query, exercise_id):
+        tid(page, "add-exercise").tap()
+        tid(page, "picker-search").fill(query)
+        option = page.locator(f"[data-testid='picker-option'][data-exercise-id='{exercise_id}']")
+        expect(option).to_be_visible()
+        no_horizontal_scroll(page)
+        shots(page, f"add-{exercise_id}")
+        option.tap()
+        expect(tid(page, "exercise-card")).to_have_count(planned + 1)
+        page.wait_for_timeout(900)
+        return card(page, "+1")
+
+    # a wrong pick goes away again
+    wrong = add("diamond", "diamond-push-up")
+    wrong.get_by_role("button", name=re.compile("Remove|Убрать")).first.tap()
+    expect(tid(page, "exercise-card")).to_have_count(planned)
+    page.wait_for_timeout(900)
+    curl = add("cable curl", "cable-curl")
+    expect(curl).to_be_in_viewport()
+    shots(page, "added")
+    tid(curl, "set-done").first.tap()
+    page.wait_for_timeout(900)
+    page.reload()
+    expect(card(page, "+1").locator("[data-testid='set-row'][data-state='done']")).to_have_count(1)
+    end_session(page, session_id)
+    tid(page, "summary-done").tap()
+
+    # the past workout takes what was forgotten, with no invented time, and gives it back
+    page.goto(base_url + "/fitness/progress")
+    log = tid(page, "workout-log").first
+    log.locator("summary").tap()
+    tid(log, "late-open").tap()
+    tid(page, "picker-search").fill("decline sit")
+    page.locator("[data-testid='picker-option'][data-exercise-id='decline-sit-up']").tap()
+    tid(page, "late-reps").fill("15")
+    tid(page, "late-add-set").tap()
+    tid(page, "late-reps").nth(1).fill("12")
+    no_horizontal_scroll(page)
+    shots(page, "late")
+    tid(page, "late-save").tap()
+    late = [s for s in stored(page, "sets").values() if s["slotId"] == "late"]
+    assert sorted(s["reps"] for s in late) == [12, 15] and all(s["sessionId"] == session_id for s in late)
+    expect(tid(log, "logged-set")).to_have_count(3)
+    shots(page, "log")
+    log.locator(".fitp-unlog").first.tap()
+    expect(tid(log, "logged-set")).to_have_count(2)

@@ -268,3 +268,13 @@
   .fitp-heat th, .fitp-heat td { padding: 1px; }
   .fitp-sets th, .fitp-sets td { padding-inline: 2px; }
 }
+
+/* ---------- sets written down after a workout */
+.fitp-workout > .fit-button { width:100%; margin-bottom:8px; }
+.fitp-unlog { min-height:32px; padding:0 4px; border:0; background:none; color:var(--accent); font:inherit; font-weight:600; cursor:pointer; }
+.fitp-late { display:grid; gap:10px; grid-template-columns:minmax(0,1fr); }
+.fitp-late fieldset { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px; gap:4px 10px; align-items:end; margin:0; padding:0; border:0; min-width:0; }
+.fitp-late legend { padding:0 0 4px; font-weight:700; }
+.fitp-late label { display:grid; gap:4px; font-size:.86rem; color:var(--muted); }
+.fitp-late input { width:100%; min-height:48px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:1.1rem; }
+.fitp-late fieldset .fit-button { min-height:48px; padding:0; }

@@ -5,6 +5,8 @@ export type RepUnit = "reps" | "seconds" | "meters";
 
 export type ProgressExercise = {
   name: Text2;
+  /** Other names and machine models, for search */
+  aka?: string[];
   /** Coarse muscle groups: 1 direct, 0.5 indirect (stream 03 groupWeights: catalog muscles, else the pattern map) */
   groups: Record<string, number>;
   unit: RepUnit;

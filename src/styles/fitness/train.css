@@ -478,3 +478,13 @@ html:has(dialog.trk-sheet[open]) { overflow: hidden; }
   .trk-rest-clock { font-size:1.2rem; overflow-wrap:anywhere; }
   .trk-rest .trk-bar-stats { white-space:normal; text-align:center; }
 }
+
+/* ---------- add an exercise */
+.trk-add-exercise { width:100%; min-height:48px; }
+.trk-picker-tools { position:sticky; top:-18px; z-index:2; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:0 -16px; padding:10px 16px; background:var(--surface); }
+.trk-picker-search { width:100%; min-height:48px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:1rem; }
+.trk-picker-search:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.trk-picker-groups { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; margin-inline:-16px; padding:2px 16px; }
+.trk-picker-groups::-webkit-scrollbar { display:none; }
+.trk-picker-groups .trk-chip { flex:none; min-height:44px; padding-inline:14px; }
+.trk-swap .trk-sheet-body:has(.trk-picker-tools) { height:88dvh; grid-template-rows:auto auto auto 1fr auto; align-items:start; }

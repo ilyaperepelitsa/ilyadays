@@ -286,6 +286,8 @@ export type PlannedExercise = {
   repRange?: [number, number];
   loadStep?: number;
   superset?: string;
+  /** Added by hand during this visit: not in the program, so it never enters the next one. */
+  added?: boolean;
   /** Alternatives available at this gym, ordered */
   alternatives: string[];
   note?: Text2;

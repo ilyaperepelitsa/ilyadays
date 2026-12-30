@@ -90,16 +90,16 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
           {options.length ? (
             <>
               <p className="fit-muted trk-sheet-lede">
-                {gymName
-                  ? pick(lang, `Tap one to switch. It stays your choice at ${gymName} for the next sessions.`, `Нажмите, чтобы заменить. Выбор сохранится в зале «${gymName}» и на следующие тренировки.`)
+                {planned.added ? pick(lang, "Tap one to switch. This exercise is only in today's workout.", "Нажмите, чтобы заменить. Это упражнение есть только в сегодняшней тренировке.")
+                  : gymName ? pick(lang, `Tap one to switch. It stays your choice at ${gymName} for the next sessions.`, `Нажмите, чтобы заменить. Выбор сохранится в зале «${gymName}» и на следующие тренировки.`)
                   : pick(lang, "Tap one to switch. It stays your choice for the next sessions. No gym is selected, so check the equipment first.", "Нажмите, чтобы заменить. Выбор сохранится и на следующие тренировки. Зал не выбран, поэтому сначала проверьте оборудование.")}
               </p>
-              <label className="trk-remember">
+              {!planned.added && <label className="trk-remember">
                 <input type="checkbox" data-testid="swap-today" checked={today} onChange={(e) => setToday(e.target.checked)} />
                 <span>
                   {pick(lang, "Only today", "Только сегодня")}
                 </span>
-              </label>
+              </label>}
               <ul className="trk-options trk-pictures">
                 <li>
                   <button type="button" disabled={arming} className="trk-option is-current" data-testid="swap-current" data-exercise-id={planned.exerciseId} onClick={close}>
@@ -112,7 +112,7 @@ export function SwapSheet({ lang, planned, ctx, onPick, onSkip, onClose, arming 
                   <li key={o.id}>
                     <button type="button" disabled={arming} className="trk-option" data-testid="swap-option" data-exercise-id={o.id} onClick={() => {
                       setToday(false);
-                      onPick(planned.slotId, o.id, !today);
+                      onPick(planned.slotId, o.id, !today && !planned.added);
                     }}>
                       <ExerciseLoop id={o.id} />
                       <span className="trk-option-name">

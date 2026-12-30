@@ -9,6 +9,7 @@ import { EXERCISES, exerciseById } from '../../src/lib/fitness/catalog.mjs';
 import { deloadWeek, roundLoad } from '../../src/lib/fitness/progression.mjs';
 import { setHold } from '../../src/lib/fitness/program-edit.mjs';
 import safety from '../../content/fitness/safety.json' with { type: 'json' };
+import { buildProgram } from '../../src/lib/fitness/templates.mjs';
 
 const START = '2026-11-10T17:00:00.000Z';
 const settings = (o = {}) => ({ goal: 'recomp', daysPerWeek: 3, activeGymId: null, unit: 'kg', restTimer: true, autoCloseHours: 6, updatedAt: '1970-01-01T00:00:00.000Z', ...o });
@@ -1815,4 +1816,41 @@ it('fills most of a 90-minute visit for someone who rests a third of the plan', 
     assert.ok(Math.abs(known.estimatedMinutes - real(known)) <= 16, `forecast ${dayKey}: ${known.estimatedMinutes} for ${real(known)}`);
     assert.ok(T.sessionModel({ plan: known, sets: [] }).blocks.flatMap(b => b.exercises).every(e => e.working.length <= 10));
   }
+});
+
+it('an exercise added by hand joins this visit only, progresses, and leaves the plan and the extension working', () => {
+  const now = '2026-12-28T10:00:00.000Z';
+  const program = buildProgram({ now });
+  const base = { ...emptySnapshot(), programs: { [program.id]: program }, activeProgramId: program.id };
+  const full = T.nextAfter(base, program, now, { dayKey: 'A' }).plan;
+  const make = (snap) => T.startSession({ program, dayKey: 'A', now, plan: { version: 1, program, gym: null, states: snap.exerciseState, prescription: T.visitPlan(full, 60, {}, now) } });
+  const session = make(base);
+  const added = T.addExercise({ snapshot: base, session, exerciseId: 'cable-curl', now });
+  const item = added.plan.prescription.exercises.at(-1);
+  assert.deepEqual([item.slotId, item.exerciseId, item.added, item.sets.filter(s => s.kind === 'working').length], ['+1', 'cable-curl', true, 3]);
+  assert.ok(item.sets.at(-1).weightKg > 0);
+  assert.equal(session.plan.prescription.exercises.length + 1, added.plan.prescription.exercises.length, 'the source session is not changed');
+  assert.equal(T.addExercise({ snapshot: base, session: added, exerciseId: 'diamond-push-up', now }).plan.prescription.exercises.at(-1).slotId, '+2');
+  assert.equal(T.addExercise({ snapshot: base, session, exerciseId: 'nope', now }), null);
+  assert.equal(T.addExercise({ snapshot: base, session: { ...session, status: 'finished' }, exerciseId: 'cable-curl', now }), null);
+
+  const snap = { ...base, sessions: { [added.id]: added } };
+  const plain = T.extendVisit({ snapshot: { ...base, sessions: { [session.id]: session } }, session, minutes: 30 });
+  const longer = T.extendVisit({ snapshot: snap, session: added, minutes: 30 });
+  assert.ok(plain && longer, 'the visit can still be extended');
+  assert.equal(longer.session.plan.prescription.exercises.at(-1).slotId, '+1');
+  assert.ok(longer.changes.length > 0);
+
+  const plan = T.activePlan({ snapshot: snap, session: added, program });
+  const row = plan.exercises.at(-1);
+  const sets = row.sets.map((planned, index) => T.logPlannedSet({ session: added, planned, exerciseId: row.exerciseId, slotId: row.slotId, index, now: Date.parse(now) + (index + 1) * 120_000 }));
+  const end = T.endSession({ snapshot: snap, session: added, sets, program, now: Date.parse(now) + 1_800_000 });
+  assert.deepEqual(end.changed.map(s => s.exerciseId), ['cable-curl']);
+  assert.equal(end.changed[0].workingKg >= row.sets.at(-1).weightKg, true);
+  assert.ok(!end.summary.next.exercises.some(e => e.slotId === '+1'), 'the next workout is the plan again');
+
+  // a load logged earlier without its own progression is where it starts
+  const old = { ...sets.at(-1), id: 'old', sessionId: 'earlier', kg: 27.5, reps: 11, doneAt: '2026-12-24T10:00:00.000Z' };
+  const again = T.addExercise({ snapshot: { ...base, sets: { old } }, session, exerciseId: 'cable-curl', now }).plan.prescription.exercises.at(-1);
+  assert.deepEqual([again.sets.at(-1).weightKg, again.sets.at(-1).reps], [27.5, 11]);
 });

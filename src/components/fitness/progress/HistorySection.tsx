@@ -5,10 +5,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, dayKey, fromDayKey } from "@/lib/fitness/analytics.mjs";
 import { fmtClock, fmtDate, fmtKg, fmtTime, kgLabel, pick, trainingDay } from "@/lib/fitness/i18n";
 import type { Lang, LoggedSet, Session } from "@/lib/fitness/types";
-import { deleteWorkout, historyRows } from "@/lib/fitness/workout-history.mjs";
+import { deleteWorkout, historyRows, isLate, isRunning, logLater } from "@/lib/fitness/workout-history.mjs";
 import { useFitness } from "../Provider";
 import { Sheet } from "../train/Sheet";
 import { WalkStats } from "../train/InclineWalk";
+import { LateSets } from "./LateSets";
 import { sectionTitle } from "./names";
 import { Empty, exerciseName, groupName, Section } from "./shared";
 import type { ProgressCatalog, ProgressGroup } from "./types";
@@ -32,6 +33,7 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
   const [end, setEnd] = useState("");
   const [limit, setLimit] = useState(6);
   const [removing, setRemoving] = useState<Session | null>(null);
+  const [adding, setAdding] = useState<Session | null>(null);
   const [message, setMessage] = useState("");
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -52,6 +54,8 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
       session, sets: (bySession.get(session.id) ?? []).sort((a, b) => Date.parse(a.doneAt) - Date.parse(b.doneAt)),
     }));
   }, [snapshot.sessions, snapshot.sets]);
+  const running = (s: Session) => isRunning(s, now, snapshot.settings?.autoCloseHours);
+  const work = adding ? Object.values(snapshot.sets).filter(s => s.kind !== "warmup" && s.reps > 0).sort((a, b) => Date.parse(b.doneAt) - Date.parse(a.doneAt)) : [];
   const name = (id: string) => exerciseName(catalog, id, lang);
   const ids = Array.from(new Set(sessions.flatMap(({ session, sets }) =>
     [...sets.map(s => s.exerciseId), ...Object.values(session.plan?.prescription.skipped ?? {})]))).sort((a, b) => name(a).localeCompare(name(b), lang));
@@ -106,11 +110,13 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
               <details className="fitp-workout" key={session.id} open={Boolean(machine)} data-testid="workout-log">
                 <summary>
                   {sessionTitle(session)}
-                  <span>{[gym, !machine && sets.length ? pick(lang, `${sets.length} logged`, `Записано подходов — ${sets.length}`) : null, session.status === "active" ? pick(lang, "In progress", "Идёт тренировка") :
+                  <span>{[gym, !machine && sets.length ? pick(lang, `${sets.length} logged`, `Записано подходов — ${sets.length}`) : null, running(session) ? pick(lang, "In progress", "Идёт тренировка") :
+                    session.status === "active" || session.status === "auto_closed" ? pick(lang, "Ended automatically", "Завершена автоматически") :
                     session.status === "abandoned" ? pick(lang, "Discarded", "Отменена") : null].filter(Boolean).join(" · ")}</span>
                 </summary>
                 {exercises.map(id => (
-                  <SetLog key={id} lang={lang} id={id} catalog={catalog} sets={sets.filter(s => s.exerciseId === id)} />
+                  <SetLog key={id} lang={lang} id={id} catalog={catalog} sets={sets.filter(s => s.exerciseId === id)}
+                    onRemove={canWrite ? (set) => store.remove("sets", set.id) : undefined} />
                 ))}
                 {skips.map(([slot, id]) => (
                   <p key={slot} data-testid="history-skip">{name(id)} · {sets.some(s => s.slotId === slot && s.kind !== "warmup")
@@ -120,6 +126,11 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
                 {!machine && finisher?.doneAt ? <p className="trk-finished">✓ {pick(lang, "Finisher", "Финишер")}
                   {finisher.elapsedMs >= 1000 && ` · ${fmtClock(Math.floor(finisher.elapsedMs / 1000))}`}</p> : null}
                 {!machine && session.plan?.inclineWalk?.endedAt && <WalkStats lang={lang} log={session.plan.inclineWalk} />}
+                {canWrite && !running(session) && (
+                  <button type="button" className="fit-button quiet" data-testid="late-open" onClick={() => setAdding(session)}>
+                    + {pick(lang, "Add an exercise you did", "Добавить сделанное упражнение")}
+                  </button>
+                )}
                 {canWrite && session.status !== "active" && (
                   <button type="button" className="fit-button quiet fitp-delete" data-testid="delete-session" onClick={() => setRemoving(session)}>
                     {pick(lang, "Delete entire workout", "Удалить тренировку целиком")}
@@ -198,6 +209,13 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
           </details>
         </>
       )}
+      {adding && canWrite && <LateSets lang={lang} title={sessionTitle(adding)} catalog={catalog} groups={groups} recent={Array.from(new Set(work.map(s => s.exerciseId)))}
+        lastOf={id => work.find(s => s.exerciseId === id) ?? null} onClose={() => setAdding(null)}
+        onSave={(id, sets) => {
+          const saved = logLater(store, adding.id, id, sets, new Date().toISOString());
+          setMessage(saved ? pick(lang, `Added · ${name(id)}`, `Добавлено · ${name(id)}`) : pick(lang, "Not saved. Try again.", "Не сохранено. Попробуйте ещё раз."));
+          return saved;
+        }} />}
       <Sheet open={Boolean(removing && canWrite)} onClose={() => setRemoving(null)} labelledBy="delete-heading">
         {removing && <>
           <h2 id="delete-heading" className="trk-sheet-title">{pick(lang, "Delete this workout?", "Удалить тренировку?")}</h2>
@@ -224,7 +242,11 @@ export function HistorySection({ lang, catalog, groups, data, now }: {
   );
 }
 
-function SetLog({ lang, id, catalog, sets }: { lang: Lang; id: string; catalog: ProgressCatalog; sets: LoggedSet[] }) {
+function SetLog({ lang, id, catalog, sets, onRemove }: {
+  lang: Lang; id: string; catalog: ProgressCatalog; sets: LoggedSet[];
+  /** Take back a set that was added after the workout */
+  onRemove?: (set: LoggedSet) => void;
+}) {
   const exercise = catalog[id];
   let warmup = 0, working = 0;
   return (
@@ -238,7 +260,8 @@ function SetLog({ lang, id, catalog, sets }: { lang: Lang; id: string; catalog: 
       <tbody>{sets.map(s => (
         <tr key={s.id} data-testid="logged-set">
           <th scope="row">{s.kind === "warmup" ? `${pick(lang, "Warm-up", "Разм.")} ${++warmup}` : ++working}</th>
-          <td>{fmtTime(s.doneAt, lang)}</td>
+          <td>{!isLate(s) ? fmtTime(s.doneAt, lang) : onRemove
+            ? <button type="button" className="fitp-unlog" onClick={() => onRemove(s)}>{pick(lang, "Remove", "Убрать")}</button> : "—"}</td>
           <td>{fmtKg(s.kg, lang)} {kgLabel(lang)}</td>
           <td>{s.reps}</td><td>{s.prescription?.rirReported === false ? "—" : s.rir ?? "—"}</td>
         </tr>

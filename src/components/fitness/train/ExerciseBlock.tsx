@@ -166,7 +166,7 @@ function ExerciseCard({ lang, e, idx, inSuperset, view, actions }: {
               </button>
               <button type="button" className="trk-act" aria-pressed={e.skipped}
                 disabled={!e.skipped && !e.working.some(r => !r.added && !r.logged)} onClick={() => actions.skip(p.slotId, !e.skipped)}>
-                {e.skipped ? pick(lang, "Unskip", "Вернуть") : pick(lang, "Skip", "Пропуск")}
+                {e.skipped ? pick(lang, "Unskip", "Вернуть") : p.added && !loggedWork && !warmDone ? pick(lang, "Remove", "Убрать") : pick(lang, "Skip", "Пропуск")}
               </button>
               {!e.skipped ? (
                 <button type="button" className="trk-act" onClick={() => actions.addSet(p.slotId)}>

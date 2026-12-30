@@ -33,6 +33,39 @@ export function historyRows(data) {
   });
 }
 
+/** Slot of the sets written down after a workout ended. */
+const LATE_SLOT = "late";
+/** @param {Pick<LoggedSet, "slotId">} set */
+export const isLate = (set) => set.slotId === LATE_SLOT;
+
+/** Still running: a workout nobody ended counts as over after `hours`, whatever its saved status says.
+ * @param {import("./types").Session} session @param {number} now @param {number} [hours] */
+export const isRunning = (session, now, hours = 6) =>
+  session.status === "active" && now - Date.parse(session.startedAt) < hours * 3_600_000;
+
+/**
+ * Write down an exercise that was done in a past workout but never logged. The sets count in the history and the
+ * volume. They have no real times, so they share the time of the workout's last set, and next targets stay as they are.
+ * @param {import("./types").FitnessStore} store @param {string} sessionId @param {string} exerciseId
+ * @param {{ kg: number, reps: number }[]} rows @param {string} now @returns {boolean}
+ */
+export function logLater(store, sessionId, exerciseId, rows, now) {
+  const { sessions, sets: all, settings } = store.getSnapshot();
+  const session = sessions[sessionId];
+  const good = rows.filter(r => r.reps > 0 && r.kg >= 0);
+  if (!store.canWrite() || !session || !good.length || isRunning(session, Date.parse(now), settings?.autoCloseHours)) return false;
+  const mine = Object.values(all).filter(s => s.sessionId === sessionId);
+  const last = Math.max(Date.parse(session.startedAt), ...mine.map(s => Date.parse(s.doneAt)));
+  const first = Math.max(-1, ...mine.filter(s => isLate(s) && s.exerciseId === exerciseId).map(s => s.setIndex)) + 1;
+  good.forEach(({ kg, reps }, i) => store.upsert("sets", {
+    id: crypto.randomUUID(), sessionId, slotId: LATE_SLOT, exerciseId, setIndex: Math.min(49, first + i), kind: "working",
+    plannedKg: kg, plannedReps: reps, kg, reps, rir: null, doneAt: new Date(last + i + 1).toISOString(), updatedAt: now,
+  }));
+  // A workout discarded for having no sets counts again once it has some.
+  if (session.status === "abandoned") store.upsert("sessions", { ...session, status: "finished", updatedAt: now });
+  return true;
+}
+
 /** @param {ExerciseState | undefined} state @param {any} target */
 function matches(state, target) {
   if (!state) return target === null;
@@ -79,7 +112,7 @@ export function deleteWorkout(store, selected, now) {
       const change = changes.find(c => c?.exerciseId === id);
       const prior = baseline(change, before[id]);
       if (prior === undefined) continue;
-      const work = all.filter(s => s.kind !== "warmup" && s.exerciseId === id);
+      const work = all.filter(s => s.kind !== "warmup" && s.exerciseId === id && !isLate(s));
       const last = Math.max(Date.parse(session.startedAt), ...work.filter(s => s.sessionId === session.id).map(s => Date.parse(s.doneAt)));
       if (prior?.lastAt && !work.some(s => s.sessionId !== session.id && Date.parse(s.doneAt) === Date.parse(prior.lastAt ?? ""))) continue;
 

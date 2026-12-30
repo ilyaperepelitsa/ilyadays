@@ -13,20 +13,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Gym, Lang, Program, Session } from "@/lib/fitness/types";
 import { fmtTime, pick, t2 } from "@/lib/fitness/i18n";
-import { exerciseById } from "@/lib/fitness/catalog.mjs";
+import { EXERCISES, GROUPS, exerciseById, groupsOf } from "@/lib/fitness/catalog.mjs";
 import { newGym, preferForSlot, setPreferred } from "@/lib/fitness/gyms-core.mjs";
 import {
-  activePlan, activeSession, adjustSet, dayOf, elapsed, endSession, exerciseName, extendVisit, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
+  activePlan, activeSession, addExercise, adjustSet, dayOf, elapsed, endSession, exerciseName, extendVisit, holdOf, inferSwaps, isRecommendation, logPlannedSet, planSettings,
   currentSetsChoice, moreSetsDecision, plannedCounts, programOf, reopenSession, sessionGym, sessionModel, setText, setsOfSession, setsWord, type Row,
 } from "@/lib/fitness/tracker.mjs";
 import { useFitness } from "../Provider";
 import { ExerciseBlock, type BlockActions, type BlockView } from "./ExerciseBlock";
+import { ExercisePicker } from "../ExercisePicker";
 import { EndSheet } from "./EndSheet";
 import { InclineWalk } from "./InclineWalk";
 import { SessionBar } from "./RestTimer";
 import { SessionSummary } from "./SessionSummary";
 import { WorkoutSafety } from "./SessionStart";
 import { StartPanel } from "./StartPanel";
+import { Sheet } from "./Sheet";
 import { SwapSheet, type SwapContext } from "./SwapSheet";
 import type { Draft } from "./SetRow";
 import { useTapShield } from "./tapShield";
@@ -80,6 +82,8 @@ export function SessionTracker({ lang }: { lang: Lang }) {
   return <StartPanel lang={lang} program={program} created={created} readOnly={readOnly} now={minute} />;
 }
 
+const PICKER = EXERCISES.map(e => ({ id: e.id, name: e.name, aka: e.aka ?? [], equipment: e.equipment, groups: groupsOf(e.id) }));
+
 const omit = <T,>(map: Record<string, T>, key: string) => {
   if (!(key in map)) return map;
   const next = { ...map };
@@ -107,6 +111,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
   const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
   const [techOpen, setTechOpen] = useState<Record<string, boolean>>({});
   const [swapSlot, setSwapSlot] = useState<{ id: string; pointer: boolean } | null>(null);
+  const [picking, setPicking] = useState(false);
   const [ending, setEnding] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -220,6 +225,7 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       buzz(15);
       setDrafts((d) => omit(d, row.key));
       setOpenRows((o) => omit(o, row.key));
+      if (ui.next) updateSessionUi(session.id, (u) => ({ ...u, next: undefined }));
     },
     adjust(row, change) {
       if (readOnly) return;
@@ -250,6 +256,14 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
       if (readOnly || !store.canWrite() || live?.status !== "active" || !exercise) return;
       if (skip && !exercise.working.some(r => !r.added && r.state === "planned")) return;
       shield.arm(true);
+      const extraOne = exercise.planned.added && !sets.some(s => s.slotId === slotId);
+      if (live.plan && extraOne) {
+        // added a moment ago and not started: it goes away, there is nothing to skip
+        const prescription = live.plan.prescription;
+        store.upsert("sessions", { ...live, updatedAt: nowIso(), plan: { ...live.plan, prescription: { ...prescription, exercises: prescription.exercises.filter(p => p.slotId !== slotId) } } });
+        setNotice(pick(lang, `Removed · ${exerciseName(exercise.planned.exerciseId, lang)}`, `Убрано · ${exerciseName(exercise.planned.exerciseId, lang)}`));
+        return;
+      }
       if (live.plan) {
         const prescription = live.plan.prescription;
         const skipped = { ...(prescription.skipped ?? Object.fromEntries(plan.exercises
@@ -312,6 +326,24 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
     setDrafts((d) => (Object.keys(d).some((k) => stale.has(k)) ? Object.fromEntries(Object.entries(d).filter(([k]) => !stale.has(k))) : d));
     if (remember) rememberSwap(slotId, exerciseId);
   };
+
+  const addOne = (exerciseId: string) => {
+    setPicking(false);
+    const live = store.getSnapshot().sessions[session.id];
+    const next = !readOnly && store.canWrite() && live ? addExercise({ snapshot, session: live, exerciseId, now: new Date() }) : null;
+    const slotId = next?.plan?.prescription.exercises.at(-1)?.slotId;
+    if (!next || !slotId) return;
+    shield.arm(true);
+    store.upsert("sessions", next);
+    updateSessionUi(session.id, (u) => ({ ...u, next: slotId }));
+    setNotice(pick(lang, `Added · ${exerciseName(exerciseId, lang)}`, `Добавлено · ${exerciseName(exerciseId, lang)}`));
+    // after the sheet has closed and given the focus back to its button
+    window.setTimeout(() => document.querySelector(`[data-testid="exercise-card"][data-slot-id="${CSS.escape(slotId)}"]`)
+      ?.scrollIntoView({ block: "start", behavior: scrollBehavior() }), 60);
+  };
+  const recent = useMemo(() => picking ? Array.from(new Set(Object.values(snapshot.sets).filter(s => s.kind !== "warmup" && s.reps > 0)
+    .sort((a, b) => Date.parse(b.doneAt) - Date.parse(a.doneAt)).map(s => s.exerciseId))) : [], [picking, snapshot.sets]);
+  const today = useMemo(() => new Set(plan.exercises.map(p => p.exerciseId)), [plan]);
 
   const finish = () => {
     setEnding(null);
@@ -418,6 +450,10 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
         </div>
       ) : null}
 
+      {!readOnly && session.plan && <button type="button" className="fit-button quiet trk-add-exercise" data-testid="add-exercise" onClick={() => setPicking(true)}>
+        + {pick(lang, "Add exercise", "Добавить упражнение")}
+      </button>}
+
       {session.plan && <InclineWalk lang={lang} session={session} readOnly={readOnly} draft={ui.walkDraft}
         onDraft={walkDraft => updateSessionUi(session.id, u => ({ ...u, walkDraft }))}
         onSave={inclineWalk => {
@@ -480,6 +516,14 @@ function ActiveSession({ lang, session, program, readOnly }: { lang: Lang; sessi
             } : undefined}
             onClose={() => setSwapSlot(null)}
           />
+          <Sheet open={picking} onClose={() => setPicking(false)} labelledBy="trk-add-title" className="trk-swap">
+            <h2 id="trk-add-title" className="trk-sheet-title" tabIndex={-1}>{pick(lang, "Add an exercise", "Добавить упражнение")}</h2>
+            <p className="fit-muted trk-sheet-lede">{pick(lang, "Only for this workout. Your plan stays the same.", "Только для этой тренировки. План не изменится.")}</p>
+            <ExercisePicker lang={lang} items={PICKER} groups={GROUPS} recent={recent} exclude={today} onPick={addOne} />
+            <div className="trk-sheet-actions">
+              <button type="button" className="fit-button quiet" onClick={() => setPicking(false)}>{pick(lang, "Cancel", "Отмена")}</button>
+            </div>
+          </Sheet>
           <EndSheet
             lang={lang}
             open={ending != null}
